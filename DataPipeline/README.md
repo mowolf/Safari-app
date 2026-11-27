@@ -27,14 +27,10 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
 2. **Regions.** Countries come from Natural Earth admin-0 (1:10m), simplified to 0.05°.
    Territories that share an ISO code are merged.
 3. **Overlap.** Each range is intersected with the countries using an STRtree, in
-   parallel. A taxon counts as present in a country if any one of these holds:
-   - the range covers at least `--min-fraction` of the country (default 5 %),
-   - the overlap is at least `--min-area-km2` (default 10,000 km²), or
-   - at least `--min-range-share` of the taxon's whole range is inside the country
-     (default 25 %). This keeps endemics with small ranges.
-
-   The range maps are built from H3 cells, so they bleed over borders a little. These
-   thresholds drop most species that only appear because of that bleed.
+   parallel. A taxon counts as present in every country its range touches in any way.
+   The range maps are made of H3 cells about 20 km across, so species from a neighbouring
+   country often show up near borders. Small countries collect many such species
+   (Monaco, for example).
 
    A few range polygons are broken: they wrap around a pole or the antimeridian and cover
    almost the whole globe. Ranges covering more than `--max-range-share` of the globe
@@ -43,7 +39,11 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
 4. **Taxonomy.** The script joins `taxa.csv` from the iNaturalist taxonomy DwC-A by taxon
    id and keeps `--ranks` (default `species`). Range maps also exist for genera and higher
    ranks. It adds the first (preferred) vernacular name for each `--languages` code.
-5. **Aggregation.** Countries are rolled up into UN subregions and continents, using the
+5. **Range shapes.** Each range is simplified in proportion to its size, so small ranges
+   keep ~0.02° detail and continental ones are simplified to 0.4°. The shapes are written
+   to `AnimalGuide/Resources/AnimalRanges.sqlite` for the in-app range map (about 58 MB,
+   works offline).
+6. **Aggregation.** Countries are rolled up into UN subregions and continents, using the
    Natural Earth `SUBREGION` and `CONTINENT` fields.
 
 ## Schema
@@ -55,6 +55,12 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
 | `vernacular_name` | `taxon_id`, `language`, `name` (non-English preferred names) |
 | `region`          | `key` (integer), `id` (`country:KE`, `subregion:eastern-africa`, `continent:africa`), `kind`, `name`, `iso_code`, `continent`, `subregion`, `parent_id`, `label_lat`, `label_lon`, `taxon_count` |
 | `region_taxon`    | `region_key`, `taxon_id` (indexed both ways) |
+
+`AnimalRanges.sqlite` holds `meta` (`quantum`, ...) and `taxon_range(taxon_id, min_lon,
+min_lat, max_lon, max_lat, shape)`. `shape` is raw DEFLATE (what Apple's
+`NSData.decompressed(using: .zlib)` reads) of zigzag varints: polygon count; per polygon
+the ring count (exterior first, then holes); per ring the point count followed by
+(lon, lat) deltas in `quantum` degree units, continuing across rings.
 
 ## Licenses
 

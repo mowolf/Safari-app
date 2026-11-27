@@ -25,7 +25,8 @@ final class AnimalLibrary {
         }
         do {
             let language = Locale.current.language.languageCode?.identifier ?? "en"
-            let database = try AnimalDatabase(url: url, languageCode: language)
+            let rangesURL = Bundle.main.url(forResource: "AnimalRanges", withExtension: "sqlite")
+            let database = try AnimalDatabase(url: url, rangesURL: rangesURL, languageCode: language)
             let regions = try await database.regions()
             let info = try await database.info()
             self.database = database
@@ -51,6 +52,10 @@ final class AnimalLibrary {
         guard let database else { return [] }
         return try await database.countries(for: animal.id)
             .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
+    func range(for animal: Animal) async throws -> RangeMap? {
+        try await database?.range(for: animal.id)
     }
 
     // MARK: Region hierarchy for the picker

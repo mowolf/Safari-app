@@ -30,6 +30,7 @@ import re
 import sqlite3
 import sys
 import time
+import zlib
 import urllib.request
 import zipfile
 from collections import defaultdict
@@ -182,38 +183,80 @@ def load_vernacular(dwca: Path, wanted: set[int], languages: set[str]):
 
 # --------------------------------------------------------------------------- range x region
 
-_COUNTRIES = None  # (geoms, km2 per deg2, area_km2, tree) shared with workers via fork
-KM2_PER_DEG2_AT_EQUATOR = 12364.0
+_COUNTRIES = None  # (geoms, tree) shared with workers via fork
 WORLD_DEG2 = 360.0 * 180.0
+RANGE_QUANTUM = 0.02  # degrees per unit in encoded range shapes (~2 km)
+
+
+def _varint(out: bytearray, n: int) -> None:
+    n = (n << 1) ^ (n >> 63)  # zigzag
+    while True:
+        byte = n & 0x7F
+        n >>= 7
+        if n:
+            out.append(byte | 0x80)
+        else:
+            out.append(byte)
+            return
+
+
+def encode_range(geom) -> tuple[tuple[float, float, float, float], bytes] | None:
+    """Simplify a range for display and encode it compactly.
+
+    Tolerance scales with the range size: continental ranges are simplified to
+    ~0.4°, small ranges keep ~0.02-0.05° detail. Encoding (raw DEFLATE):
+      varint polygonCount, then per polygon: varint ringCount, then per ring
+      (exterior first): varint pointCount, then zigzag-varint deltas of
+      (lon, lat) in RANGE_QUANTUM units. Deltas continue across rings."""
+    tolerance = min(0.4, max(RANGE_QUANTUM, np.sqrt(shapely.area(geom)) / 30))
+    simple = shapely.make_valid(shapely.simplify(geom, tolerance, preserve_topology=True))
+    polys = [p for p in shapely.get_parts(simple) if p.geom_type == "Polygon" and not p.is_empty]
+    polys += [q for p in shapely.get_parts(simple) if p.geom_type in ("MultiPolygon", "GeometryCollection")
+              for q in shapely.get_parts(p) if q.geom_type == "Polygon" and not q.is_empty]
+    if not polys:
+        return None
+    # Drop slivers left over by simplification, but never the whole range.
+    large = [p for p in polys if p.area >= tolerance * tolerance * 0.5]
+    polys = large or [max(polys, key=lambda p: p.area)]
+
+    out = bytearray()
+    _varint(out, len(polys))
+    px = py = 0
+    for poly in polys:
+        rings = [poly.exterior, *poly.interiors]
+        _varint(out, len(rings))
+        for ring in rings:
+            coords = np.round(np.asarray(ring.coords)[:-1] / RANGE_QUANTUM).astype(np.int64)
+            _varint(out, len(coords))
+            for x, y in coords:
+                _varint(out, int(x - px))
+                _varint(out, int(y - py))
+                px, py = x, y
+    compressor = zlib.compressobj(9, zlib.DEFLATED, -15)  # raw DEFLATE, as Apple's .zlib expects
+    blob = compressor.compress(bytes(out)) + compressor.flush()
+    minx, miny, maxx, maxy = shapely.bounds(shapely.MultiPolygon(polys))
+    return (float(minx), float(miny), float(maxx), float(maxy)), blob
 
 
 def _overlap_chunk(args):
-    wkb, taxon_ids, min_fraction, min_area_km2, min_range_share = args
-    geoms, km2_per_deg2, area_km2, tree = _COUNTRIES
+    wkb, taxon_ids = args
+    geoms, tree = _COUNTRIES
     g = shapely.make_valid(shapely.from_wkb(wkb))
     shapely.prepare(g)
+    # A taxon lives in every country its range touches in any way.
     ri, ci = tree.query(g, predicate="intersects")
-    if len(ri) == 0:
-        return []
-    keep = shapely.contains(g[ri], geoms[ci])          # range covers the whole country
-    rest = ~keep
-    if rest.any():
-        r, c = ri[rest], ci[rest]
-        inter_deg2 = shapely.area(shapely.intersection(g[r], geoms[c]))
-        inter_km2 = inter_deg2 * km2_per_deg2[c]
-        keep[rest] = (
-            (inter_km2 >= area_km2[c] * min_fraction)     # covers a decent share of the country
-            | (inter_km2 >= min_area_km2)                 # large absolute overlap (big countries)
-            | (inter_deg2 >= shapely.area(g[r]) * min_range_share)  # small-range / endemic species
-        )
-    return [(int(taxon_ids[r]), int(c)) for r, c in zip(ri[keep], ci[keep])]
+    pairs = [(int(taxon_ids[r]), int(c)) for r, c in zip(ri, ci)]
+    shapes = {}
+    for i, geom in enumerate(g):
+        encoded = encode_range(geom)
+        if encoded:
+            shapes[int(taxon_ids[i])] = encoded
+    return pairs, shapes
 
 
 def intersect_ranges(gpkg: Path, pool, args, group: str):
-    """Return range metadata and (taxon_id, country_index) pairs. A taxon counts
-    as present in a country when its range covers a meaningful share of the
-    country, a large absolute area, or a large share of the range itself. This
-    drops H3 cells of a neighbouring country's range that only bleed over a border."""
+    """Return range metadata, (taxon_id, country_index) pairs for every country
+    a range intersects, and the encoded display shape of every range."""
     df = pyogrio.read_dataframe(gpkg)
     # A handful of ranges are broken (pole/antimeridian wrap) and cover nearly
     # the whole globe, oceans included. They would appear in every country.
@@ -228,12 +271,37 @@ def intersect_ranges(gpkg: Path, pool, args, group: str):
     wkb = shapely.to_wkb(df.geometry.values)
     ids = df["taxon_id"].to_numpy()
     chunk = 100
-    jobs = [(wkb[i:i + chunk], ids[i:i + chunk], args.min_fraction, args.min_area_km2, args.min_range_share)
-            for i in range(0, len(ids), chunk)]
-    pairs = []
-    for result in pool.imap_unordered(_overlap_chunk, jobs):
-        pairs.extend(result)
-    return meta, pairs
+    jobs = [(wkb[i:i + chunk], ids[i:i + chunk]) for i in range(0, len(ids), chunk)]
+    pairs, shapes = [], {}
+    for p_, s_ in pool.imap_unordered(_overlap_chunk, jobs):
+        pairs.extend(p_)
+        shapes.update(s_)
+    return meta, pairs, shapes
+
+
+RANGES_SCHEMA = """
+PRAGMA journal_mode = OFF;
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE taxon_range (
+    taxon_id INTEGER PRIMARY KEY,
+    min_lon REAL NOT NULL, min_lat REAL NOT NULL, max_lon REAL NOT NULL, max_lat REAL NOT NULL,
+    shape BLOB NOT NULL             -- see encode_range()
+);
+"""
+
+
+def write_ranges(out: Path, shapes: dict, taxon_ids, info) -> None:
+    if out.exists():
+        out.unlink()
+    db = sqlite3.connect(out)
+    db.executescript(RANGES_SCHEMA)
+    db.executemany("INSERT INTO taxon_range VALUES (?,?,?,?,?,?)",
+                   ((tid, *shapes[tid][0], shapes[tid][1]) for tid in sorted(taxon_ids) if tid in shapes))
+    for k, v in {**info, "quantum": str(RANGE_QUANTUM)}.items():
+        db.execute("INSERT INTO meta VALUES (?,?)", (k, v))
+    db.commit()
+    db.execute("VACUUM")
+    db.close()
 
 
 # --------------------------------------------------------------------------- output
@@ -354,18 +422,14 @@ def main() -> None:
     p.add_argument("--groups", default=",".join(ANIMAL_GROUPS),
                    help=f"Comma separated range collections (default: {','.join(ANIMAL_GROUPS)})")
     p.add_argument("--languages", default=DEFAULT_LANGUAGES, help="Vernacular name languages to keep")
-    p.add_argument("--min-fraction", type=float, default=0.05,
-                   help="Present if the range covers at least this share of a country")
-    p.add_argument("--min-area-km2", type=float, default=10000,
-                   help="... or overlaps the country by at least this many km²")
-    p.add_argument("--min-range-share", type=float, default=0.25,
-                   help="... or at least this share of the whole range lies in the country")
     p.add_argument("--max-range-share", type=float, default=0.5,
                    help="Skip broken ranges covering more than this share of the globe")
     p.add_argument("--ranks", default="species",
                    help="Taxon ranks to keep (comma separated, empty = all). Range maps also exist for genera etc.")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Worker processes")
-    p.add_argument("--simplify", type=float, default=0.05, help="Country polygon simplification (degrees)")
+    p.add_argument("--ranges-output", type=Path,
+                   default=here.parent / "AnimalGuide" / "Resources" / "AnimalRanges.sqlite")
+    p.add_argument("--simplify", type=float, default=0.01, help="Country polygon simplification (degrees)")
     args = p.parse_args()
 
     groups = [g.strip() for g in args.groups.split(",") if g.strip()]
@@ -379,22 +443,21 @@ def main() -> None:
     global _COUNTRIES
     regions, country_geoms = load_countries(countries_zip, args.simplify)
     shapely.prepare(country_geoms)
-    lat = shapely.get_y(shapely.centroid(country_geoms))
-    km2_per_deg2 = KM2_PER_DEG2_AT_EQUATOR * np.cos(np.radians(lat))
-    _COUNTRIES = (country_geoms, km2_per_deg2, shapely.area(country_geoms) * km2_per_deg2,
-                  shapely.STRtree(country_geoms))
+    _COUNTRIES = (country_geoms, shapely.STRtree(country_geoms))
     log(f"Loaded {len(regions)} countries")
     pool = multiprocessing.get_context("fork").Pool(args.jobs)
 
     range_meta: dict[int, dict] = {}
     pairs: list[tuple[int, int]] = []
+    shapes: dict[int, tuple] = {}
     for name in range_archive_names(metadata, groups):
         gpkg = download(f"{RANGE_BASE}/{name}", cache / "ranges" / name)
         group = re.match(r"iNaturalist_geomodel_(.+?)(?:_\d+)?\.gpkg", name).group(1)
         log(f"Intersecting {name}")
-        meta, p_ = intersect_ranges(gpkg, pool, args, group)
+        meta, p_, s_ = intersect_ranges(gpkg, pool, args, group)
         range_meta.update(meta)
         pairs.extend(p_)
+        shapes.update(s_)
         log(f"  {len(meta)} ranges -> {len(p_)} taxon/country pairs")
 
     pool.close()
@@ -406,12 +469,13 @@ def main() -> None:
     log("Reading vernacular names")
     vernacular = load_vernacular(dwca, set(taxa), languages)
 
-    n_taxa, n_regions = write_database(
-        args.output, regions, taxa, vernacular, pairs, languages,
-        {"geomodel_version": str(metadata.get("version")), "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-         "groups": ",".join(groups)},
-    )
+    info = {"geomodel_version": str(metadata.get("version")),
+            "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "groups": ",".join(groups)}
+    n_taxa, n_regions = write_database(args.output, regions, taxa, vernacular, pairs, languages, info)
     log(f"Wrote {args.output} ({args.output.stat().st_size / 1e6:.1f} MB): {n_taxa} taxa, {n_regions} regions")
+    write_ranges(args.ranges_output, shapes, {tid for tid, _ in pairs if tid in taxa}, info)
+    log(f"Wrote {args.ranges_output} ({args.ranges_output.stat().st_size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":

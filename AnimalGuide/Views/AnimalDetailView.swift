@@ -9,6 +9,7 @@ struct AnimalDetailView: View {
     @Query private var seenRecords: [SeenAnimal]
     @State private var media: TaxonMedia?
     @State private var countries: [Region] = []
+    @State private var range: RangeMap?
 
     init(animal: Animal) {
         self.animal = animal
@@ -26,13 +27,16 @@ struct AnimalDetailView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     header
                     seenButton
+                    if let range {
+                        RangeMapCard(animal: animal, range: range, countryCount: countries.count)
+                    }
+                    if !countries.isEmpty {
+                        distribution
+                    }
                     if let summary = media?.summary, !summary.isEmpty {
                         about(summary)
                     }
                     taxonomy
-                    if !countries.isEmpty {
-                        distribution
-                    }
                     links
                 }
                 .padding(.horizontal)
@@ -44,6 +48,7 @@ struct AnimalDetailView: View {
         .sensoryFeedback(.success, trigger: seenRecord != nil) { _, isSeen in isSeen }
         .task(id: animal.id) {
             countries = (try? await library.countries(for: animal)) ?? []
+            range = try? await library.range(for: animal)
             media = await TaxonMediaService.shared.media(for: animal.id)
         }
     }
@@ -162,7 +167,9 @@ struct AnimalDetailView: View {
 
     private var distribution: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Range").font(.title2.bold())
+            if range == nil {
+                Text("Range").font(.title2.bold())
+            }
             DisclosureGroup {
                 FlowLayout(spacing: 6) {
                     ForEach(countries) { country in
@@ -177,9 +184,6 @@ struct AnimalDetailView: View {
             } label: {
                 Text("Found in \(countries.count) countries")
             }
-            Text("Based on the iNaturalist Open Range Map for this taxon.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 

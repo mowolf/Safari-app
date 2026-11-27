@@ -51,16 +51,30 @@ private struct Row {
     func string(_ column: Int32) -> String {
         text(column) ?? ""
     }
+
+    func double(_ column: Int32) -> Double {
+        sqlite3_column_double(statement, column)
+    }
+
+    func data(_ column: Int32) -> Data {
+        let count = Int(sqlite3_column_bytes(statement, column))
+        guard count > 0, let pointer = sqlite3_column_blob(statement, column) else { return Data() }
+        return Data(bytes: pointer, count: count)
+    }
 }
 
-/// Read-only access to the bundled catalog built by `DataPipeline/build_database.py`.
+/// Read-only access to the bundled catalog built by `DataPipeline/build_database.py`:
+/// `AnimalGuide.sqlite` (taxa and regions) and `AnimalRanges.sqlite` (range shapes).
 actor AnimalDatabase {
     private let connection: SQLiteConnection
+    private let rangesConnection: SQLiteConnection?
+    private var rangeQuantum: Double?
     /// Language used for vernacular names (falls back to English).
     let languageCode: String
 
-    init(url: URL, languageCode: String) throws {
+    init(url: URL, rangesURL: URL?, languageCode: String) throws {
         self.connection = try SQLiteConnection(url: url)
+        self.rangesConnection = try rangesURL.map(SQLiteConnection.init(url:))
         self.languageCode = languageCode
     }
 
@@ -108,6 +122,25 @@ actor AnimalDatabase {
             JOIN region r ON r.key = rt.region_key
             WHERE rt.taxon_id = ?1 AND r.kind = 'country'
             """, bindings: [.int(taxonID)], map: Self.region)
+    }
+
+    /// The taxon's simplified range map, or nil if the ranges file is missing.
+    func range(for taxonID: Int) throws -> RangeMap? {
+        guard let rangesConnection else { return nil }
+        if rangeQuantum == nil {
+            rangeQuantum = try query("SELECT value FROM meta WHERE key = 'quantum'", on: rangesConnection) {
+                Double($0.string(0))
+            }.first ?? nil
+        }
+        let quantum = rangeQuantum ?? 0.02
+        let rows = try query("""
+            SELECT min_lon, min_lat, max_lon, max_lat, shape FROM taxon_range WHERE taxon_id = ?1
+            """, on: rangesConnection, bindings: [.int(taxonID)]) { row in
+            (bounds: (minLon: row.double(0), minLat: row.double(1), maxLon: row.double(2), maxLat: row.double(3)),
+             shape: row.data(4))
+        }
+        guard let row = rows.first else { return nil }
+        return try RangeMap(taxonID: taxonID, deflated: row.shape, quantum: quantum, bounds: row.bounds)
     }
 
     // MARK: Mapping
@@ -159,8 +192,9 @@ actor AnimalDatabase {
         unsafeBitCast(-1, to: sqlite3_destructor_type.self)
     }
 
-    private func query<T>(_ sql: String, bindings: [Binding] = [], map: (Row) -> T) throws -> [T] {
-        let db = connection.handle
+    private func query<T>(_ sql: String, on connection: SQLiteConnection? = nil,
+                          bindings: [Binding] = [], map: (Row) -> T) throws -> [T] {
+        let db = (connection ?? self.connection).handle
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
             throw AnimalDatabaseError.query(String(cString: sqlite3_errmsg(db)))
