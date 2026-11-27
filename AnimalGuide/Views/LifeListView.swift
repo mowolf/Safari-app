@@ -1,0 +1,148 @@
+import SwiftUI
+import SwiftData
+
+/// The user's single lifetime list of every animal marked as seen.
+struct LifeListView: View {
+    enum SortOrder: String, CaseIterable, Identifiable {
+        case recent, name
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .recent: String(localized: "Recently Seen")
+            case .name: String(localized: "Name")
+            }
+        }
+    }
+
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \SeenAnimal.seenAt, order: .reverse) private var records: [SeenAnimal]
+    @State private var searchText = ""
+    @State private var groupFilter: AnimalGroup?
+    @State private var isShowingAbout = false
+    @AppStorage("lifeListSort") private var sortOrder = SortOrder.recent
+
+    private var visibleRecords: [SeenAnimal] {
+        let query = searchText.trimmingCharacters(in: .whitespaces)
+        let filtered = records.filter {
+            (groupFilter == nil || $0.group == groupFilter)
+                && (query.isEmpty
+                    || $0.displayName.localizedStandardContains(query)
+                    || $0.scientificName.localizedStandardContains(query))
+        }
+        switch sortOrder {
+        case .recent:
+            return filtered
+        case .name:
+            return filtered.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            let visible = visibleRecords
+            List {
+                if !records.isEmpty {
+                    Section {
+                        LifeListSummary(records: records)
+                        GroupFilterBar(selection: $groupFilter,
+                                       counts: records.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                }
+                Section {
+                    ForEach(visible) { record in
+                        NavigationLink(value: record.taxonID) {
+                            LifeListRow(record: record)
+                        }
+                    }
+                    .onDelete { offsets in
+                        withAnimation {
+                            for index in offsets { modelContext.delete(visible[index]) }
+                            try? modelContext.save()
+                        }
+                    }
+                }
+            }
+            .overlay {
+                if records.isEmpty {
+                    ContentUnavailableView {
+                        Label("Nothing Seen Yet", systemImage: "binoculars")
+                    } description: {
+                        Text("Mark animals as seen in Explore and they will appear on your lifetime list.")
+                    }
+                } else if visible.isEmpty {
+                    ContentUnavailableView.search(text: searchText)
+                }
+            }
+            .searchable(text: $searchText, prompt: "Search your life list")
+            .navigationTitle("Life List")
+            .navigationDestination(for: Int.self) { taxonID in
+                AnimalLoaderView(taxonID: taxonID)
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("About", systemImage: "info.circle") { isShowingAbout = true }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("Sort", systemImage: "arrow.up.arrow.down") {
+                        Picker("Sort By", selection: $sortOrder) {
+                            ForEach(SortOrder.allCases) { Text($0.title).tag($0) }
+                        }
+                    }
+                }
+            }
+            .sheet(isPresented: $isShowingAbout) {
+                AboutView()
+            }
+        }
+    }
+}
+
+private struct LifeListSummary: View {
+    let records: [SeenAnimal]
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("\(records.count)")
+                .font(.largeTitle.bold())
+                .contentTransition(.numericText())
+            Text(records.count == 1 ? "animal seen" : "animals seen")
+                .foregroundStyle(.secondary)
+            Spacer()
+            if let first = records.last?.seenAt {
+                Text("since \(first.formatted(.dateTime.year().month()))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .animation(.default, value: records.count)
+    }
+}
+
+private struct LifeListRow: View {
+    let record: SeenAnimal
+
+    var body: some View {
+        HStack(spacing: 12) {
+            TaxonPhotoView(taxonID: record.taxonID, group: record.group, style: .thumbnail)
+                .frame(width: 56, height: 56)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(record.displayName)
+                    .font(.headline)
+                    .lineLimit(2)
+                if record.commonName != nil {
+                    Text(record.scientificName)
+                        .font(.subheadline)
+                        .italic()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Text(record.seenAt, format: .dateTime.day().month().year())
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}

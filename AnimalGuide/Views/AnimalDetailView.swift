@@ -1,0 +1,266 @@
+import SwiftUI
+import SwiftData
+
+struct AnimalDetailView: View {
+    let animal: Animal
+
+    @Environment(AnimalLibrary.self) private var library
+    @Environment(\.modelContext) private var modelContext
+    @Query private var seenRecords: [SeenAnimal]
+    @State private var media: TaxonMedia?
+    @State private var countries: [Region] = []
+
+    init(animal: Animal) {
+        self.animal = animal
+        let id = animal.id
+        _seenRecords = Query(filter: #Predicate<SeenAnimal> { $0.taxonID == id })
+    }
+
+    private var seenRecord: SeenAnimal? { seenRecords.first }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                hero
+
+                VStack(alignment: .leading, spacing: 20) {
+                    header
+                    seenButton
+                    if let summary = media?.summary, !summary.isEmpty {
+                        about(summary)
+                    }
+                    taxonomy
+                    if !countries.isEmpty {
+                        distribution
+                    }
+                    links
+                }
+                .padding(.horizontal)
+            }
+            .padding(.bottom, 32)
+        }
+        .ignoresSafeArea(edges: .top)
+        .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.success, trigger: seenRecord != nil) { _, isSeen in isSeen }
+        .task(id: animal.id) {
+            countries = (try? await library.countries(for: animal)) ?? []
+            media = await TaxonMediaService.shared.media(for: animal.id)
+        }
+    }
+
+    // MARK: Sections
+
+    private var hero: some View {
+        TaxonPhotoView(taxonID: animal.id, group: animal.group, style: .hero)
+            .frame(maxWidth: .infinity)
+            .frame(height: 340)
+            .clipped()
+            .overlay(alignment: .bottomTrailing) {
+                if let attribution = media?.photoAttribution {
+                    Text(attribution)
+                        .font(.caption2)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(.black.opacity(0.45), in: .capsule)
+                        .padding(8)
+                }
+            }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(animal.group.title, systemImage: animal.group.symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(animal.group.color)
+            Text(animal.displayName)
+                .font(.largeTitle.bold())
+            if animal.hasCommonName {
+                Text(animal.scientificName)
+                    .font(.title3)
+                    .italic()
+                    .foregroundStyle(.secondary)
+            }
+            if let english = animal.englishName, english != animal.displayName {
+                Text(english)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var seenButton: some View {
+        if let seenRecord {
+            HStack {
+                Label {
+                    Text("Seen \(seenRecord.seenAt.formatted(date: .abbreviated, time: .omitted))")
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                }
+                .font(.headline)
+                Spacer()
+                Button("Remove", role: .destructive) {
+                    withAnimation { modelContext.toggleSeen(animal) }
+                }
+                .buttonStyle(.glass)
+            }
+            .padding()
+            .background(.green.opacity(0.12), in: .rect(cornerRadius: 16))
+        } else {
+            Button {
+                withAnimation { modelContext.toggleSeen(animal) }
+            } label: {
+                Label("Mark as Seen", systemImage: "binoculars.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(.green)
+        }
+    }
+
+    private func about(_ summary: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("About").font(.title2.bold())
+            Text(summary)
+            if let url = media?.wikipediaURL {
+                Link("Read more on Wikipedia", destination: url)
+                    .font(.subheadline)
+            }
+        }
+    }
+
+    private var taxonomy: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Taxonomy").font(.title2.bold())
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
+                taxonomyRow("Phylum", animal.phylum)
+                taxonomyRow("Class", animal.className)
+                taxonomyRow("Order", animal.order)
+                taxonomyRow("Family", animal.family)
+                taxonomyRow("Genus", animal.genus)
+                taxonomyRow("Rank", animal.rank?.capitalized)
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.fill.quinary, in: .rect(cornerRadius: 16))
+        }
+    }
+
+    @ViewBuilder
+    private func taxonomyRow(_ title: LocalizedStringKey, _ value: String?) -> some View {
+        if let value, !value.isEmpty {
+            GridRow {
+                Text(title).foregroundStyle(.secondary)
+                Text(value)
+            }
+        }
+    }
+
+    private var distribution: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Range").font(.title2.bold())
+            DisclosureGroup {
+                FlowLayout(spacing: 6) {
+                    ForEach(countries) { country in
+                        Text("\(country.flag ?? "") \(country.displayName)")
+                            .font(.subheadline)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(.fill.tertiary, in: .capsule)
+                    }
+                }
+                .padding(.top, 8)
+            } label: {
+                Text("Found in \(countries.count) countries")
+            }
+            Text("Based on the iNaturalist Open Range Map for this taxon.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var links: some View {
+        Link(destination: animal.iNaturalistURL) {
+            Label("View on iNaturalist", systemImage: "safari")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glass)
+    }
+}
+
+/// Loads an animal by taxon id (used from the life list).
+struct AnimalLoaderView: View {
+    let taxonID: Int
+    @Environment(AnimalLibrary.self) private var library
+    @State private var animal: Animal?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let animal {
+                AnimalDetailView(animal: animal)
+            } else if failed {
+                ContentUnavailableView("Animal Not Found", systemImage: "questionmark.circle",
+                                       description: Text("This animal is no longer in the catalog."))
+            } else {
+                ProgressView()
+            }
+        }
+        .task(id: taxonID) {
+            animal = try? await library.animal(id: taxonID)
+            failed = animal == nil
+        }
+    }
+}
+
+/// Simple wrapping layout for chips.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews: subviews, width: proposal.width ?? .infinity)
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews: subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            if !rows[rows.count - 1].indices.isEmpty,
+               rows[rows.count - 1].width + spacing + size.width > width {
+                rows.append(Row())
+            }
+            var row = rows[rows.count - 1]
+            row.width += (row.indices.isEmpty ? 0 : spacing) + size.width
+            row.height = max(row.height, size.height)
+            row.indices.append(index)
+            rows[rows.count - 1] = row
+        }
+        return rows.filter { !$0.indices.isEmpty }
+    }
+}

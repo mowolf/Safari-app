@@ -1,0 +1,190 @@
+import Foundation
+import SQLite3
+
+enum AnimalDatabaseError: LocalizedError {
+    case open(String)
+    case query(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .open(let message): "Could not open the animal database: \(message)"
+        case .query(let message): "Database query failed: \(message)"
+        }
+    }
+}
+
+/// Owns the raw SQLite handle and closes it when released.
+private final class SQLiteConnection: @unchecked Sendable {
+    let handle: OpaquePointer
+
+    init(url: URL) throws {
+        var handle: OpaquePointer?
+        // The catalog ships read-only inside the app bundle.
+        let uri = url.absoluteString + "?immutable=1"
+        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX
+        guard sqlite3_open_v2(uri, &handle, flags, nil) == SQLITE_OK, let handle else {
+            let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown error"
+            sqlite3_close(handle)
+            throw AnimalDatabaseError.open(message)
+        }
+        self.handle = handle
+    }
+
+    deinit {
+        sqlite3_close(handle)
+    }
+}
+
+/// A single result row.
+private struct Row {
+    let statement: OpaquePointer
+
+    func int(_ column: Int32) -> Int {
+        Int(sqlite3_column_int64(statement, column))
+    }
+
+    func text(_ column: Int32) -> String? {
+        guard let pointer = sqlite3_column_text(statement, column) else { return nil }
+        return String(cString: pointer)
+    }
+
+    func string(_ column: Int32) -> String {
+        text(column) ?? ""
+    }
+}
+
+/// Read-only access to the bundled catalog built by `DataPipeline/build_database.py`.
+actor AnimalDatabase {
+    private let connection: SQLiteConnection
+    /// Language used for vernacular names (falls back to English).
+    let languageCode: String
+
+    init(url: URL, languageCode: String) throws {
+        self.connection = try SQLiteConnection(url: url)
+        self.languageCode = languageCode
+    }
+
+    // MARK: Queries
+
+    func info() throws -> [String: String] {
+        let rows = try query("SELECT key, value FROM meta") { ($0.string(0), $0.string(1)) }
+        return Dictionary(rows, uniquingKeysWith: { first, _ in first })
+    }
+
+    func regions() throws -> [Region] {
+        try query("""
+            SELECT id, kind, name, iso_code, continent, subregion, parent_id, taxon_count
+            FROM region
+            """, map: Self.region)
+    }
+
+    /// All animals living in a region, sorted by display name.
+    func animals(in regionID: String) throws -> [Animal] {
+        try query("""
+            SELECT \(Self.animalColumns)
+            FROM region r
+            JOIN region_taxon rt ON rt.region_key = r.key
+            JOIN taxon t ON t.id = rt.taxon_id
+            LEFT JOIN vernacular_name v ON v.taxon_id = t.id AND v.language = ?2
+            WHERE r.id = ?1
+            ORDER BY COALESCE(v.name, t.common_name, t.scientific_name) COLLATE NOCASE
+            """, bindings: [.text(regionID), .text(languageCode)], map: Self.animal)
+    }
+
+    func animal(id: Int) throws -> Animal? {
+        try query("""
+            SELECT \(Self.animalColumns)
+            FROM taxon t
+            LEFT JOIN vernacular_name v ON v.taxon_id = t.id AND v.language = ?2
+            WHERE t.id = ?1
+            """, bindings: [.int(id), .text(languageCode)], map: Self.animal).first
+    }
+
+    /// Countries whose area overlaps the range of the given taxon.
+    func countries(for taxonID: Int) throws -> [Region] {
+        try query("""
+            SELECT r.id, r.kind, r.name, r.iso_code, r.continent, r.subregion, r.parent_id, r.taxon_count
+            FROM region_taxon rt
+            JOIN region r ON r.key = rt.region_key
+            WHERE rt.taxon_id = ?1 AND r.kind = 'country'
+            """, bindings: [.int(taxonID)], map: Self.region)
+    }
+
+    // MARK: Mapping
+
+    private static let animalColumns = """
+        t.id, t.scientific_name, v.name, t.common_name, t.rank, t.iconic_group,
+        t.phylum, t.class, t."order", t.family, t.genus, t.region_count
+        """
+
+    private static func animal(_ row: Row) -> Animal {
+        Animal(
+            id: row.int(0),
+            scientificName: row.string(1),
+            localName: row.text(2),
+            englishName: row.text(3),
+            rank: row.text(4),
+            group: AnimalGroup(iconicGroup: row.string(5)),
+            phylum: row.text(6),
+            className: row.text(7),
+            order: row.text(8),
+            family: row.text(9),
+            genus: row.text(10),
+            countryCount: row.int(11)
+        )
+    }
+
+    private static func region(_ row: Row) -> Region {
+        Region(
+            id: row.string(0),
+            kind: Region.Kind(rawValue: row.string(1)) ?? .country,
+            name: row.string(2),
+            isoCode: row.text(3),
+            continent: row.text(4),
+            subregion: row.text(5),
+            parentID: row.text(6),
+            taxonCount: row.int(7)
+        )
+    }
+
+    // MARK: SQLite plumbing
+
+    private enum Binding {
+        case int(Int)
+        case text(String)
+    }
+
+    /// SQLITE_TRANSIENT: SQLite copies bound strings immediately.
+    private static var transient: sqlite3_destructor_type {
+        unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+    }
+
+    private func query<T>(_ sql: String, bindings: [Binding] = [], map: (Row) -> T) throws -> [T] {
+        let db = connection.handle
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
+            throw AnimalDatabaseError.query(String(cString: sqlite3_errmsg(db)))
+        }
+        defer { sqlite3_finalize(statement) }
+
+        for (offset, binding) in bindings.enumerated() {
+            let index = Int32(offset + 1)
+            switch binding {
+            case .int(let value): sqlite3_bind_int64(statement, index, sqlite3_int64(value))
+            case .text(let value): sqlite3_bind_text(statement, index, value, -1, Self.transient)
+            }
+        }
+
+        var results: [T] = []
+        while true {
+            switch sqlite3_step(statement) {
+            case SQLITE_ROW:
+                results.append(map(Row(statement: statement)))
+            case SQLITE_DONE:
+                return results
+            default:
+                throw AnimalDatabaseError.query(String(cString: sqlite3_errmsg(db)))
+            }
+        }
+    }
+}

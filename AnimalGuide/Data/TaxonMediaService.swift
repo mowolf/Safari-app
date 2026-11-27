@@ -1,0 +1,132 @@
+import Foundation
+
+/// Photo and short description for a taxon, fetched from the iNaturalist API.
+struct TaxonMedia: Sendable, Hashable {
+    let photoURL: URL?
+    let thumbnailURL: URL?
+    let photoAttribution: String?
+    let summary: String?
+    let wikipediaURL: URL?
+}
+
+/// Loads taxon photos lazily. Requests made within a short window are
+/// coalesced into a single `/v1/taxa/{id,id,...}` call (up to 30 ids) and
+/// spaced out to stay well within iNaturalist's API rate limits.
+actor TaxonMediaService {
+    static let shared = TaxonMediaService()
+
+    private let session: URLSession
+    private var cache: [Int: TaxonMedia] = [:]
+    private var waiters: [Int: [CheckedContinuation<TaxonMedia?, Never>]] = [:]
+    private var queue: [Int] = []
+    private var flushTask: Task<Void, Never>?
+    private var lastRequest = ContinuousClock.now - .seconds(10)
+
+    private let batchSize = 30
+    private let minimumInterval = Duration.milliseconds(1000)
+
+    init(session: URLSession = .shared) {
+        self.session = session
+    }
+
+    func media(for taxonID: Int) async -> TaxonMedia? {
+        if let cached = cache[taxonID] { return cached }
+        return await withCheckedContinuation { continuation in
+            waiters[taxonID, default: []].append(continuation)
+            if waiters[taxonID]?.count == 1 {
+                queue.append(taxonID)
+            }
+            scheduleFlush()
+        }
+    }
+
+    private func scheduleFlush() {
+        guard flushTask == nil else { return }
+        flushTask = Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            await flush()
+        }
+    }
+
+    private func flush() async {
+        // Respect the minimum spacing between API calls.
+        let elapsed = ContinuousClock.now - lastRequest
+        if elapsed < minimumInterval {
+            try? await Task.sleep(for: minimumInterval - elapsed)
+        }
+        flushTask = nil
+        // Newest requests first: those are the rows currently on screen.
+        let batch = Array(queue.suffix(batchSize))
+        queue.removeLast(batch.count)
+        guard !batch.isEmpty else { return }
+        if !queue.isEmpty { scheduleFlush() }
+
+        lastRequest = .now
+        let results = await fetch(batch)
+        for id in batch {
+            let media = results?[id]
+            if let media { cache[id] = media }
+            if results != nil, media == nil {
+                // Known to have no media; remember so we don't ask again.
+                cache[id] = TaxonMedia(photoURL: nil, thumbnailURL: nil, photoAttribution: nil, summary: nil, wikipediaURL: nil)
+            }
+            for waiter in waiters.removeValue(forKey: id) ?? [] {
+                waiter.resume(returning: cache[id])
+            }
+        }
+    }
+
+    /// Returns nil on network failure so that a later request can retry.
+    private func fetch(_ ids: [Int]) async -> [Int: TaxonMedia]? {
+        let list = ids.map(String.init).joined(separator: ",")
+        guard let url = URL(string: "https://api.inaturalist.org/v1/taxa/\(list)") else { return nil }
+        var request = URLRequest(url: url)
+        request.setValue("AnimalGuide/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+        do {
+            let (data, response) = try await session.data(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+            let decoder = JSONDecoder()
+            decoder.keyDecodingStrategy = .convertFromSnakeCase
+            let decoded = try decoder.decode(TaxaResponse.self, from: data)
+            var media: [Int: TaxonMedia] = [:]
+            for taxon in decoded.results {
+                media[taxon.id] = TaxonMedia(
+                    photoURL: taxon.defaultPhoto?.mediumUrl.flatMap(URL.init(string:)),
+                    thumbnailURL: taxon.defaultPhoto?.squareUrl.flatMap(URL.init(string:)),
+                    photoAttribution: taxon.defaultPhoto?.attribution,
+                    summary: taxon.wikipediaSummary.map(Self.plainText),
+                    wikipediaURL: taxon.wikipediaUrl.flatMap(URL.init(string:))
+                )
+            }
+            return media
+        } catch {
+            return nil
+        }
+    }
+
+    private static func plainText(_ html: String) -> String {
+        html.replacing(/<[^>]+>/, with: "")
+            .replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&nbsp;", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+private struct TaxaResponse: Decodable {
+    struct Taxon: Decodable {
+        struct Photo: Decodable {
+            let mediumUrl: String?
+            let squareUrl: String?
+            let attribution: String?
+        }
+
+        let id: Int
+        let defaultPhoto: Photo?
+        let wikipediaSummary: String?
+        let wikipediaUrl: String?
+    }
+
+    let results: [Taxon]
+}

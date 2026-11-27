@@ -1,0 +1,84 @@
+import Foundation
+import Observation
+
+/// App-wide access to the animal catalog and its regions.
+@MainActor
+@Observable
+final class AnimalLibrary {
+    enum State {
+        case loading
+        case ready
+        case failed(String)
+    }
+
+    private(set) var state: State = .loading
+    private(set) var database: AnimalDatabase?
+    private(set) var regions: [Region] = []
+    private(set) var regionsByID: [String: Region] = [:]
+    private(set) var info: [String: String] = [:]
+
+    func load() async {
+        guard database == nil else { return }
+        guard let url = Bundle.main.url(forResource: "AnimalGuide", withExtension: "sqlite") else {
+            state = .failed(String(localized: "AnimalGuide.sqlite is not part of the app bundle. Run DataPipeline/build_database.py to create it."))
+            return
+        }
+        do {
+            let language = Locale.current.language.languageCode?.identifier ?? "en"
+            let database = try AnimalDatabase(url: url, languageCode: language)
+            let regions = try await database.regions()
+            let info = try await database.info()
+            self.database = database
+            self.regions = regions
+            self.regionsByID = Dictionary(regions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            self.info = info
+            state = .ready
+        } catch {
+            state = .failed(error.localizedDescription)
+        }
+    }
+
+    func animals(in region: Region) async throws -> [Animal] {
+        guard let database else { return [] }
+        return try await database.animals(in: region.id)
+    }
+
+    func animal(id: Int) async throws -> Animal? {
+        try await database?.animal(id: id)
+    }
+
+    func countries(for animal: Animal) async throws -> [Region] {
+        guard let database else { return [] }
+        return try await database.countries(for: animal.id)
+            .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
+    // MARK: Region hierarchy for the picker
+
+    static let continentOrder = [
+        "Africa", "Asia", "Europe", "North America", "South America",
+        "Oceania", "Seven seas (open ocean)", "Antarctica",
+    ]
+
+    var continents: [Region] {
+        regions
+            .filter { $0.kind == .continent }
+            .sorted { Self.rank($0.name) < Self.rank($1.name) }
+    }
+
+    func subregions(of continent: Region) -> [Region] {
+        regions
+            .filter { $0.kind == .subregion && $0.parentID == continent.id }
+            .sorted { $0.name < $1.name }
+    }
+
+    func countries(in subregion: Region) -> [Region] {
+        regions
+            .filter { $0.kind == .country && $0.parentID == subregion.id }
+            .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
+    private static func rank(_ continent: String) -> Int {
+        continentOrder.firstIndex(of: continent) ?? continentOrder.count
+    }
+}
