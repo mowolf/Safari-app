@@ -31,6 +31,7 @@ import sqlite3
 import sys
 import time
 import zlib
+import urllib.parse
 import urllib.request
 import zipfile
 from collections import defaultdict
@@ -286,10 +287,25 @@ def fetch_country_places(regions, cache_dir: Path) -> dict[str, int]:
         countries = [p for p in data["results"].get("standard", []) if p.get("admin_level") == 0]
         places[r["id"]] = countries[0]["id"] if countries else None
         path.write_text(json.dumps(places))
+    # Fallback for countries whose label point found nothing (e.g. it lies in the sea):
+    # search by name, keeping only country-level (admin level 0) places.
+    retried = False
+    for r in regions:
+        if places.get(r["id"]) or r["id"] in places and r["id"] + ":byname" in places:
+            continue
+        data = inat_get(f"places/autocomplete?q={urllib.parse.quote(r['name'])}&per_page=20")
+        countries = [p for p in data["results"] if p.get("admin_level") == 0]
+        exact = [p for p in countries if p.get("name", "").casefold() == r["name"].casefold()]
+        match = (exact or countries or [None])[0]
+        places[r["id"]] = match["id"] if match else None
+        places[r["id"] + ":byname"] = True
+        retried = True
+    if retried:
+        path.write_text(json.dumps(places))
     unmatched = [r["name"] for r in regions if not places.get(r["id"])]
     if unmatched:
         log(f"  no iNaturalist country place for {len(unmatched)}: {', '.join(unmatched[:15])}")
-    return {k: v for k, v in places.items() if v}
+    return {k: v for k, v in places.items() if isinstance(v, int)}
 
 
 def fetch_place_species_counts(place_id: int, cache_dir: Path) -> dict[int, int]:
