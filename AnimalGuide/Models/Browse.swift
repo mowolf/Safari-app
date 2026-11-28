@@ -67,6 +67,8 @@ struct BrowseNode: Hashable, Sendable {
         struct Child: Identifiable {
             let value: String?
             let animals: [Animal]
+            /// Observations of all its animals in the region (for ordering).
+            let observations: Int
             var id: String { value ?? "" }
         }
 
@@ -83,9 +85,14 @@ struct BrowseNode: Hashable, Sendable {
         for rank in TaxonRank.allCases where !used.contains(rank) {
             let grouped = Dictionary(grouping: animals) { rank.value(of: $0) }
             guard grouped.count > 1 else { continue }
+            // Most observed groups first, then the larger ones.
             let children = grouped
-                .map { Level.Child(value: $0.key, animals: $0.value) }
-                .sorted { ($0.animals.count, $1.value ?? "") > ($1.animals.count, $0.value ?? "") }
+                .map { Level.Child(value: $0.key, animals: $0.value,
+                                   observations: $0.value.reduce(0) { $0 + $1.regionObservationCount }) }
+                .sorted {
+                    ($0.observations, $0.animals.count, $1.value ?? "")
+                        > ($1.observations, $1.animals.count, $0.value ?? "")
+                }
             return Level(rank: rank, children: children)
         }
         return nil

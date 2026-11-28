@@ -192,18 +192,27 @@ def load_vernacular(dwca: Path, wanted: set[int], languages: set[str]):
     return names
 
 
-def fetch_preferred_names(taxon_ids: set[int], language: str, cache_dir: Path) -> dict[int, str]:
-    """iNaturalist's preferred common name per taxon for a language, from the API.
+def fetch_taxon_info(taxon_ids: set[int], language: str, cache_dir: Path,
+                     need_counts: bool = False) -> dict[int, tuple[str | None, int | None]]:
+    """(preferred common name, observation count) per taxon from the iNaturalist API.
 
     The DwC-A lists vernacular names in creation order, without marking the
     preferred one (e.g. Suncus etruscus lists "Madagascan Pygmy Shrew" first).
-    Results are cached in <cache>/preferred_names_<lang>.json; only missing ids
-    are requested, 200 per call, about one call per second."""
+    `observations_count` (all research/casual observations worldwide) measures how
+    commonly an animal is seen. Results are cached in
+    <cache>/preferred_names_<lang>.json; only missing ids are requested, 200 per
+    call, about one call per second. With need_counts, cached entries without an
+    observation count (older cache format) are fetched again."""
     path = cache_dir / f"preferred_names_{language}.json"
-    cached: dict[str, str | None] = json.loads(path.read_text()) if path.exists() else {}
-    missing = sorted(t for t in taxon_ids if str(t) not in cached)
+    cached: dict = json.loads(path.read_text()) if path.exists() else {}
+
+    def complete(value) -> bool:
+        return isinstance(value, list) or (value is None or isinstance(value, str)) and not need_counts
+
+    missing = sorted(t for t in taxon_ids if str(t) not in cached or not complete(cached[str(t)]))
     if missing:
-        log(f"Fetching preferred '{language}' names for {len(missing)} taxa from the iNaturalist API")
+        log(f"Fetching '{language}' names{' and observation counts' if need_counts else ''} "
+            f"for {len(missing)} taxa from the iNaturalist API")
     for start in range(0, len(missing), 200):
         batch = missing[start:start + 200]
         url = (f"{INAT_API}/taxa?id={','.join(map(str, batch))}&per_page=200"
@@ -221,27 +230,103 @@ def fetch_preferred_names(taxon_ids: set[int], language: str, cache_dir: Path) -
         else:
             raise RuntimeError(f"iNaturalist API keeps failing for {url}")
         for tid in batch:
-            cached[str(tid)] = None
+            cached[str(tid)] = [None, None]
         for taxon in results:
-            cached[str(taxon["id"])] = taxon.get("preferred_common_name")
+            cached[str(taxon["id"])] = [taxon.get("preferred_common_name"), taxon.get("observations_count")]
         if start // 200 % 20 == 19:
             path.write_text(json.dumps(cached))
             log(f"  {start + len(batch)}/{len(missing)}")
         time.sleep(1.0)
     path.write_text(json.dumps(cached))
-    return {int(k): v for k, v in cached.items() if v}
+    result = {}
+    for key, value in cached.items():
+        name, count = (value if isinstance(value, list) else (value, None))
+        result[int(key)] = (name, count)
+    return result
 
 
-def apply_preferred_names(vernacular, taxon_ids: set[int], languages: set[str], cache_dir: Path) -> None:
+def inat_get(path: str) -> dict:
+    """GET an iNaturalist API path with retries and ~1 request per second."""
+    url = f"{INAT_API}/{path}"
+    for attempt in range(6):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "AnimalGuide-DataPipeline/1.0"})
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                data = json.load(resp)
+            time.sleep(1.0)
+            return data
+        except Exception as exc:  # rate limits, timeouts
+            wait = 10 * (attempt + 1)
+            log(f"  API error ({exc}); retrying in {wait}s")
+            time.sleep(wait)
+    raise RuntimeError(f"iNaturalist API keeps failing for {url}")
+
+
+def fetch_country_places(regions, cache_dir: Path) -> dict[str, int]:
+    """iNaturalist place id (admin level 0) for each country, found via the
+    country's label point; cached in <cache>/inat_country_places.json."""
+    path = cache_dir / "inat_country_places.json"
+    places: dict[str, int | None] = json.loads(path.read_text()) if path.exists() else {}
+    missing = [r for r in regions if r["id"] not in places]
+    if missing:
+        log(f"Looking up iNaturalist places for {len(missing)} countries")
+    for r in missing:
+        lat, lon = r["label_lat"], r["label_lon"]
+        data = inat_get(f"places/nearby?nelat={lat + 0.01}&nelng={lon + 0.01}&swlat={lat}&swlng={lon}&per_page=50")
+        countries = [p for p in data["results"].get("standard", []) if p.get("admin_level") == 0]
+        places[r["id"]] = countries[0]["id"] if countries else None
+        path.write_text(json.dumps(places))
+    unmatched = [r["name"] for r in regions if not places.get(r["id"])]
+    if unmatched:
+        log(f"  no iNaturalist country place for {len(unmatched)}: {', '.join(unmatched[:15])}")
+    return {k: v for k, v in places.items() if v}
+
+
+def fetch_place_species_counts(place_id: int, cache_dir: Path) -> dict[int, int]:
+    """Observation count per animal species in an iNaturalist place (verifiable
+    observations, top 10,000 species, which is the API limit). Cached per place."""
+    path = cache_dir / "inat_species_counts" / f"{place_id}.json"
+    if path.exists():
+        return {int(k): v for k, v in json.loads(path.read_text()).items()}
+    counts: dict[int, int] = {}
+    for page in range(1, 21):
+        data = inat_get(f"observations/species_counts?place_id={place_id}&taxon_id=1"
+                        f"&verifiable=true&per_page=500&page={page}")
+        for row in data["results"]:
+            counts[row["taxon"]["id"]] = row["count"]
+        if len(data["results"]) < 500:
+            break
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(counts))
+    return counts
+
+
+def fetch_regional_observations(regions, cache_dir: Path) -> dict[str, dict[int, int]]:
+    """{country region id: {taxon id: observations in that country}}."""
+    places = fetch_country_places(regions, cache_dir)
+    result = {}
+    todo = [r for r in regions if r["id"] in places]
+    log(f"Fetching observation counts for {len(todo)} countries (cached per country)")
+    for i, r in enumerate(todo, 1):
+        result[r["id"]] = fetch_place_species_counts(places[r["id"]], cache_dir)
+        if i % 25 == 0:
+            log(f"  {i}/{len(todo)} countries")
+    return result
+
+
+def apply_preferred_names(vernacular, taxon_ids: set[int], languages: set[str], cache_dir: Path) -> dict[int, int]:
     """Move iNaturalist's preferred name to the front of each name list. A preferred
     name is only used if the archive lists it for that language (the API may fall
     back to another language)."""
+    counts: dict[int, int] = {}
     for language in sorted(languages):
-        preferred = fetch_preferred_names(taxon_ids, language, cache_dir)
+        info = fetch_taxon_info(taxon_ids, language, cache_dir, need_counts=language == "en")
+        if language == "en":
+            counts = {tid: info[tid][1] or 0 for tid in taxon_ids if tid in info}
         changed = 0
         for tid in taxon_ids:
             names = vernacular.get((tid, language))
-            name = preferred.get(tid)
+            name = info.get(tid, (None, None))[0]
             if not names or not name:
                 continue
             match = next((n for n in names if n.casefold() == name.casefold()), None)
@@ -250,6 +335,7 @@ def apply_preferred_names(vernacular, taxon_ids: set[int], languages: set[str], 
                 names.insert(0, match)
                 changed += 1
         log(f"  '{language}': preferred name differs from the archive's first name for {changed} taxa")
+    return counts
 
 
 # --------------------------------------------------------------------------- range x region
@@ -528,6 +614,7 @@ CREATE TABLE taxon (
     iconic_group TEXT NOT NULL,     -- range-map collection, e.g. Mammalia / Aves
     phylum TEXT, class TEXT, "order" TEXT, family TEXT, genus TEXT,
     region_count INTEGER NOT NULL DEFAULT 0,
+    observation_count INTEGER NOT NULL DEFAULT 0,   -- iNaturalist observations worldwide
     -- Smallest regions holding >= --endemic-share of the range's land area (or NULL)
     endemic_country TEXT, endemic_subregion TEXT, endemic_continent TEXT
 );
@@ -559,6 +646,7 @@ CREATE TABLE region (
 CREATE TABLE region_taxon (
     region_key INTEGER NOT NULL REFERENCES region(key),
     taxon_id INTEGER NOT NULL,
+    observation_count INTEGER NOT NULL DEFAULT 0,  -- iNaturalist observations in the region
     PRIMARY KEY (region_key, taxon_id)
 ) WITHOUT ROWID;
 """
@@ -584,7 +672,7 @@ def endemic_regions(regions, countries: set[int], land: dict[int, float], share:
 
 
 def write_database(out: Path, regions, taxa, higher, vernacular, pairs, land_overlap, endemic_share,
-                   languages, info):
+                   observations, regional_observations, languages, info):
     if out.exists():
         out.unlink()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -638,8 +726,8 @@ def write_database(out: Path, regions, taxa, higher, vernacular, pairs, land_ove
         endemic = endemic_regions(regions, countries_of[tid], land_overlap.get(tid, {}), endemic_share)
         rows.append((tid, t["scientific_name"], en[0] if en else None, t["rank"], t["group"],
                      t["phylum"], t["class"], t["order"], t["family"], t["genus"], region_count[tid],
-                     *endemic))
-    db.executemany("INSERT INTO taxon VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+                     observations.get(tid, 0), *endemic))
+    db.executemany("INSERT INTO taxon VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     # Classes, orders and families that occur among the used taxa.
     higher_rows = {}
     for tid in used:
@@ -655,9 +743,19 @@ def write_database(out: Path, regions, taxa, higher, vernacular, pairs, land_ove
         "INSERT INTO vernacular_name VALUES (?,?,?)",
         [(tid, lang, names[0]) for (tid, lang), names in vernacular.items() if tid in named and lang != "en"],
     )
+    # Observations per region: countries from iNaturalist, aggregates summed.
+    region_obs: dict[str, dict[int, int]] = defaultdict(lambda: defaultdict(int))
+    for r in regions:
+        counts = regional_observations.get(r["id"], {})
+        for tid in by_region.get(r["id"], ()):
+            n = counts.get(tid, 0)
+            if n:
+                for rid in (r["id"], r["subregion_id"], r["continent_id"]):
+                    region_obs[rid][tid] += n
     db.executemany(
-        "INSERT INTO region_taxon VALUES (?,?)",
-        ((region_key[rid], tid) for rid, tids in sorted(by_region.items()) for tid in sorted(tids)),
+        "INSERT INTO region_taxon VALUES (?,?,?)",
+        ((region_key[rid], tid, region_obs[rid].get(tid, 0) if rid in region_obs else 0)
+         for rid, tids in sorted(by_region.items()) for tid in sorted(tids)),
     )
     db.executescript("""
         CREATE INDEX region_taxon_by_taxon ON region_taxon(taxon_id);
@@ -693,6 +791,8 @@ def main() -> None:
                    help="A region holding this share of a range's land area makes the taxon endemic to it")
     p.add_argument("--skip-preferred-names", action="store_true",
                    help="Don't query the iNaturalist API for preferred common names (uses archive order)")
+    p.add_argument("--skip-observations", action="store_true",
+                   help="Don't fetch per-country observation counts from the iNaturalist API")
     p.add_argument("--ranks", default="species",
                    help="Taxon ranks to keep (comma separated, empty = all). Range maps also exist for genera etc.")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Worker processes")
@@ -752,13 +852,17 @@ def main() -> None:
         named = {tid for tid, _ in pairs if tid in taxa}
         named |= {higher[(rank, taxa[tid][rank])] for tid in named for rank in HIGHER_RANKS
                   if taxa[tid][rank] and (rank, taxa[tid][rank]) in higher}
-        apply_preferred_names(vernacular, named, languages, cache)
+        observations = apply_preferred_names(vernacular, named, languages, cache)
+    else:
+        observations = {}
+    regional_observations = {} if args.skip_observations else fetch_regional_observations(regions, cache)
 
     info = {"geomodel_version": str(metadata.get("version")),
             "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "groups": ",".join(groups)}
     n_taxa, n_regions = write_database(args.output, regions, taxa, higher, vernacular, pairs,
-                                       land_overlap, args.endemic_share, languages, info)
+                                       land_overlap, args.endemic_share, observations,
+                                       regional_observations, languages, info)
     log(f"Wrote {args.output} ({args.output.stat().st_size / 1e6:.1f} MB): {n_taxa} taxa, {n_regions} regions")
     write_ranges(args.ranges_output, shapes, {tid for tid, _ in pairs if tid in taxa}, info)
     log(f"Wrote {args.ranges_output} ({args.ranges_output.stat().st_size / 1e6:.1f} MB)")

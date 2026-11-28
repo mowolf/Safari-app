@@ -4,10 +4,11 @@ import SwiftData
 /// Species list for a browse node (a whole region, a group, an order, a family …).
 struct AnimalListView: View {
     enum SortOrder: String, CaseIterable, Identifiable {
-        case name, scientificName, taxonomy
+        case mostObserved, name, scientificName, taxonomy
         var id: String { rawValue }
         var title: String {
             switch self {
+            case .mostObserved: String(localized: "Most Observed")
             case .name: String(localized: "Common Name")
             case .scientificName: String(localized: "Scientific Name")
             case .taxonomy: String(localized: "Taxonomy")
@@ -27,7 +28,7 @@ struct AnimalListView: View {
 
     @AppStorage("hideSeen") private var hideSeen = false
     @AppStorage("onlyNamed") private var onlyNamed = false
-    @AppStorage("sortOrder") private var sortOrder = SortOrder.name
+    @AppStorage("listSortOrder") private var sortOrder = SortOrder.mostObserved
 
     private var title: String { node == .root ? catalog.region.displayName : library.title(for: node) }
     private var hasActiveFilter: Bool { catalog.endemicOnly || hideSeen || onlyNamed }
@@ -41,8 +42,10 @@ struct AnimalListView: View {
                 && (query.isEmpty || animal.searchKey.localizedStandardContains(query))
         }
         switch sortOrder {
+        case .mostObserved:
+            return filtered // the catalog is ordered by observations in the region
         case .name:
-            return filtered // the database already sorts by display name
+            return filtered.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
         case .scientificName:
             return filtered.sorted { $0.scientificName < $1.scientificName }
         case .taxonomy:

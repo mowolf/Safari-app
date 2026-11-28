@@ -92,17 +92,22 @@ actor AnimalDatabase {
             """, map: Self.region)
     }
 
-    /// All animals living in a region, sorted by display name.
+    /// All animals living in a region, most observed there first.
     func animals(in regionID: String) throws -> [Animal] {
         try query("""
-            SELECT \(Self.animalColumns)
+            SELECT \(Self.animalColumns), rt.observation_count
             FROM region r
             JOIN region_taxon rt ON rt.region_key = r.key
             JOIN taxon t ON t.id = rt.taxon_id
             LEFT JOIN vernacular_name v ON v.taxon_id = t.id AND v.language = ?2
             WHERE r.id = ?1
-            ORDER BY COALESCE(v.name, t.common_name, t.scientific_name) COLLATE NOCASE
-            """, bindings: [.text(regionID), .text(languageCode)], map: Self.animal)
+            ORDER BY rt.observation_count DESC, t.observation_count DESC,
+                     COALESCE(v.name, t.common_name, t.scientific_name) COLLATE NOCASE
+            """, bindings: [.text(regionID), .text(languageCode)]) { row in
+            var animal = Self.animal(row)
+            animal.regionObservationCount = row.int(16)
+            return animal
+        }
     }
 
     func animal(id: Int) throws -> Animal? {
@@ -170,7 +175,7 @@ actor AnimalDatabase {
     private static let animalColumns = """
         t.id, t.scientific_name, v.name, t.common_name, t.rank, t.iconic_group,
         t.phylum, t.class, t."order", t.family, t.genus, t.region_count,
-        t.endemic_country, t.endemic_subregion, t.endemic_continent
+        t.endemic_country, t.endemic_subregion, t.endemic_continent, t.observation_count
         """
 
     private static func animal(_ row: Row) -> Animal {
@@ -187,7 +192,8 @@ actor AnimalDatabase {
             family: row.text(9),
             genus: row.text(10),
             countryCount: row.int(11),
-            endemicRegionIDs: [row.text(12), row.text(13), row.text(14)].compactMap { $0 }
+            endemicRegionIDs: [row.text(12), row.text(13), row.text(14)].compactMap { $0 },
+            observationCount: row.int(15)
         )
     }
 

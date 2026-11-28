@@ -107,7 +107,7 @@ private struct LifeListSummary: View {
             Text("\(records.count)")
                 .font(.largeTitle.bold())
                 .contentTransition(.numericText())
-            Text(records.count == 1 ? "animal seen" : "animals seen")
+            (records.count == 1 ? Text("animal seen") : Text("animals seen"))
                 .foregroundStyle(.secondary)
             Spacer()
             if let first = records.last?.seenAt {

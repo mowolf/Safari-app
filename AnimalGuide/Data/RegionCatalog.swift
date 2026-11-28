@@ -39,7 +39,7 @@ final class RegionCatalog {
         }
     }
 
-    /// Animals belonging to a node (honouring the endemic filter), sorted by display name.
+    /// Animals belonging to a node (honouring the endemic filter), most observed first.
     func animals(in node: BrowseNode) -> [Animal] {
         if node == .root && !endemicOnly { return animals }
         let key = CacheKey(node: node, endemicOnly: endemicOnly)

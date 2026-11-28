@@ -75,7 +75,17 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
    may fall back to another language); otherwise the archive's first name is used. The
    answers are cached in `.cache/preferred_names_<lang>.json`. The first full run
    takes about 75 minutes for 7 languages; later runs only fetch new taxa.
-   `--skip-preferred-names` skips the API.
+   `--skip-preferred-names` skips the API. The same API calls also return each taxon's
+   worldwide `observations_count`.
+
+   **Observations per region.** To sort animals by how often they are seen, the script
+   finds each country's iNaturalist place (via `/v1/places/nearby` at the country's
+   label point) and loads `/v1/observations/species_counts` for animals there (verifiable
+   observations; the API returns at most the 10,000 most observed species per place).
+   Subregion and continent counts are the sums of their countries. The first run makes
+   about 2,000 requests (roughly an hour). Results are cached in
+   `.cache/inat_country_places.json` and `.cache/inat_species_counts/`.
+   `--skip-observations` skips this step.
 7. **Range shapes.** Each range is simplified in proportion to its size, so small ranges
    keep ~0.02° detail and continental ones are simplified to 0.4°. The shapes are written
    to `AnimalGuide/Resources/AnimalRanges.sqlite` for the in-app range map (about 58 MB,
@@ -88,11 +98,11 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
 | table             | columns |
 |-------------------|---------|
 | `meta`            | `key`, `value`: `geomodel_version`, `built_at`, `groups`, `languages`, `taxa`, `regions` |
-| `taxon`           | `id` (iNaturalist taxon id), `scientific_name`, `common_name` (English), `rank`, `iconic_group`, `phylum`, `class`, `order`, `family`, `genus`, `region_count` (countries), `endemic_country`, `endemic_subregion`, `endemic_continent` (region ids or NULL) |
+| `taxon`           | `id` (iNaturalist taxon id), `scientific_name`, `common_name` (English), `rank`, `iconic_group`, `phylum`, `class`, `order`, `family`, `genus`, `region_count` (countries), `observation_count` (iNaturalist observations worldwide), `endemic_country`, `endemic_subregion`, `endemic_continent` (region ids or NULL) |
 | `higher_taxon`    | `id` (iNaturalist taxon id), `rank` (`class`/`order`/`family`), `scientific_name`, `common_name` (English) — the classes, orders and families used by the taxa, for browsing |
 | `vernacular_name` | `taxon_id`, `language`, `name` (non-English preferred names, for taxa and higher taxa) |
 | `region`          | `key` (integer), `id` (`country:KE`, `subregion:eastern-africa`, `continent:africa`), `kind`, `name`, `iso_code`, `continent`, `subregion`, `parent_id`, `label_lat`, `label_lon`, `taxon_count` |
-| `region_taxon`    | `region_key`, `taxon_id` (indexed both ways) |
+| `region_taxon`    | `region_key`, `taxon_id` (indexed both ways), `observation_count` (iNaturalist observations in that region) |
 
 `AnimalRanges.sqlite` holds `meta` (`quantum`, ...) and `taxon_range(taxon_id, min_lon,
 min_lat, max_lon, max_lat, shape)`. `shape` is raw DEFLATE (what Apple's

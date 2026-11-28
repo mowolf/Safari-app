@@ -22,7 +22,9 @@ struct Region: Identifiable, Hashable, Sendable {
            let localized = Locale.current.localizedString(forRegionCode: isoCode) {
             return localized
         }
-        return name
+        // Subregion and continent names come from Natural Earth; the String
+        // Catalog holds their translations.
+        return String(localized: String.LocalizationValue(name))
     }
 
     var flag: String? {

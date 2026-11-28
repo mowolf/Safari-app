@@ -25,8 +25,8 @@ struct RegionPickerView: View {
                     }
                     ForEach(library.continents) { continent in
                         ForEach(library.subregions(of: continent)) { subregion in
-                            Section(subregion.name) {
-                                row(for: subregion, title: String(localized: "All of \(subregion.name)"))
+                            Section(subregion.displayName) {
+                                row(for: subregion, title: String(localized: "All of \(subregion.displayName)"))
                                 ForEach(library.countries(in: subregion)) { row(for: $0) }
                             }
                         }

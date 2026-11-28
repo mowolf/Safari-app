@@ -31,9 +31,14 @@ base for a safari and wildlife app.
 - **Life list.** Mark an animal as seen by swiping its row or tapping *Mark as Seen*. There is
   one lifetime list (an animal is either seen or not), with the date you first marked it,
   per-group counts, search and sorting. It is stored on the device with SwiftData.
-- **Localized names.** Common names appear in the device language when iNaturalist has one
-  (en, de, fr, es, it, nl, pt by default), and fall back to English. Country names come from
-  the system locale.
+- **Most observed first.** Animals, orders and families are ordered by how often they are
+  observed on iNaturalist in the selected country or region, so elephants, zebras and lions
+  come before rarely seen species in Kenya. Species lists can also be sorted by name,
+  scientific name or taxonomy.
+- **English and German.** The interface is translated into German. Common names use
+  iNaturalist's preferred name in the device language (en, de, fr, es, it, nl, pt) and fall
+  back to English. Country names come from the system locale, and Wikipedia summaries load in
+  the device language when available.
 
 ## Project layout
 

@@ -66,7 +66,7 @@ struct BrowseView: View {
             }
         }
         .searchable(text: $searchText,
-                    prompt: isRoot ? "Search all animals in \(title)" : "Search \(title)")
+                    prompt: isRoot ? Text("Search all animals in \(title)") : Text("Search \(title)"))
         .navigationTitle(title)
         .toolbar {
             if let changeRegion {
@@ -262,7 +262,7 @@ struct TaxonNodeRow: View {
                         .lineLimit(1)
                 }
                 HStack(spacing: 4) {
-                    Text(count == 1 ? "1 species" : "\(count) species")
+                    Text("\(count) species")
                         .foregroundStyle(.secondary)
                     if let seenCount, seenCount > 0 {
                         Text("·").foregroundStyle(.tertiary)

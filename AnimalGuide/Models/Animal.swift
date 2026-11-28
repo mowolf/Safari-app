@@ -20,6 +20,10 @@ struct Animal: Identifiable, Hashable, Sendable {
     /// Country, subregion and continent ids where the taxon is endemic
     /// (≥ 95 % of its range on land lies inside), smallest first.
     var endemicRegionIDs: [String] = []
+    /// iNaturalist observations worldwide.
+    var observationCount = 0
+    /// iNaturalist observations inside the region the animal was loaded for.
+    var regionObservationCount = 0
 
     func isEndemic(to regionID: String) -> Bool { endemicRegionIDs.contains(regionID) }
 
