@@ -41,6 +41,7 @@ import pyogrio
 import shapely
 
 TAXONOMY_URL = "https://www.inaturalist.org/taxa/inaturalist-taxonomy.dwca.zip"
+INAT_API = "https://api.inaturalist.org/v1"
 RANGE_BASE = "https://inaturalist-open-data.s3.us-east-1.amazonaws.com/geomodel/geopackages/latest"
 COUNTRIES_URL = "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip"
 
@@ -189,6 +190,66 @@ def load_vernacular(dwca: Path, wanted: set[int], languages: set[str]):
                     if vn and vn not in lst:
                         lst.append(vn)
     return names
+
+
+def fetch_preferred_names(taxon_ids: set[int], language: str, cache_dir: Path) -> dict[int, str]:
+    """iNaturalist's preferred common name per taxon for a language, from the API.
+
+    The DwC-A lists vernacular names in creation order, without marking the
+    preferred one (e.g. Suncus etruscus lists "Madagascan Pygmy Shrew" first).
+    Results are cached in <cache>/preferred_names_<lang>.json; only missing ids
+    are requested, 200 per call, about one call per second."""
+    path = cache_dir / f"preferred_names_{language}.json"
+    cached: dict[str, str | None] = json.loads(path.read_text()) if path.exists() else {}
+    missing = sorted(t for t in taxon_ids if str(t) not in cached)
+    if missing:
+        log(f"Fetching preferred '{language}' names for {len(missing)} taxa from the iNaturalist API")
+    for start in range(0, len(missing), 200):
+        batch = missing[start:start + 200]
+        url = (f"{INAT_API}/taxa?id={','.join(map(str, batch))}&per_page=200"
+               f"&locale={language}&all_names=false")
+        for attempt in range(5):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "AnimalGuide-DataPipeline/1.0"})
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    results = json.load(resp)["results"]
+                break
+            except Exception as exc:  # rate limits, timeouts
+                wait = 5 * (attempt + 1)
+                log(f"  API error ({exc}); retrying in {wait}s")
+                time.sleep(wait)
+        else:
+            raise RuntimeError(f"iNaturalist API keeps failing for {url}")
+        for tid in batch:
+            cached[str(tid)] = None
+        for taxon in results:
+            cached[str(taxon["id"])] = taxon.get("preferred_common_name")
+        if start // 200 % 20 == 19:
+            path.write_text(json.dumps(cached))
+            log(f"  {start + len(batch)}/{len(missing)}")
+        time.sleep(1.0)
+    path.write_text(json.dumps(cached))
+    return {int(k): v for k, v in cached.items() if v}
+
+
+def apply_preferred_names(vernacular, taxon_ids: set[int], languages: set[str], cache_dir: Path) -> None:
+    """Move iNaturalist's preferred name to the front of each name list. A preferred
+    name is only used if the archive lists it for that language (the API may fall
+    back to another language)."""
+    for language in sorted(languages):
+        preferred = fetch_preferred_names(taxon_ids, language, cache_dir)
+        changed = 0
+        for tid in taxon_ids:
+            names = vernacular.get((tid, language))
+            name = preferred.get(tid)
+            if not names or not name:
+                continue
+            match = next((n for n in names if n.casefold() == name.casefold()), None)
+            if match and names[0] != match:
+                names.remove(match)
+                names.insert(0, match)
+                changed += 1
+        log(f"  '{language}': preferred name differs from the archive's first name for {changed} taxa")
 
 
 # --------------------------------------------------------------------------- range x region
@@ -630,6 +691,8 @@ def main() -> None:
                    help="Ranges with less than this share on land count in every country they touch")
     p.add_argument("--endemic-share", type=float, default=0.95,
                    help="A region holding this share of a range's land area makes the taxon endemic to it")
+    p.add_argument("--skip-preferred-names", action="store_true",
+                   help="Don't query the iNaturalist API for preferred common names (uses archive order)")
     p.add_argument("--ranks", default="species",
                    help="Taxon ranks to keep (comma separated, empty = all). Range maps also exist for genera etc.")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Worker processes")
@@ -685,6 +748,11 @@ def main() -> None:
     log(f"Kept {len(taxa)} of {len(range_meta)} range taxa (ranks: {', '.join(sorted(ranks)) or 'all'})")
     log("Reading vernacular names")
     vernacular = load_vernacular(dwca, set(taxa) | set(higher.values()), languages)
+    if not args.skip_preferred_names:
+        named = {tid for tid, _ in pairs if tid in taxa}
+        named |= {higher[(rank, taxa[tid][rank])] for tid in named for rank in HIGHER_RANKS
+                  if taxa[tid][rank] and (rank, taxa[tid][rank]) in higher}
+        apply_preferred_names(vernacular, named, languages, cache)
 
     info = {"geomodel_version": str(metadata.get("version")),
             "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

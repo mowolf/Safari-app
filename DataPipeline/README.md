@@ -63,7 +63,19 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
    onto the Comoros.
 6. **Taxonomy.** The script joins `taxa.csv` from the iNaturalist taxonomy DwC-A by taxon
    id and keeps `--ranks` (default `species`). Range maps also exist for genera and higher
-   ranks. It adds the first (preferred) vernacular name for each `--languages` code.
+   ranks. It adds a vernacular name for each `--languages` code.
+
+   **Common names.** The DwC-A lists each taxon's vernacular names in the order they
+   were added and does not mark the preferred one. For Suncus etruscus it lists
+   "Madagascan Pygmy Shrew" before iNaturalist's preferred "Pygmy White-toothed Shrew",
+   and for the African elephant a name meant only for US/AU/NZ users comes first. So the
+   script asks the iNaturalist API (`/v1/taxa?id=…&locale=<lang>`, 200 taxa per call,
+   about one call per second) for each taxon's `preferred_common_name` in each language.
+   The preferred name is used only if the archive lists it for that language (the API
+   may fall back to another language); otherwise the archive's first name is used. The
+   answers are cached in `.cache/preferred_names_<lang>.json`. The first full run
+   takes about 75 minutes for 7 languages; later runs only fetch new taxa.
+   `--skip-preferred-names` skips the API.
 7. **Range shapes.** Each range is simplified in proportion to its size, so small ranges
    keep ~0.02° detail and continental ones are simplified to 0.4°. The shapes are written
    to `AnimalGuide/Resources/AnimalRanges.sqlite` for the in-app range map (about 58 MB,
