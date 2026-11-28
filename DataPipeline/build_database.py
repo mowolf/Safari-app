@@ -184,7 +184,7 @@ def load_vernacular(dwca: Path, wanted: set[int], languages: set[str]):
 # --------------------------------------------------------------------------- range x region
 
 _COUNTRIES = None  # (geoms, tree) shared with workers via fork
-WORLD_DEG2 = 360.0 * 180.0
+WORLD = shapely.box(-180, -90, 180, 90)
 RANGE_QUANTUM = 0.02  # degrees per unit in encoded range shapes (~2 km)
 
 
@@ -238,10 +238,66 @@ def encode_range(geom) -> tuple[tuple[float, float, float, float], bytes] | None
     return (float(minx), float(miny), float(maxx), float(maxy)), blob
 
 
+def _closure_pole(ring) -> str | None:
+    """'S' or 'N' if the ring wraps around the globe (it jumps across ±180°) and was
+    closed through that pole, otherwise None."""
+    c = np.asarray(ring.coords)
+    if np.abs(np.diff(c[:, 0])).max(initial=0) <= 180:
+        return None
+    if (c[:, 1] <= -89.999).any():
+        return "S"
+    if (c[:, 1] >= 89.999).any():
+        return "N"
+    return None
+
+
+def repair_polar(geom):
+    """Repair ranges that wrap around the globe.
+
+    About 0.3 % of the range maps (e.g. a Southern Ocean band for seals, or the
+    near-global range of the house cat) contain pieces whose boundary line runs
+    all the way around the globe. They are stored cut at the antimeridian and
+    closed through a pole, which in a flat lon/lat plane overlaps the other
+    pieces and makes the range cover nearly the whole world. A piece closed
+    through the South Pole means "the zone just south of this line is in the
+    range", one closed through the North Pole means "the zone just north of it".
+    Rebuild the range from the zones between those lines plus all other pieces."""
+    parts = [p for p in shapely.get_parts(geom) if p.geom_type == "Polygon"]
+    wrapping, normal = [], []
+    for p in parts:
+        pole = _closure_pole(p.exterior)
+        if pole:
+            wrapping.append((p, pole))
+        else:
+            normal.append(p)
+    if not wrapping:
+        return geom
+
+    # The region south of each line, ordered from the southern-most line north.
+    south = [shapely.make_valid(shapely.Polygon(p.exterior)) if pole == "S"
+             else shapely.difference(WORLD, shapely.make_valid(shapely.Polygon(p.exterior)))
+             for p, pole in wrapping]
+    order = np.argsort([s.area for s in south])
+    zones, previous = [], None
+    for s in [south[i] for i in order] + [WORLD]:
+        zones.append(s if previous is None else shapely.difference(s, previous))
+        previous = s
+    inside = [False] * len(zones)
+    for rank, i in enumerate(order):
+        inside[rank if wrapping[i][1] == "S" else rank + 1] = True
+
+    pieces = [z for z, keep in zip(zones, inside) if keep and not z.is_empty]
+    result = shapely.union_all(pieces + [shapely.make_valid(p) for p in normal])
+    holes = [shapely.make_valid(shapely.Polygon(h)) for p, _ in wrapping for h in p.interiors]
+    if holes:
+        result = shapely.difference(result, shapely.union_all(holes))
+    return shapely.make_valid(result)
+
+
 def _overlap_chunk(args):
     wkb, taxon_ids = args
     geoms, tree = _COUNTRIES
-    g = shapely.make_valid(shapely.from_wkb(wkb))
+    g = np.array([shapely.make_valid(repair_polar(x)) for x in shapely.from_wkb(wkb)], dtype=object)
     shapely.prepare(g)
     # A taxon lives in every country its range touches in any way.
     ri, ci = tree.query(g, predicate="intersects")
@@ -258,13 +314,11 @@ def intersect_ranges(gpkg: Path, pool, args, group: str):
     """Return range metadata, (taxon_id, country_index) pairs for every country
     a range intersects, and the encoded display shape of every range."""
     df = pyogrio.read_dataframe(gpkg)
-    # A handful of ranges are broken (pole/antimeridian wrap) and cover nearly
-    # the whole globe, oceans included. They would appear in every country.
-    area = shapely.area(df.geometry.values)
-    broken = area > WORLD_DEG2 * args.max_range_share
-    if broken.any():
-        log(f"  skipping {int(broken.sum())} near-global ranges: {', '.join(df.name[broken].tolist())}")
-        df = df[~broken]
+    wrapping = [name for name, g in zip(df.name, df.geometry.values)
+                if any(_closure_pole(p.exterior) for p in shapely.get_parts(g) if p.geom_type == "Polygon")]
+    if wrapping:
+        log(f"  repairing {len(wrapping)} globe-wrapping ranges: {', '.join(wrapping[:12])}"
+            + (" ..." if len(wrapping) > 12 else ""))
     meta = {int(r.taxon_id): {"range_name": r.name, "range_rank": r.rank,
                               "iconic": r.iconic_taxon_name, "group": group}
             for r in df[["taxon_id", "name", "rank", "iconic_taxon_name"]].itertuples(index=False)}
@@ -422,8 +476,6 @@ def main() -> None:
     p.add_argument("--groups", default=",".join(ANIMAL_GROUPS),
                    help=f"Comma separated range collections (default: {','.join(ANIMAL_GROUPS)})")
     p.add_argument("--languages", default=DEFAULT_LANGUAGES, help="Vernacular name languages to keep")
-    p.add_argument("--max-range-share", type=float, default=0.5,
-                   help="Skip broken ranges covering more than this share of the globe")
     p.add_argument("--ranks", default="species",
                    help="Taxon ranks to keep (comma separated, empty = all). Range maps also exist for genera etc.")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Worker processes")

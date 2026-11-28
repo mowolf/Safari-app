@@ -32,10 +32,15 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
    country often show up near borders. Small countries collect many such species
    (Monaco, for example).
 
-   A few range polygons are broken: they wrap around a pole or the antimeridian and cover
-   almost the whole globe. Ranges covering more than `--max-range-share` of the globe
-   (default 50 %) are skipped and listed in the log. They are mostly cosmopolitan
-   domestic animals (cat, cattle, house mouse) and Antarctic seals.
+   About 200 range maps (0.3 %) wrap all the way around the globe: polar seals and
+   penguins, the polar bear, whales, and cosmopolitan species such as the house cat,
+   house mouse, cattle and feral pigeon. The GeoPackages store them cut at the
+   antimeridian and closed through a pole. Read naively as flat polygons, they
+   overlap each other and cover almost the whole world, oceans included.
+   `repair_polar()` rebuilds them. A piece closed through the South Pole means "the zone
+   just south of this line is in the range". One closed through the North Pole means
+   "the zone just north of it". The range is rebuilt from those zones plus the
+   ordinary pieces, and the repaired ranges are listed in the log.
 4. **Taxonomy.** The script joins `taxa.csv` from the iNaturalist taxonomy DwC-A by taxon
    id and keeps `--ranks` (default `species`). Range maps also exist for genera and higher
    ranks. It adds the first (preferred) vernacular name for each `--languages` code.
