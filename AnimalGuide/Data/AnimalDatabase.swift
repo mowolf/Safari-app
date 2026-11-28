@@ -71,11 +71,52 @@ actor AnimalDatabase {
     private var rangeQuantum: Double?
     /// Language used for vernacular names (falls back to English).
     let languageCode: String
+    /// SQL for the worldwide / per-region observation counts. Catalogs built
+    /// before these columns existed get a constant 0, so the app still works.
+    private let taxonObservationsSQL: String
+    private let regionObservationsSQL: String
 
     init(url: URL, rangesURL: URL?, languageCode: String) throws {
-        self.connection = try SQLiteConnection(url: url)
+        let connection = try SQLiteConnection(url: url)
+        self.connection = connection
         self.rangesConnection = try rangesURL.map(SQLiteConnection.init(url:))
         self.languageCode = languageCode
+        let taxonColumns = Self.columns(of: "taxon", in: connection)
+        let regionTaxonColumns = Self.columns(of: "region_taxon", in: connection)
+        self.taxonObservationsSQL = taxonColumns.contains("observation_count") ? "t.observation_count" : "0"
+        self.regionObservationsSQL = regionTaxonColumns.contains("observation_count") ? "rt.observation_count" : "0"
+    }
+
+    /// Column names of a table (empty if it does not exist).
+    private static func columns(of table: String, in connection: SQLiteConnection) -> Set<String> {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(connection.handle, "PRAGMA table_info(\(table))", -1, &statement, nil) == SQLITE_OK,
+              let statement else { return [] }
+        defer { sqlite3_finalize(statement) }
+        var names: Set<String> = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            if let name = sqlite3_column_text(statement, 1) {
+                names.insert(String(cString: name))
+            }
+        }
+        return names
+    }
+
+    /// Sort terms for the observation counts; empty for older catalogs (a bare
+    /// `0` in ORDER BY would mean "column 0" to SQLite).
+    private var observationOrderSQL: String {
+        [regionObservationsSQL, taxonObservationsSQL]
+            .filter { $0 != "0" }
+            .map { "\($0) DESC, " }
+            .joined()
+    }
+
+    private var animalColumns: String {
+        """
+        t.id, t.scientific_name, v.name, t.common_name, t.rank, t.iconic_group,
+        t.phylum, t.class, t."order", t.family, t.genus, t.region_count,
+        t.endemic_country, t.endemic_subregion, t.endemic_continent, \(taxonObservationsSQL)
+        """
     }
 
     // MARK: Queries
@@ -95,14 +136,13 @@ actor AnimalDatabase {
     /// All animals living in a region, most observed there first.
     func animals(in regionID: String) throws -> [Animal] {
         try query("""
-            SELECT \(Self.animalColumns), rt.observation_count
+            SELECT \(animalColumns), \(regionObservationsSQL)
             FROM region r
             JOIN region_taxon rt ON rt.region_key = r.key
             JOIN taxon t ON t.id = rt.taxon_id
             LEFT JOIN vernacular_name v ON v.taxon_id = t.id AND v.language = ?2
             WHERE r.id = ?1
-            ORDER BY rt.observation_count DESC, t.observation_count DESC,
-                     COALESCE(v.name, t.common_name, t.scientific_name) COLLATE NOCASE
+            ORDER BY \(observationOrderSQL)COALESCE(v.name, t.common_name, t.scientific_name) COLLATE NOCASE
             """, bindings: [.text(regionID), .text(languageCode)]) { row in
             var animal = Self.animal(row)
             animal.regionObservationCount = row.int(16)
@@ -112,7 +152,7 @@ actor AnimalDatabase {
 
     func animal(id: Int) throws -> Animal? {
         try query("""
-            SELECT \(Self.animalColumns)
+            SELECT \(animalColumns)
             FROM taxon t
             LEFT JOIN vernacular_name v ON v.taxon_id = t.id AND v.language = ?2
             WHERE t.id = ?1
@@ -171,12 +211,6 @@ actor AnimalDatabase {
     }
 
     // MARK: Mapping
-
-    private static let animalColumns = """
-        t.id, t.scientific_name, v.name, t.common_name, t.rank, t.iconic_group,
-        t.phylum, t.class, t."order", t.family, t.genus, t.region_count,
-        t.endemic_country, t.endemic_subregion, t.endemic_continent, t.observation_count
-        """
 
     private static func animal(_ row: Row) -> Animal {
         Animal(

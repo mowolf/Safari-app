@@ -61,8 +61,9 @@ struct AnimalRow: View {
                     .font(.title2)
                     .foregroundStyle(isSeen ? AnyShapeStyle(.green) : AnyShapeStyle(.tertiary))
                     .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 44, height: 44) // comfortable tap target
-                    .contentShape(.rect)
+                    .frame(minHeight: 44) // tall tap target without extra horizontal space
+                    // Widen the tappable area beyond the icon without adding visible padding.
+                    .contentShape(.rect.inset(by: -8))
             }
             .buttonStyle(.borderless) // tapping the circle must not open the detail page
             .sensoryFeedback(.success, trigger: isSeen) { _, seen in seen }
