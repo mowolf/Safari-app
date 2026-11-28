@@ -17,6 +17,11 @@ struct Animal: Identifiable, Hashable, Sendable {
     let genus: String?
     /// Number of countries whose area the taxon's range overlaps.
     let countryCount: Int
+    /// Country, subregion and continent ids where the taxon is endemic
+    /// (≥ 95 % of its range on land lies inside), smallest first.
+    var endemicRegionIDs: [String] = []
+
+    func isEndemic(to regionID: String) -> Bool { endemicRegionIDs.contains(regionID) }
 
     var commonName: String? { localName ?? englishName }
     var displayName: String { commonName ?? scientificName }

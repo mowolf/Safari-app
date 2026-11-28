@@ -3,13 +3,18 @@ import SwiftUI
 struct AnimalRow: View {
     let animal: Animal
     let isSeen: Bool
+    /// Show the group label (only useful in lists mixing several groups).
+    var showsGroup = true
+    var isEndemic = false
+    /// When set, the trailing check mark is a button that toggles "seen".
+    var onToggleSeen: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 12) {
             TaxonPhotoView(taxonID: animal.id, group: animal.group, style: .thumbnail)
                 .frame(width: 56, height: 56)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(animal.displayName)
                     .font(.headline)
                     .lineLimit(2)
@@ -20,22 +25,69 @@ struct AnimalRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Label(animal.group.title, systemImage: animal.group.symbol)
+                if showsGroup || isEndemic {
+                    HStack(spacing: 6) {
+                        if showsGroup {
+                            Label(animal.group.title, systemImage: animal.group.symbol)
+                                .foregroundStyle(animal.group.color)
+                        }
+                        if isEndemic {
+                            EndemicBadge()
+                        }
+                    }
                     .font(.caption)
-                    .foregroundStyle(animal.group.color)
                     .labelStyle(.titleAndIcon)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer(minLength: 0)
-
-            if isSeen {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(.green)
-                    .accessibilityLabel("Seen")
-            }
+            seenIndicator
         }
         .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isSeen ? Text("Seen") : Text(""))
+        .accessibilityActions {
+            if let onToggleSeen {
+                Button(isSeen ? "Unmark Seen" : "Mark Seen", action: onToggleSeen)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var seenIndicator: some View {
+        if let onToggleSeen {
+            Button(action: onToggleSeen) {
+                Image(systemName: isSeen ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(isSeen ? AnyShapeStyle(.green) : AnyShapeStyle(.tertiary))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 44, height: 44) // comfortable tap target
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.borderless) // tapping the circle must not open the detail page
+            .sensoryFeedback(.success, trigger: isSeen) { _, seen in seen }
+            .accessibilityHidden(true) // exposed as an accessibility action on the row
+        } else if isSeen {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.title2)
+                .foregroundStyle(.green)
+        }
+    }
+}
+
+/// Small capsule marking an animal endemic to the selected region.
+struct EndemicBadge: View {
+    var text = String(localized: "Endemic")
+    var font: Font = .caption2.weight(.semibold)
+
+    var body: some View {
+        Label(text, systemImage: "star.fill")
+            .labelStyle(.titleAndIcon)
+            .font(font)
+            .foregroundStyle(.orange)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(.orange.opacity(0.15), in: .capsule)
     }
 }
 

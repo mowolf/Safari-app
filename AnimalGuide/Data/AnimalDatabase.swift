@@ -169,7 +169,8 @@ actor AnimalDatabase {
 
     private static let animalColumns = """
         t.id, t.scientific_name, v.name, t.common_name, t.rank, t.iconic_group,
-        t.phylum, t.class, t."order", t.family, t.genus, t.region_count
+        t.phylum, t.class, t."order", t.family, t.genus, t.region_count,
+        t.endemic_country, t.endemic_subregion, t.endemic_continent
         """
 
     private static func animal(_ row: Row) -> Animal {
@@ -185,7 +186,8 @@ actor AnimalDatabase {
             order: row.text(8),
             family: row.text(9),
             genus: row.text(10),
-            countryCount: row.int(11)
+            countryCount: row.int(11),
+            endemicRegionIDs: [row.text(12), row.text(13), row.text(14)].compactMap { $0 }
         )
     }
 

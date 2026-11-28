@@ -195,6 +195,7 @@ def load_vernacular(dwca: Path, wanted: set[int], languages: set[str]):
 
 _COUNTRIES = None  # (geoms, tree) shared with workers via fork
 WORLD = shapely.box(-180, -90, 180, 90)
+MAX_ENDEMIC_COUNTRIES = 80  # ranges touching more countries are never endemic to one region
 RANGE_QUANTUM = 0.02  # degrees per unit in encoded range shapes (~2 km)
 
 
@@ -312,12 +313,21 @@ def _overlap_chunk(args):
     # A taxon lives in every country its range touches in any way.
     ri, ci = tree.query(g, predicate="intersects")
     pairs = [(int(taxon_ids[r]), int(c)) for r, c in zip(ri, ci)]
+    # Overlap area per country (square degrees; only ratios between neighbouring
+    # countries are used) for ranges touching few countries: endemism candidates.
+    per_range = np.bincount(ri, minlength=len(g))
+    small = per_range[ri] <= MAX_ENDEMIC_COUNTRIES
+    areas = []
+    if small.any():
+        r_small, c_small = ri[small], ci[small]
+        overlap = shapely.area(shapely.intersection(g[r_small], geoms[c_small]))
+        areas = [(int(taxon_ids[r]), int(c), float(a)) for r, c, a in zip(r_small, c_small, overlap)]
     shapes = {}
     for i, geom in enumerate(g):
         encoded = encode_range(geom)
         if encoded:
             shapes[int(taxon_ids[i])] = encoded
-    return pairs, shapes
+    return pairs, areas, shapes
 
 
 def intersect_ranges(gpkg: Path, pool, args, group: str):
@@ -336,11 +346,12 @@ def intersect_ranges(gpkg: Path, pool, args, group: str):
     ids = df["taxon_id"].to_numpy()
     chunk = 100
     jobs = [(wkb[i:i + chunk], ids[i:i + chunk]) for i in range(0, len(ids), chunk)]
-    pairs, shapes = [], {}
-    for p_, s_ in pool.imap_unordered(_overlap_chunk, jobs):
+    pairs, areas, shapes = [], [], {}
+    for p_, a_, s_ in pool.imap_unordered(_overlap_chunk, jobs):
         pairs.extend(p_)
+        areas.extend(a_)
         shapes.update(s_)
-    return meta, pairs, shapes
+    return meta, pairs, areas, shapes
 
 
 RANGES_SCHEMA = """
@@ -368,6 +379,44 @@ def write_ranges(out: Path, shapes: dict, taxon_ids, info) -> None:
     db.close()
 
 
+# --------------------------------------------------------------------------- domestic animals
+
+def load_domestic(path: Path) -> tuple[set[str], dict[str, set[str]]]:
+    """Reads domestic_animals.tsv: names to remove, and names limited to native regions."""
+    removed, native = set(), {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        name, _, regions_field = line.partition("\t")
+        allowed = {r.strip() for r in regions_field.split(",") if r.strip()}
+        if allowed:
+            native[name.strip()] = allowed
+        else:
+            removed.add(name.strip())
+    return removed, native
+
+
+def apply_domestic(taxa: dict, pairs: list, regions: list, path: Path):
+    """Drop domestic taxa and limit pet/farm-inflated taxa to their native regions."""
+    removed, native = load_domestic(path)
+    by_name = {t["scientific_name"]: tid for tid, t in taxa.items()}
+    dropped = [name for name in sorted(removed) if name in by_name]
+    for name in dropped:
+        del taxa[by_name[name]]
+    log(f"Removed {len(dropped)} domestic taxa: {', '.join(dropped)}")
+    limits = {by_name[name]: allowed for name, allowed in native.items() if name in by_name}
+
+    def region_ids(r):
+        return {r["id"], f"subregion:{slug(r['subregion'])}", f"continent:{slug(r['continent'])}"}
+
+    country_ids = [region_ids(r) for r in regions]
+    before = len(pairs)
+    pairs = [(tid, ci) for tid, ci in pairs if tid not in limits or country_ids[ci] & limits[tid]]
+    log(f"Limited {len(limits)} taxa to their native range ({before - len(pairs)} country entries removed)")
+    return taxa, pairs
+
+
 # --------------------------------------------------------------------------- output
 
 SCHEMA = """
@@ -380,7 +429,9 @@ CREATE TABLE taxon (
     rank TEXT,
     iconic_group TEXT NOT NULL,     -- range-map collection, e.g. Mammalia / Aves
     phylum TEXT, class TEXT, "order" TEXT, family TEXT, genus TEXT,
-    region_count INTEGER NOT NULL DEFAULT 0
+    region_count INTEGER NOT NULL DEFAULT 0,
+    -- Smallest regions holding >= --endemic-share of the range's land area (or NULL)
+    endemic_country TEXT, endemic_subregion TEXT, endemic_continent TEXT
 );
 CREATE TABLE higher_taxon (
     id INTEGER PRIMARY KEY,         -- iNaturalist taxon id of a class, order or family
@@ -415,7 +466,24 @@ CREATE TABLE region_taxon (
 """
 
 
-def write_database(out: Path, regions, taxa, higher, vernacular, pairs, languages, info):
+def endemic_regions(regions, country_areas: dict[int, float], share: float):
+    """Region ids (country, subregion, continent) holding at least `share` of the
+    taxon's overlap with land; None where no single region does."""
+    total = sum(country_areas.values())
+    if total <= 0:
+        return None, None, None
+    result = []
+    for key in ("id", "subregion_id", "continent_id"):
+        by_region: dict[str, float] = defaultdict(float)
+        for ci, area in country_areas.items():
+            by_region[regions[ci][key]] += area
+        best, best_area = max(by_region.items(), key=lambda kv: kv[1])
+        result.append(best if best_area / total >= share else None)
+    return tuple(result)
+
+
+def write_database(out: Path, regions, taxa, higher, vernacular, pairs, areas, endemic_share,
+                   languages, info):
     if out.exists():
         out.unlink()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -433,6 +501,7 @@ def write_database(out: Path, regions, taxa, higher, vernacular, pairs, language
         cont_id = f"continent:{slug(r['continent'])}"
         sub_id = f"subregion:{slug(r['subregion'])}"
         r["parent_id"] = sub_id
+        r["subregion_id"], r["continent_id"] = sub_id, cont_id
         seen_parents.setdefault(sub_id, {"id": sub_id, "kind": "subregion", "name": r["subregion"],
                                          "iso_code": None, "continent": r["continent"],
                                          "subregion": r["subregion"], "parent_id": cont_id,
@@ -458,13 +527,21 @@ def write_database(out: Path, regions, taxa, higher, vernacular, pairs, language
             region_count[tid] += 1
 
     used = {tid for tids in by_region.values() for tid in tids}
+    kept = set(pairs)
+    country_areas: dict[int, dict[int, float]] = defaultdict(dict)
+    for tid, ci, area in areas:
+        if (tid, ci) in kept and area > 0:
+            country_areas[tid][ci] = area
     rows = []
     for tid in sorted(used):
         t = taxa[tid]
         en = vernacular.get((tid, "en"))
+        endemic = (endemic_regions(regions, country_areas[tid], endemic_share)
+                   if tid in country_areas else (None, None, None))
         rows.append((tid, t["scientific_name"], en[0] if en else None, t["rank"], t["group"],
-                     t["phylum"], t["class"], t["order"], t["family"], t["genus"], region_count[tid]))
-    db.executemany("INSERT INTO taxon VALUES (?,?,?,?,?,?,?,?,?,?,?)", rows)
+                     t["phylum"], t["class"], t["order"], t["family"], t["genus"], region_count[tid],
+                     *endemic))
+    db.executemany("INSERT INTO taxon VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     # Classes, orders and families that occur among the used taxa.
     higher_rows = {}
     for tid in used:
@@ -504,6 +581,10 @@ def main() -> None:
     p.add_argument("--groups", default=",".join(ANIMAL_GROUPS),
                    help=f"Comma separated range collections (default: {','.join(ANIMAL_GROUPS)})")
     p.add_argument("--languages", default=DEFAULT_LANGUAGES, help="Vernacular name languages to keep")
+    p.add_argument("--domestic", type=Path, default=here / "domestic_animals.tsv",
+                   help="Domestic taxa to remove / limit to their native range")
+    p.add_argument("--endemic-share", type=float, default=0.95,
+                   help="Share of a range's land area a region must hold for the taxon to be endemic there")
     p.add_argument("--ranks", default="species",
                    help="Taxon ranks to keep (comma separated, empty = all). Range maps also exist for genera etc.")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Worker processes")
@@ -530,11 +611,13 @@ def main() -> None:
     range_meta: dict[int, dict] = {}
     pairs: list[tuple[int, int]] = []
     shapes: dict[int, tuple] = {}
+    areas: list[tuple[int, int, float]] = []
     for name in range_archive_names(metadata, groups):
         gpkg = download(f"{RANGE_BASE}/{name}", cache / "ranges" / name)
         group = re.match(r"iNaturalist_geomodel_(.+?)(?:_\d+)?\.gpkg", name).group(1)
         log(f"Intersecting {name}")
-        meta, p_, s_ = intersect_ranges(gpkg, pool, args, group)
+        meta, p_, a_, s_ = intersect_ranges(gpkg, pool, args, group)
+        areas.extend(a_)
         range_meta.update(meta)
         pairs.extend(p_)
         shapes.update(s_)
@@ -544,6 +627,7 @@ def main() -> None:
     ranks = {r.strip() for r in args.ranks.split(",") if r.strip()}
     all_taxa, higher = load_taxa(dwca, set(range_meta))
     taxa = {tid: t for tid, t in all_taxa.items() if not ranks or t["rank"] in ranks}
+    taxa, pairs = apply_domestic(taxa, pairs, regions, args.domestic)
     for tid, t in taxa.items():
         t["group"] = range_meta[tid]["group"]
     log(f"Kept {len(taxa)} of {len(range_meta)} range taxa (ranks: {', '.join(sorted(ranks)) or 'all'})")
@@ -553,7 +637,8 @@ def main() -> None:
     info = {"geomodel_version": str(metadata.get("version")),
             "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "groups": ",".join(groups)}
-    n_taxa, n_regions = write_database(args.output, regions, taxa, higher, vernacular, pairs, languages, info)
+    n_taxa, n_regions = write_database(args.output, regions, taxa, higher, vernacular, pairs, areas,
+                                       args.endemic_share, languages, info)
     log(f"Wrote {args.output} ({args.output.stat().st_size / 1e6:.1f} MB): {n_taxa} taxa, {n_regions} regions")
     write_ranges(args.ranges_output, shapes, {tid for tid, _ in pairs if tid in taxa}, info)
     log(f"Wrote {args.ranges_output} ({args.ranges_output.stat().st_size / 1e6:.1f} MB)")

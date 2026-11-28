@@ -1,0 +1,42 @@
+# Domestic animals and species whose range maps are inflated by domestic or pet
+# populations. Used by build_database.py.
+#
+# Format: <scientific name> TAB <native regions>
+#   - No regions: the taxon is domestic and is removed from the catalog.
+#   - Regions (comma separated region ids, e.g. country:AU, subregion:eastern-asia,
+#     continent:africa): the taxon is kept only in countries inside these regions.
+
+# --- Domestic animals (removed) ---
+Felis catus
+Canis familiaris
+Bos taurus
+Bos indicus
+Bos grunniens
+Bos frontalis
+Bubalus bubalis
+Equus caballus
+Equus asinus
+Ovis aries
+Capra hircus
+Sus domesticus
+Camelus dromedarius
+Camelus bactrianus
+Lama glama
+Vicugna pacos
+Cavia porcellus
+Mustela furo
+Bombyx mori
+
+# --- Wild species, limited to their native range ---
+# Red Junglefowl: the wild ancestor of the chicken; its range map follows chickens worldwide.
+Gallus gallus	subregion:southern-asia,subregion:south-eastern-asia,country:CN
+Numida meleagris	continent:africa
+Meleagris gallopavo	country:US,country:MX,country:CA
+Pavo cristatus	country:IN,country:LK,country:NP,country:PK,country:BD,country:BT
+Coturnix japonica	subregion:eastern-asia,country:RU
+Cairina moschata	subregion:central-america,continent:south-america,country:MX
+Melopsittacus undulatus	country:AU
+Taeniopygia guttata	country:AU,country:TL,country:ID
+Serinus canaria	country:ES,country:PT
+Mesocricetus auratus	country:SY,country:TR
+Carassius auratus	country:CN

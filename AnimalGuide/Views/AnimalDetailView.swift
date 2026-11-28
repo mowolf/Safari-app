@@ -93,6 +93,12 @@ struct AnimalDetailView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
+            if let regionID = animal.endemicRegionIDs.first,
+               let region = library.regionsByID[regionID] {
+                EndemicBadge(text: String(localized: "Endemic to \(region.displayName)"),
+                             font: .subheadline.weight(.semibold))
+                    .padding(.top, 4)
+            }
         }
     }
 

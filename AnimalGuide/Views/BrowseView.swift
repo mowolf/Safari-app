@@ -26,11 +26,16 @@ struct BrowseView: View {
 
         List {
             if query.isEmpty {
-                if !animals.isEmpty {
-                    Section {
+                Section {
+                    if !animals.isEmpty {
                         RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
                                            total: animals.count,
                                            label: isRoot ? String(localized: "seen here") : String(localized: "seen"))
+                    }
+                    if isRoot {
+                        endemicToggle
+                    } else if catalog.endemicOnly {
+                        endemicBanner
                     }
                 }
                 if isRoot {
@@ -52,6 +57,9 @@ struct BrowseView: View {
         .overlay {
             if catalog.isLoading {
                 ProgressView()
+            } else if animals.isEmpty && catalog.endemicOnly && query.isEmpty && !isRoot {
+                ContentUnavailableView("No Endemic Animals", systemImage: "star.slash",
+                                       description: Text("None of these animals live only in \(catalog.region.displayName)."))
             } else if let error = catalog.loadError {
                 ContentUnavailableView("Could Not Load Animals", systemImage: "exclamationmark.triangle",
                                        description: Text(error))
@@ -66,6 +74,39 @@ struct BrowseView: View {
                     Button("Change Region", systemImage: "globe.europe.africa", action: changeRegion)
                 }
             }
+        }
+    }
+
+    // MARK: Endemic filter
+
+    private var endemicToggle: some View {
+        Toggle(isOn: Bindable(catalog).endemicOnly) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Endemic to \(catalog.region.displayName)")
+                    Text(catalog.endemicCount == 0
+                         ? String(localized: "No animals live only here")
+                         : String(localized: "\(catalog.endemicCount) animals live nowhere else"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "star.fill").foregroundStyle(.orange)
+            }
+        }
+        .tint(.orange)
+        .disabled(catalog.endemicCount == 0 && !catalog.endemicOnly)
+    }
+
+    private var endemicBanner: some View {
+        HStack {
+            Label("Only animals endemic to \(catalog.region.displayName)", systemImage: "star.fill")
+                .font(.subheadline)
+                .foregroundStyle(.orange)
+            Spacer()
+            Button("Show All") { catalog.endemicOnly = false }
+                .font(.subheadline.weight(.semibold))
+                .buttonStyle(.borderless)
         }
     }
 
@@ -134,7 +175,11 @@ struct BrowseView: View {
         Section {
             ForEach(matches.prefix(Self.searchLimit)) { animal in
                 NavigationLink(value: animal) {
-                    AnimalRow(animal: animal, isSeen: seen.contains(animal.id))
+                    AnimalRow(animal: animal,
+                              isSeen: seen.contains(animal.id),
+                              showsGroup: node.group == nil,
+                              isEndemic: catalog.isEndemic(animal),
+                              onToggleSeen: { withAnimation { modelContext.toggleSeen(animal) } })
                 }
                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                     Button {
@@ -205,7 +250,7 @@ struct TaxonNodeRow: View {
             iconView
                 .frame(width: 52, height: 52)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.headline)
                     .lineLimit(2)
@@ -216,21 +261,30 @@ struct TaxonNodeRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-            }
-
-            Spacer(minLength: 8)
-
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("\(count)")
-                    .font(.headline.monospacedDigit())
-                if let seenCount, seenCount > 0 {
-                    Label("\(seenCount)", systemImage: "checkmark.circle.fill")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.green)
+                HStack(spacing: 4) {
+                    Text(count == 1 ? "1 species" : "\(count) species")
+                        .foregroundStyle(.secondary)
+                    if let seenCount, seenCount > 0 {
+                        Text("·").foregroundStyle(.tertiary)
+                        Label("\(seenCount) seen", systemImage: "checkmark.circle.fill")
+                            .labelStyle(.titleAndIcon)
+                            .foregroundStyle(.green)
+                    }
                 }
+                .font(.caption)
+                .monospacedDigit()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let seenCount, count > 0, seenCount == count {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.title3)
+                    .foregroundStyle(.green)
+                    .accessibilityLabel("All seen")
             }
         }
         .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

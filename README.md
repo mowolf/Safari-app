@@ -16,6 +16,14 @@ base for a safari and wildlife app.
   finds animals and groups (searching "cats" finds the Felidae family) inside that level; on
   the start screen it searches the whole region. Species lists can hide seen animals, show
   only animals with common names, and sort by common name, scientific name or taxonomy.
+- **Endemic animals.** A toggle on the start screen, also in the filter menu, shows only
+  animals that live nowhere else, e.g. lemurs in Madagascar. Endemic animals carry a star
+  badge in lists and on their page.
+- **Seen with one tap.** Every animal row has a check circle on the right that marks the
+  animal as seen. Swiping the row does the same.
+- **No domestic animals.** Pets and livestock are left out. Wild species whose ranges are
+  inflated by domestic populations, such as the junglefowl and the guineafowl, are limited
+  to their native ranges.
 - **Animal details.** Each animal page has its range map drawn on Apple Maps (stored in the
   app, so it works offline; tap it to open a full-screen map), the countries in its range,
   a photo and Wikipedia summary loaded from the iNaturalist API, its taxonomy, and a link to

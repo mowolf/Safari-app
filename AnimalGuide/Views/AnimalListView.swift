@@ -30,6 +30,7 @@ struct AnimalListView: View {
     @AppStorage("sortOrder") private var sortOrder = SortOrder.name
 
     private var title: String { node == .root ? catalog.region.displayName : library.title(for: node) }
+    private var hasActiveFilter: Bool { catalog.endemicOnly || hideSeen || onlyNamed }
 
     private func visibleAnimals(_ animals: [Animal], seen: Set<Int>) -> [Animal] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
@@ -75,7 +76,11 @@ struct AnimalListView: View {
             Section {
                 ForEach(visible) { animal in
                     NavigationLink(value: animal) {
-                        AnimalRow(animal: animal, isSeen: seen.contains(animal.id))
+                        AnimalRow(animal: animal,
+                                  isSeen: seen.contains(animal.id),
+                                  showsGroup: node.group == nil,
+                                  isEndemic: catalog.isEndemic(animal),
+                                  onToggleSeen: { withAnimation { modelContext.toggleSeen(animal) } })
                     }
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
                         seenButton(for: animal, isSeen: seen.contains(animal.id))
@@ -97,7 +102,15 @@ struct AnimalListView: View {
             if catalog.isLoading {
                 ProgressView()
             } else if visible.isEmpty {
-                if searchText.isEmpty {
+                if catalog.endemicOnly && searchText.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Endemic Animals", systemImage: "star.slash")
+                    } description: {
+                        Text("None of these animals live only in \(catalog.region.displayName).")
+                    } actions: {
+                        Button("Show All Animals") { catalog.endemicOnly = false }
+                    }
+                } else if searchText.isEmpty {
                     ContentUnavailableView("No Animals", systemImage: "pawprint",
                                            description: Text("No animals match the current filters."))
                 } else {
@@ -109,7 +122,10 @@ struct AnimalListView: View {
         .navigationTitle(title)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("Filter", systemImage: "line.3.horizontal.decrease") {
+                Menu("Filter", systemImage: hasActiveFilter
+                     ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") {
+                    Toggle("Endemic to \(catalog.region.displayName)", systemImage: "star",
+                           isOn: Bindable(catalog).endemicOnly)
                     Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)
                     Toggle("Only With Common Names", systemImage: "character.bubble", isOn: $onlyNamed)
                     Picker("Sort By", systemImage: "arrow.up.arrow.down", selection: $sortOrder) {

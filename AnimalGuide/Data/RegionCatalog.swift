@@ -10,8 +10,16 @@ final class RegionCatalog {
     private(set) var animals: [Animal] = []
     private(set) var isLoading = true
     private(set) var loadError: String?
+    /// Show only animals endemic to the region (applies to every level).
+    var endemicOnly = false
+    private(set) var endemicCount = 0
 
-    @ObservationIgnored private var nodeCache: [BrowseNode: [Animal]] = [:]
+    private struct CacheKey: Hashable {
+        let node: BrowseNode
+        let endemicOnly: Bool
+    }
+
+    @ObservationIgnored private var nodeCache: [CacheKey: [Animal]] = [:]
 
     init(region: Region) {
         self.region = region
@@ -23,6 +31,7 @@ final class RegionCatalog {
         defer { isLoading = false }
         do {
             animals = try await library.animals(in: region)
+            endemicCount = animals.lazy.filter { $0.isEndemic(to: self.region.id) }.count
             nodeCache = [:]
             loadError = nil
         } catch {
@@ -30,12 +39,18 @@ final class RegionCatalog {
         }
     }
 
-    /// Animals belonging to a node, sorted by display name.
+    /// Animals belonging to a node (honouring the endemic filter), sorted by display name.
     func animals(in node: BrowseNode) -> [Animal] {
-        if node == .root { return animals }
-        if let cached = nodeCache[node] { return cached }
-        let result = animals.filter(node.matches)
-        nodeCache[node] = result
+        if node == .root && !endemicOnly { return animals }
+        let key = CacheKey(node: node, endemicOnly: endemicOnly)
+        if let cached = nodeCache[key] { return cached }
+        let regionID = region.id
+        let result = animals.filter { node.matches($0) && (!endemicOnly || $0.isEndemic(to: regionID)) }
+        nodeCache[key] = result
         return result
+    }
+
+    func isEndemic(_ animal: Animal) -> Bool {
+        animal.isEndemic(to: region.id)
     }
 }

@@ -41,14 +41,25 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
    just south of this line is in the range". One closed through the North Pole means
    "the zone just north of it". The range is rebuilt from those zones plus the
    ordinary pieces, and the repaired ranges are listed in the log.
-4. **Taxonomy.** The script joins `taxa.csv` from the iNaturalist taxonomy DwC-A by taxon
+4. **Domestic animals.** `domestic_animals.tsv` lists domestic species (cat, dog, cattle,
+   horse, donkey, sheep, goat, camels, llama, guinea pig, ferret, silkmoth …), which are
+   removed. It also lists wild species whose range maps are inflated by domestic or pet
+   populations (Red Junglefowl/chicken, Helmeted Guineafowl, Budgerigar, Canary …), which
+   are kept only in their native regions. Edit the file to change either list.
+5. **Endemism.** For ranges touching at most 80 countries, the overlap area with each
+   country is measured. A taxon is endemic to a country, subregion or continent when that
+   region holds at least `--endemic-share` (default 95 %) of the range's overlap with
+   land. Comparing areas, not just touched countries, ignores the small spill-over of
+   range cells into neighbouring countries. Even so, a model range that spills more than
+   5 % over a border (common near small or narrow countries) is not counted as endemic.
+6. **Taxonomy.** The script joins `taxa.csv` from the iNaturalist taxonomy DwC-A by taxon
    id and keeps `--ranks` (default `species`). Range maps also exist for genera and higher
    ranks. It adds the first (preferred) vernacular name for each `--languages` code.
-5. **Range shapes.** Each range is simplified in proportion to its size, so small ranges
+7. **Range shapes.** Each range is simplified in proportion to its size, so small ranges
    keep ~0.02° detail and continental ones are simplified to 0.4°. The shapes are written
    to `AnimalGuide/Resources/AnimalRanges.sqlite` for the in-app range map (about 58 MB,
    works offline).
-6. **Aggregation.** Countries are rolled up into UN subregions and continents, using the
+8. **Aggregation.** Countries are rolled up into UN subregions and continents, using the
    Natural Earth `SUBREGION` and `CONTINENT` fields.
 
 ## Schema
@@ -56,7 +67,7 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
 | table             | columns |
 |-------------------|---------|
 | `meta`            | `key`, `value`: `geomodel_version`, `built_at`, `groups`, `languages`, `taxa`, `regions` |
-| `taxon`           | `id` (iNaturalist taxon id), `scientific_name`, `common_name` (English), `rank`, `iconic_group`, `phylum`, `class`, `order`, `family`, `genus`, `region_count` (countries) |
+| `taxon`           | `id` (iNaturalist taxon id), `scientific_name`, `common_name` (English), `rank`, `iconic_group`, `phylum`, `class`, `order`, `family`, `genus`, `region_count` (countries), `endemic_country`, `endemic_subregion`, `endemic_continent` (region ids or NULL) |
 | `higher_taxon`    | `id` (iNaturalist taxon id), `rank` (`class`/`order`/`family`), `scientific_name`, `common_name` (English) — the classes, orders and families used by the taxa, for browsing |
 | `vernacular_name` | `taxon_id`, `language`, `name` (non-English preferred names, for taxa and higher taxa) |
 | `region`          | `key` (integer), `id` (`country:KE`, `subregion:eastern-africa`, `continent:africa`), `kind`, `name`, `iso_code`, `continent`, `subregion`, `parent_id`, `label_lat`, `label_lon`, `taxon_count` |
