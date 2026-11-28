@@ -80,7 +80,7 @@ actor TaxonMediaService {
     private func fetch(_ ids: [Int]) async -> [Int: TaxonMedia]? {
         let list = ids.map(String.init).joined(separator: ",")
         // The locale makes iNaturalist return the Wikipedia summary in the user's language.
-        let language = Locale.current.language.languageCode?.identifier ?? "en"
+        let language = ContentLanguage.preferred
         guard let url = URL(string: "https://api.inaturalist.org/v1/taxa/\(list)?locale=\(language)") else { return nil }
         var request = URLRequest(url: url)
         request.setValue("AnimalGuide/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
