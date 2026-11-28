@@ -341,6 +341,7 @@ def fetch_regional_observations(regions, cache_dir: Path) -> dict[str, dict[int,
 
 
 def apply_preferred_names(vernacular, taxon_ids: set[int], languages: set[str], cache_dir: Path) -> dict[int, int]:
+    """Returns worldwide observation counts (from the 'en' pass)."""
     """Move iNaturalist's preferred name to the front of each name list. A preferred
     name is only used if the archive lists it for that language (the API may fall
     back to another language)."""
@@ -815,6 +816,8 @@ def main() -> None:
                    help="Ranges with less than this share on land count in every country they touch")
     p.add_argument("--endemic-share", type=float, default=0.95,
                    help="A region holding this share of a range's land area makes the taxon endemic to it")
+    p.add_argument("--preferred-name-languages", default="en,de",
+                   help="Languages for which preferred names are fetched from the API (others use archive order)")
     p.add_argument("--skip-preferred-names", action="store_true",
                    help="Don't query the iNaturalist API for preferred common names (uses archive order)")
     p.add_argument("--skip-observations", action="store_true",
@@ -892,7 +895,8 @@ def main() -> None:
         named = {tid for tid, _ in pairs if tid in taxa}
         named |= {higher[(rank, taxa[tid][rank])] for tid in named for rank in HIGHER_RANKS
                   if taxa[tid][rank] and (rank, taxa[tid][rank]) in higher}
-        observations = apply_preferred_names(vernacular, named, languages, cache)
+        api_languages = {l.strip() for l in args.preferred_name_languages.split(",") if l.strip()}
+        observations = apply_preferred_names(vernacular, named, (languages & api_languages) | {"en"}, cache)
     else:
         observations = {}
 

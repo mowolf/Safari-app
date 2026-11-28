@@ -74,8 +74,9 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
    The preferred name is used only if the archive lists it for that language (the API
    may fall back to another language); otherwise the archive's first name is used. The
    answers are cached in `.cache/preferred_names_<lang>.json`. The first full run
-   takes about 75 minutes for 7 languages; later runs only fetch new taxa.
-   `--skip-preferred-names` skips the API. The same API calls also return each taxon's
+   takes a while (about 1,000 calls per language); later runs only fetch new taxa.
+   Only `--preferred-name-languages` (default `en,de`, the app's UI languages) are looked up;
+   other languages keep the archive's first name. `--skip-preferred-names` skips the API. The same API calls also return each taxon's
    worldwide `observations_count`.
 
    **Observations per region.** To sort animals by how often they are seen, the script
