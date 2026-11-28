@@ -59,7 +59,7 @@ again.
 
 ## CI and TestFlight
 
-- `.github/workflows/build.yml` builds for the iOS Simulator on every push and pull request.
+- `.github/workflows/build.yml` builds for the iOS Simulator on every push to `main` and on pull requests.
   It needs no secrets.
 - `.github/workflows/testflight.yml` runs on pushes to `main` or manually (*Actions → TestFlight →
   Run workflow*). It archives the app, signs it with Xcode cloud signing via an App Store

@@ -1,8 +1,9 @@
 name: Build
 
-# Compiles the app for the iOS Simulator (no signing, no secrets) on every push and PR.
+# Compiles the app for the iOS Simulator (no signing, no secrets) on pushes to main and PRs.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
