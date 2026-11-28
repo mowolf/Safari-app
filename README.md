@@ -95,3 +95,15 @@ Repository secrets needed for TestFlight:
 
 The app record for `com.mowolf.AnimalGuide` must exist in App Store Connect before the
 first upload.
+
+## Future ideas
+
+- **GBIF as a second source.** iNaturalist only has range maps for taxa with enough
+  observations; species without one are included once they have at least 3 verifiable
+  iNaturalist observations in a country. [GBIF](https://www.gbif.org) aggregates museum
+  collections, surveys, eBird and iNaturalist, and could add species that are rarely
+  photographed. Its open occurrence API lists the animal species recorded per country with
+  record counts (`/v1/occurrence/search?country=KE&kingdom_key=1&facet=speciesKey`), with
+  no API key. Work needed: match GBIF backbone names to iNaturalist taxa, and filter out old
+  or doubtful records (e.g. by year and basis of record) so extinct or vagrant populations
+  aren't listed.
