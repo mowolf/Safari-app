@@ -16,6 +16,8 @@ final class AnimalLibrary {
     private(set) var regions: [Region] = []
     private(set) var regionsByID: [String: Region] = [:]
     private(set) var info: [String: String] = [:]
+    /// Classes, orders and families keyed by `HigherTaxon.key(rank, name)`.
+    private(set) var higherTaxa: [String: HigherTaxon] = [:]
 
     func load() async {
         guard database == nil else { return }
@@ -29,10 +31,13 @@ final class AnimalLibrary {
             let database = try AnimalDatabase(url: url, rangesURL: rangesURL, languageCode: language)
             let regions = try await database.regions()
             let info = try await database.info()
+            let higher = try await database.higherTaxa()
             self.database = database
             self.regions = regions
             self.regionsByID = Dictionary(regions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             self.info = info
+            self.higherTaxa = Dictionary(higher.map { (HigherTaxon.key($0.rank, $0.scientificName), $0) },
+                                         uniquingKeysWith: { first, _ in first })
             state = .ready
         } catch {
             state = .failed(error.localizedDescription)
@@ -52,6 +57,19 @@ final class AnimalLibrary {
         guard let database else { return [] }
         return try await database.countries(for: animal.id)
             .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
+    func higherTaxon(_ rank: TaxonRank, _ name: String?) -> HigherTaxon? {
+        name.flatMap { higherTaxa[HigherTaxon.key(rank, $0)] }
+    }
+
+    /// Title for a browse node: the deepest constraint's common name, else the group.
+    func title(for node: BrowseNode) -> String {
+        if let last = node.constraints.last {
+            guard let value = last.value else { return String(localized: "Unclassified") }
+            return higherTaxon(last.rank, value)?.displayName ?? value
+        }
+        return node.group?.title ?? String(localized: "All Animals")
     }
 
     func range(for animal: Animal) async throws -> RangeMap? {

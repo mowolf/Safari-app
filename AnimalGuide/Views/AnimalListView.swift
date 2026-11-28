@@ -1,8 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// Every animal whose iNaturalist range overlaps the region.
-struct RegionAnimalsView: View {
+/// Species list for a browse node (a whole region, a group, an order, a family …).
+struct AnimalListView: View {
     enum SortOrder: String, CaseIterable, Identifiable {
         case name, scientificName, taxonomy
         var id: String { rawValue }
@@ -15,16 +15,13 @@ struct RegionAnimalsView: View {
         }
     }
 
-    let region: Region
+    let node: BrowseNode
 
     @Environment(AnimalLibrary.self) private var library
+    @Environment(RegionCatalog.self) private var catalog
     @Environment(\.modelContext) private var modelContext
     @Query private var seenRecords: [SeenAnimal]
 
-    @State private var animals: [Animal] = []
-    @State private var groupCounts: [AnimalGroup: Int] = [:]
-    @State private var isLoading = true
-    @State private var loadError: String?
     @State private var searchText = ""
     @State private var groupFilter: AnimalGroup?
 
@@ -32,10 +29,9 @@ struct RegionAnimalsView: View {
     @AppStorage("onlyNamed") private var onlyNamed = false
     @AppStorage("sortOrder") private var sortOrder = SortOrder.name
 
-    private var seenIDs: Set<Int> { Set(seenRecords.map(\.taxonID)) }
+    private var title: String { node == .root ? catalog.region.displayName : library.title(for: node) }
 
-    private var visibleAnimals: [Animal] {
-        let seen = seenIDs
+    private func visibleAnimals(_ animals: [Animal], seen: Set<Int>) -> [Animal] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
         let filtered = animals.filter { animal in
             (groupFilter == nil || animal.group == groupFilter)
@@ -57,19 +53,22 @@ struct RegionAnimalsView: View {
     }
 
     var body: some View {
-        let seen = seenIDs
-        let visible = visibleAnimals
+        let seen = Set(seenRecords.map(\.taxonID))
+        let animals = catalog.animals(in: node)
+        let visible = visibleAnimals(animals, seen: seen)
 
         List {
             if !animals.isEmpty {
                 Section {
-                    RegionProgressView(
-                        seen: animals.lazy.filter { seen.contains($0.id) }.count,
-                        total: animals.count
-                    )
-                    GroupFilterBar(selection: $groupFilter, counts: groupCounts)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                    RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
+                                       total: animals.count,
+                                       label: String(localized: "seen"))
+                    if node.group == nil {
+                        GroupFilterBar(selection: $groupFilter,
+                                       counts: animals.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
                 }
             }
 
@@ -95,11 +94,8 @@ struct RegionAnimalsView: View {
             }
         }
         .overlay {
-            if isLoading {
+            if catalog.isLoading {
                 ProgressView()
-            } else if let loadError {
-                ContentUnavailableView("Could Not Load Animals", systemImage: "exclamationmark.triangle",
-                                       description: Text(loadError))
             } else if visible.isEmpty {
                 if searchText.isEmpty {
                     ContentUnavailableView("No Animals", systemImage: "pawprint",
@@ -109,10 +105,10 @@ struct RegionAnimalsView: View {
                 }
             }
         }
-        .searchable(text: $searchText, prompt: "Search \(region.displayName)")
-        .navigationTitle(region.displayName)
+        .searchable(text: $searchText, prompt: "Search \(title)")
+        .navigationTitle(title)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu("Filter", systemImage: "line.3.horizontal.decrease") {
                     Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)
                     Toggle("Only With Common Names", systemImage: "character.bubble", isOn: $onlyNamed)
@@ -123,7 +119,6 @@ struct RegionAnimalsView: View {
                 }
             }
         }
-        .task(id: region.id) { await load() }
     }
 
     private func seenButton(for animal: Animal, isSeen: Bool) -> some View {
@@ -138,24 +133,12 @@ struct RegionAnimalsView: View {
         }
         .tint(isSeen ? .gray : .green)
     }
-
-    private func load() async {
-        isLoading = true
-        defer { isLoading = false }
-        do {
-            let loaded = try await library.animals(in: region)
-            animals = loaded
-            groupCounts = loaded.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
-            loadError = nil
-        } catch {
-            loadError = error.localizedDescription
-        }
-    }
 }
 
-private struct RegionProgressView: View {
+struct RegionProgressView: View {
     let seen: Int
     let total: Int
+    var label = String(localized: "seen here")
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -163,7 +146,7 @@ private struct RegionProgressView: View {
                 Text("\(seen)")
                     .font(.title.bold())
                     .contentTransition(.numericText())
-                Text("of \(total) seen here")
+                Text("of \(total) \(label)")
                     .foregroundStyle(.secondary)
             }
             ProgressView(value: Double(seen), total: Double(max(total, 1)))

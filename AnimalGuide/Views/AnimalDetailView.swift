@@ -40,6 +40,7 @@ struct AnimalDetailView: View {
                     links
                 }
                 .padding(.horizontal)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.bottom, 32)
         }
@@ -237,7 +238,8 @@ struct FlowLayout: Layout {
         for row in arrange(subviews: subviews, width: bounds.width) {
             var x = bounds.minX
             for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+                var size = subviews[index].sizeThatFits(.unspecified)
+                size.width = min(size.width, bounds.width) // never wider than the screen
                 subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }

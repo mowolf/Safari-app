@@ -134,14 +134,24 @@ def taxon_id_from(value: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
-def load_taxa(dwca: Path, wanted: set[int]) -> dict[int, dict]:
+HIGHER_RANKS = ("class", "order", "family")
+
+
+def load_taxa(dwca: Path, wanted: set[int]) -> tuple[dict[int, dict], dict[tuple[str, str], int]]:
+    """Returns the wanted taxa, plus the ids of all animal classes, orders and
+    families keyed by (rank, scientific name) for browsing the hierarchy."""
     log("Reading taxa.csv")
     taxa = {}
+    higher: dict[tuple[str, str], int] = {}
     with zipfile.ZipFile(dwca) as zf, zf.open("taxa.csv") as raw:
         reader = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8"))
         for row in reader:
+            if row["kingdom"] != "Animalia":
+                continue
             tid = taxon_id_from(row["id"]) or taxon_id_from(row["taxonID"])
-            if tid not in wanted or row["kingdom"] != "Animalia":
+            if row["taxonRank"] in HIGHER_RANKS:
+                higher.setdefault((row["taxonRank"], row["scientificName"]), tid)
+            if tid not in wanted:
                 continue
             taxa[tid] = {
                 "id": tid,
@@ -153,7 +163,7 @@ def load_taxa(dwca: Path, wanted: set[int]) -> dict[int, dict]:
                 "family": row["family"] or None,
                 "genus": row["genus"] or None,
             }
-    return taxa
+    return taxa, higher
 
 
 def load_vernacular(dwca: Path, wanted: set[int], languages: set[str]):
@@ -372,7 +382,14 @@ CREATE TABLE taxon (
     phylum TEXT, class TEXT, "order" TEXT, family TEXT, genus TEXT,
     region_count INTEGER NOT NULL DEFAULT 0
 );
-CREATE TABLE vernacular_name (
+CREATE TABLE higher_taxon (
+    id INTEGER PRIMARY KEY,         -- iNaturalist taxon id of a class, order or family
+    rank TEXT NOT NULL,
+    scientific_name TEXT NOT NULL,
+    common_name TEXT,               -- preferred English name
+    UNIQUE (rank, scientific_name)
+);
+CREATE TABLE vernacular_name (        -- non-English names for taxon and higher_taxon ids
     taxon_id INTEGER NOT NULL,
     language TEXT NOT NULL,
     name TEXT NOT NULL,             -- preferred name for that language
@@ -398,7 +415,7 @@ CREATE TABLE region_taxon (
 """
 
 
-def write_database(out: Path, regions, taxa, vernacular, pairs, languages, info):
+def write_database(out: Path, regions, taxa, higher, vernacular, pairs, languages, info):
     if out.exists():
         out.unlink()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -448,9 +465,20 @@ def write_database(out: Path, regions, taxa, vernacular, pairs, languages, info)
         rows.append((tid, t["scientific_name"], en[0] if en else None, t["rank"], t["group"],
                      t["phylum"], t["class"], t["order"], t["family"], t["genus"], region_count[tid]))
     db.executemany("INSERT INTO taxon VALUES (?,?,?,?,?,?,?,?,?,?,?)", rows)
+    # Classes, orders and families that occur among the used taxa.
+    higher_rows = {}
+    for tid in used:
+        for rank in HIGHER_RANKS:
+            name = taxa[tid][rank]
+            hid = higher.get((rank, name)) if name else None
+            if hid and hid not in higher_rows:
+                en = vernacular.get((hid, "en"))
+                higher_rows[hid] = (hid, rank, name, en[0] if en else None)
+    db.executemany("INSERT INTO higher_taxon VALUES (?,?,?,?)", sorted(higher_rows.values()))
+    named = used | set(higher_rows)
     db.executemany(
         "INSERT INTO vernacular_name VALUES (?,?,?)",
-        [(tid, lang, names[0]) for (tid, lang), names in vernacular.items() if tid in used and lang != "en"],
+        [(tid, lang, names[0]) for (tid, lang), names in vernacular.items() if tid in named and lang != "en"],
     )
     db.executemany(
         "INSERT INTO region_taxon VALUES (?,?)",
@@ -514,17 +542,18 @@ def main() -> None:
 
     pool.close()
     ranks = {r.strip() for r in args.ranks.split(",") if r.strip()}
-    taxa = {tid: t for tid, t in load_taxa(dwca, set(range_meta)).items() if not ranks or t["rank"] in ranks}
+    all_taxa, higher = load_taxa(dwca, set(range_meta))
+    taxa = {tid: t for tid, t in all_taxa.items() if not ranks or t["rank"] in ranks}
     for tid, t in taxa.items():
         t["group"] = range_meta[tid]["group"]
     log(f"Kept {len(taxa)} of {len(range_meta)} range taxa (ranks: {', '.join(sorted(ranks)) or 'all'})")
     log("Reading vernacular names")
-    vernacular = load_vernacular(dwca, set(taxa), languages)
+    vernacular = load_vernacular(dwca, set(taxa) | set(higher.values()), languages)
 
     info = {"geomodel_version": str(metadata.get("version")),
             "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "groups": ",".join(groups)}
-    n_taxa, n_regions = write_database(args.output, regions, taxa, vernacular, pairs, languages, info)
+    n_taxa, n_regions = write_database(args.output, regions, taxa, higher, vernacular, pairs, languages, info)
     log(f"Wrote {args.output} ({args.output.stat().st_size / 1e6:.1f} MB): {n_taxa} taxa, {n_regions} regions")
     write_ranges(args.ranges_output, shapes, {tid for tid, _ in pairs if tid in taxa}, info)
     log(f"Wrote {args.ranges_output} ({args.ranges_output.stat().st_size / 1e6:.1f} MB)")

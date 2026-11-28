@@ -8,11 +8,14 @@ base for a safari and wildlife app.
 
 - **Choose a region.** Pick one of about 250 countries, a UN subregion (for example *Eastern
   Africa*) or a continent. Popular safari countries are listed at the top.
-- **Browse the animals of a region.** Every species whose iNaturalist range overlaps the
-  region is listed. You can search by common, scientific, family or order name, filter by group
-  (mammals, birds, reptiles, amphibians, fish, insects, arachnids, molluscs, other), hide animals
-  you've already seen, show only animals with common names, and sort by common name,
-  scientific name or taxonomy.
+- **Browse the animals of a region.** Explore opens on the animal groups (mammals, birds,
+  reptiles, amphibians, fish, insects, arachnids, molluscs, other) and drills down through
+  orders and families to species, for example Mammals → Carnivores → Cats → Lion. Levels with
+  only one entry are skipped, and small groups list their species directly. Classes, orders
+  and families show their common names in the device language. A search bar on every level
+  finds animals and groups (searching "cats" finds the Felidae family) inside that level; on
+  the start screen it searches the whole region. Species lists can hide seen animals, show
+  only animals with common names, and sort by common name, scientific name or taxonomy.
 - **Animal details.** Each animal page has its range map drawn on Apple Maps (stored in the
   app, so it works offline; tap it to open a full-screen map), the countries in its range,
   a photo and Wikipedia summary loaded from the iNaturalist API, its taxonomy, and a link to

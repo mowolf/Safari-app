@@ -57,7 +57,8 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
 |-------------------|---------|
 | `meta`            | `key`, `value`: `geomodel_version`, `built_at`, `groups`, `languages`, `taxa`, `regions` |
 | `taxon`           | `id` (iNaturalist taxon id), `scientific_name`, `common_name` (English), `rank`, `iconic_group`, `phylum`, `class`, `order`, `family`, `genus`, `region_count` (countries) |
-| `vernacular_name` | `taxon_id`, `language`, `name` (non-English preferred names) |
+| `higher_taxon`    | `id` (iNaturalist taxon id), `rank` (`class`/`order`/`family`), `scientific_name`, `common_name` (English) — the classes, orders and families used by the taxa, for browsing |
+| `vernacular_name` | `taxon_id`, `language`, `name` (non-English preferred names, for taxa and higher taxa) |
 | `region`          | `key` (integer), `id` (`country:KE`, `subregion:eastern-africa`, `continent:africa`), `kind`, `name`, `iso_code`, `continent`, `subregion`, `parent_id`, `label_lat`, `label_lon`, `taxon_count` |
 | `region_taxon`    | `region_key`, `taxon_id` (indexed both ways) |
 

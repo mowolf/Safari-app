@@ -114,6 +114,28 @@ actor AnimalDatabase {
             """, bindings: [.int(id), .text(languageCode)], map: Self.animal).first
     }
 
+    /// Classes, orders and families with their (localized) common names.
+    /// Older catalogs without the `higher_taxon` table yield an empty list.
+    func higherTaxa() throws -> [HigherTaxon] {
+        let exists = try query(
+            "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'higher_taxon'"
+        ) { $0.int(0) }.first ?? 0
+        guard exists > 0 else { return [] }
+        return try query("""
+            SELECT h.id, h.rank, h.scientific_name, v.name, h.common_name
+            FROM higher_taxon h
+            LEFT JOIN vernacular_name v ON v.taxon_id = h.id AND v.language = ?1
+            """, bindings: [.text(languageCode)]) { row in
+            HigherTaxon(
+                id: row.int(0),
+                rank: TaxonRank(rawValue: row.string(1)) ?? .family,
+                scientificName: row.string(2),
+                localName: row.text(3),
+                englishName: row.text(4)
+            )
+        }
+    }
+
     /// Countries whose area overlaps the range of the given taxon.
     func countries(for taxonID: Int) throws -> [Region] {
         try query("""

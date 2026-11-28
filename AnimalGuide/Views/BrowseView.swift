@@ -1,0 +1,259 @@
+import SwiftUI
+import SwiftData
+
+/// One level of the hierarchy. The root lists the animal groups (Mammals,
+/// Birds, …); below that come classes, orders and families. The search bar
+/// searches every animal and group inside the node.
+struct BrowseView: View {
+    let node: BrowseNode
+    var changeRegion: (() -> Void)?
+
+    @Environment(AnimalLibrary.self) private var library
+    @Environment(RegionCatalog.self) private var catalog
+    @Environment(\.modelContext) private var modelContext
+    @Query private var seenRecords: [SeenAnimal]
+    @State private var searchText = ""
+
+    private static let searchLimit = 150
+
+    private var isRoot: Bool { node == .root }
+    private var title: String { isRoot ? catalog.region.displayName : library.title(for: node) }
+
+    var body: some View {
+        let seen = Set(seenRecords.map(\.taxonID))
+        let animals = catalog.animals(in: node)
+        let query = searchText.trimmingCharacters(in: .whitespaces)
+
+        List {
+            if query.isEmpty {
+                if !animals.isEmpty {
+                    Section {
+                        RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
+                                           total: animals.count,
+                                           label: isRoot ? String(localized: "seen here") : String(localized: "seen"))
+                    }
+                }
+                if isRoot {
+                    groupsSection(animals: animals, seen: seen)
+                } else if let level = node.nextLevel(for: animals) {
+                    levelSection(level, seen: seen)
+                }
+                if !animals.isEmpty {
+                    Section {
+                        NavigationLink(value: SpeciesList(node: node)) {
+                            Label("All \(animals.count) species", systemImage: "list.bullet")
+                        }
+                    }
+                }
+            } else {
+                searchResults(query: query, animals: animals, seen: seen)
+            }
+        }
+        .overlay {
+            if catalog.isLoading {
+                ProgressView()
+            } else if let error = catalog.loadError {
+                ContentUnavailableView("Could Not Load Animals", systemImage: "exclamationmark.triangle",
+                                       description: Text(error))
+            }
+        }
+        .searchable(text: $searchText,
+                    prompt: isRoot ? "Search all animals in \(title)" : "Search \(title)")
+        .navigationTitle(title)
+        .toolbar {
+            if let changeRegion {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Change Region", systemImage: "globe.europe.africa", action: changeRegion)
+                }
+            }
+        }
+    }
+
+    // MARK: Levels
+
+    private func groupsSection(animals: [Animal], seen: Set<Int>) -> some View {
+        let byGroup = Dictionary(grouping: animals, by: \.group)
+        return Section("Animal Groups") {
+            ForEach(AnimalGroup.allCases.filter { byGroup[$0] != nil }) { group in
+                let members = byGroup[group] ?? []
+                NavigationLink(value: BrowseNode(group: group)) {
+                    TaxonNodeRow(title: group.title,
+                                 subtitle: nil,
+                                 icon: .group(group),
+                                 count: members.count,
+                                 seenCount: members.lazy.filter { seen.contains($0.id) }.count)
+                }
+            }
+        }
+    }
+
+    private func levelSection(_ level: BrowseNode.Level, seen: Set<Int>) -> some View {
+        Section(level.rank.pluralTitle) {
+            ForEach(level.children) { child in
+                let taxon = library.higherTaxon(level.rank, child.value)
+                NavigationLink(value: node.child(rank: level.rank, value: child.value)) {
+                    TaxonNodeRow(title: taxon?.displayName ?? child.value ?? String(localized: "Unclassified"),
+                                 subtitle: taxon?.commonName != nil ? taxon?.scientificName : nil,
+                                 icon: .taxon(taxon?.id, node.group ?? child.animals.first?.group ?? .other),
+                                 count: child.animals.count,
+                                 seenCount: child.animals.lazy.filter { seen.contains($0.id) }.count)
+                }
+            }
+        }
+    }
+
+    // MARK: Search
+
+    private struct GroupMatch: Identifiable {
+        let rank: TaxonRank
+        let value: String
+        let taxon: HigherTaxon?
+        let group: AnimalGroup
+        let count: Int
+        var id: String { HigherTaxon.key(rank, value) }
+    }
+
+    @ViewBuilder
+    private func searchResults(query: String, animals: [Animal], seen: Set<Int>) -> some View {
+        let groups = matchingGroups(query: query, animals: animals)
+        let matches = animals.filter { $0.searchKey.localizedStandardContains(query) }
+
+        if !groups.isEmpty {
+            Section("Groups") {
+                ForEach(groups.prefix(20)) { match in
+                    NavigationLink(value: searchNode(for: match)) {
+                        TaxonNodeRow(title: match.taxon?.displayName ?? match.value,
+                                     subtitle: match.taxon?.commonName != nil ? match.value : nil,
+                                     icon: .taxon(match.taxon?.id, match.group),
+                                     count: match.count,
+                                     seenCount: nil)
+                    }
+                }
+            }
+        }
+        Section {
+            ForEach(matches.prefix(Self.searchLimit)) { animal in
+                NavigationLink(value: animal) {
+                    AnimalRow(animal: animal, isSeen: seen.contains(animal.id))
+                }
+                .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                    Button {
+                        withAnimation { modelContext.toggleSeen(animal) }
+                    } label: {
+                        seen.contains(animal.id)
+                            ? Label("Unmark Seen", systemImage: "eye.slash")
+                            : Label("Mark Seen", systemImage: "checkmark.circle")
+                    }
+                    .tint(seen.contains(animal.id) ? .gray : .green)
+                }
+            }
+        } header: {
+            if !matches.isEmpty { Text("Animals") }
+        } footer: {
+            if matches.count > Self.searchLimit {
+                Text("Showing \(Self.searchLimit) of \(matches.count) matches. Refine your search to see more.")
+            }
+        }
+        if groups.isEmpty && matches.isEmpty {
+            ContentUnavailableView.search(text: query)
+                .listRowBackground(Color.clear)
+        }
+    }
+
+    /// Classes, orders and families inside the node whose common or scientific name matches.
+    private func matchingGroups(query: String, animals: [Animal]) -> [GroupMatch] {
+        let constrained = Set(node.constraints.map(\.rank))
+        var counts: [String: (rank: TaxonRank, value: String, group: AnimalGroup, count: Int)] = [:]
+        for animal in animals {
+            for rank in TaxonRank.allCases where !constrained.contains(rank) {
+                guard let value = rank.value(of: animal) else { continue }
+                let key = HigherTaxon.key(rank, value)
+                counts[key, default: (rank, value, animal.group, 0)].count += 1
+            }
+        }
+        return counts.values.compactMap { entry -> GroupMatch? in
+            let taxon = library.higherTaxon(entry.rank, entry.value)
+            let names = [entry.value, taxon?.localName, taxon?.englishName].compactMap { $0 }
+            guard names.contains(where: { $0.localizedStandardContains(query) }) else { return nil }
+            return GroupMatch(rank: entry.rank, value: entry.value, taxon: taxon, group: entry.group, count: entry.count)
+        }
+        .sorted { $0.count > $1.count }
+    }
+
+    private func searchNode(for match: GroupMatch) -> BrowseNode {
+        var base = node
+        if base.group == nil { base.group = match.group }
+        return base.child(rank: match.rank, value: match.value)
+    }
+}
+
+/// A row for an animal group, class, order or family.
+struct TaxonNodeRow: View {
+    enum Icon {
+        case group(AnimalGroup)
+        case taxon(Int?, AnimalGroup)
+    }
+
+    let title: String
+    let subtitle: String?
+    let icon: Icon
+    let count: Int
+    let seenCount: Int?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            iconView
+                .frame(width: 52, height: 52)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(2)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .italic()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("\(count)")
+                    .font(.headline.monospacedDigit())
+                if let seenCount, seenCount > 0 {
+                    Label("\(seenCount)", systemImage: "checkmark.circle.fill")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.green)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    @ViewBuilder
+    private var iconView: some View {
+        switch icon {
+        case .group(let group):
+            RoundedRectangle(cornerRadius: 12)
+                .fill(group.color.gradient)
+                .overlay {
+                    Image(systemName: group.symbol)
+                        .font(.title2)
+                        .foregroundStyle(.white)
+                }
+        case .taxon(let id, let group):
+            if let id {
+                TaxonPhotoView(taxonID: id, group: group, style: .thumbnail)
+            } else {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(group.color.gradient.opacity(0.25))
+                    .overlay {
+                        Image(systemName: group.symbol).foregroundStyle(group.color)
+                    }
+            }
+        }
+    }
+}
