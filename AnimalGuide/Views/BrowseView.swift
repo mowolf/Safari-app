@@ -17,7 +17,7 @@ struct BrowseView: View {
     private static let searchLimit = 150
 
     private var isRoot: Bool { node == .root }
-    private var title: String { isRoot ? catalog.region.displayName : library.title(for: node) }
+    private var title: String { isRoot ? catalog.displayName : library.title(for: node) }
 
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
@@ -59,7 +59,7 @@ struct BrowseView: View {
                 ProgressView()
             } else if animals.isEmpty && catalog.endemicOnly && query.isEmpty && !isRoot {
                 ContentUnavailableView("No Endemic Animals", systemImage: "star.slash",
-                                       description: Text("None of these animals live only in \(catalog.region.displayName)."))
+                                       description: Text("None of these animals live only in \(catalog.displayName)."))
             } else if let error = catalog.loadError {
                 ContentUnavailableView("Could Not Load Animals", systemImage: "exclamationmark.triangle",
                                        description: Text(error))
@@ -83,7 +83,7 @@ struct BrowseView: View {
         Toggle(isOn: Bindable(catalog).endemicOnly) {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Endemic to \(catalog.region.displayName)")
+                    Text("Endemic to \(catalog.displayName)")
                     Text(catalog.endemicCount == 0
                          ? String(localized: "No animals live only here")
                          : String(localized: "\(catalog.endemicCount) animals live nowhere else"))
@@ -100,7 +100,7 @@ struct BrowseView: View {
 
     private var endemicBanner: some View {
         HStack {
-            Label("Only animals endemic to \(catalog.region.displayName)", systemImage: "star.fill")
+            Label("Only animals endemic to \(catalog.displayName)", systemImage: "star.fill")
                 .font(.subheadline)
                 .foregroundStyle(.orange)
             Spacer()

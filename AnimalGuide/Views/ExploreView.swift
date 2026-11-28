@@ -3,16 +3,28 @@ import SwiftUI
 /// Browse the animals of the selected region: groups → orders → families → species.
 struct ExploreView: View {
     @Environment(AnimalLibrary.self) private var library
-    @AppStorage("selectedRegionID") private var selectedRegionID = ""
+    /// Comma-separated region ids (several countries/regions can be selected).
+    @AppStorage("selectedRegionIDs") private var selectedRegionIDs = ""
+    /// Single selection stored by earlier versions.
+    @AppStorage("selectedRegionID") private var legacyRegionID = ""
     @State private var isPickingRegion = false
 
-    private var region: Region? { library.regionsByID[selectedRegionID] }
+    private var selection: Binding<[String]> {
+        Binding(
+            get: { selectedRegionIDs.split(separator: ",").map(String.init) },
+            set: { selectedRegionIDs = $0.joined(separator: ",") }
+        )
+    }
+
+    private var regions: [Region] {
+        library.withoutNested(selection.wrappedValue.compactMap { library.regionsByID[$0] })
+    }
 
     var body: some View {
         Group {
-            if let region {
-                RegionExploreView(region: region, changeRegion: { isPickingRegion = true })
-                    .id(region.id) // fresh catalog and navigation path per region
+            if !regions.isEmpty {
+                RegionExploreView(regions: regions, changeRegion: { isPickingRegion = true })
+                    .id(selectedRegionIDs) // fresh catalog and navigation path per selection
             } else {
                 NavigationStack {
                     ContentUnavailableView {
@@ -28,7 +40,13 @@ struct ExploreView: View {
             }
         }
         .sheet(isPresented: $isPickingRegion) {
-            RegionPickerView(selection: $selectedRegionID)
+            RegionPickerView(selection: selection)
+        }
+        .onAppear {
+            if selectedRegionIDs.isEmpty && !legacyRegionID.isEmpty {
+                selectedRegionIDs = legacyRegionID
+                legacyRegionID = ""
+            }
         }
     }
 }
@@ -43,9 +61,9 @@ private struct RegionExploreView: View {
     @Environment(AnimalLibrary.self) private var library
     @State private var catalog: RegionCatalog
 
-    init(region: Region, changeRegion: @escaping () -> Void) {
+    init(regions: [Region], changeRegion: @escaping () -> Void) {
         self.changeRegion = changeRegion
-        _catalog = State(initialValue: RegionCatalog(region: region))
+        _catalog = State(initialValue: RegionCatalog(regions: regions))
     }
 
     var body: some View {

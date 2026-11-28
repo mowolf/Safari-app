@@ -478,6 +478,16 @@
         }
       }
     },
+    "Choose Regions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regionen wählen"
+          }
+        }
+      }
+    },
     "Choose a country or region to see the animals that live there.": {
       "localizations": {
         "de": {
@@ -1191,6 +1201,16 @@
         }
       }
     },
+    "Remove %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernen"
+          }
+        }
+      }
+    },
     "Reptiles": {
       "localizations": {
         "de": {
@@ -1257,6 +1277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesehen am %@"
+          }
+        }
+      }
+    },
+    "Selected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählt"
           }
         }
       }

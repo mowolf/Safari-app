@@ -6,8 +6,9 @@ base for a safari and wildlife app.
 
 ## Features
 
-- **Choose a region.** Pick one of about 250 countries, a UN subregion (for example *Eastern
-  Africa*) or a continent. Popular safari countries are listed at the top.
+- **Choose regions.** Pick one or more of about 250 countries, UN subregions (for example
+  *Eastern Africa*) or continents — e.g. Kenya and Tanzania for a combined trip. Their animals
+  are merged and observation counts added up. Popular safari countries are listed at the top.
 - **Browse the animals of a region.** Explore opens on the animal groups (mammals, birds,
   reptiles, amphibians, fish, insects, arachnids, molluscs, other) and drills down through
   orders and families to species, for example Mammals → Carnivores → Cats → Lion. Levels with

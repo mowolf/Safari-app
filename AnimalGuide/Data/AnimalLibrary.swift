@@ -59,6 +59,20 @@ final class AnimalLibrary {
             .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
     }
 
+    /// Drops regions that lie inside another selected region (Kenya inside
+    /// Eastern Africa), so their animals and observations are not counted twice.
+    func withoutNested(_ regions: [Region]) -> [Region] {
+        let ids = Set(regions.map(\.id))
+        return regions.filter { region in
+            var parent = region.parentID
+            while let id = parent {
+                if ids.contains(id) { return false }
+                parent = regionsByID[id]?.parentID
+            }
+            return true
+        }
+    }
+
     func higherTaxon(_ rank: TaxonRank, _ name: String?) -> HigherTaxon? {
         name.flatMap { higherTaxa[HigherTaxon.key(rank, $0)] }
     }

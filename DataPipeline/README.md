@@ -86,6 +86,14 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
    about 2,000 requests (roughly an hour). Results are cached in
    `.cache/inat_country_places.json` and `.cache/inat_species_counts/`.
    `--skip-observations` skips this step.
+
+   **Observed species.** iNaturalist only models range maps for taxa with enough
+   observations (about 74,000 animal species). A taxon with at least `--min-observations`
+   (default 3) verifiable observations in a country also counts as living there, even
+   without a range map. For example, the Rapper Giant Earthworm (*Microchaetus rappi*,
+   14 observations) is added to South Africa. Verifiable observations exclude captive
+   animals, so zoo animals don't count. This also brings back real edge populations
+   dropped by the spill-over rule, such as snow leopards in Russia.
 7. **Range shapes.** Each range is simplified in proportion to its size, so small ranges
    keep ~0.02° detail and continental ones are simplified to 0.4°. The shapes are written
    to `AnimalGuide/Resources/AnimalRanges.sqlite` for the in-app range map (about 58 MB,

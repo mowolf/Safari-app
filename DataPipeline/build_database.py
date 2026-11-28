@@ -136,6 +136,16 @@ def taxon_id_from(value: str) -> int | None:
 
 
 HIGHER_RANKS = ("class", "order", "family")
+RANGE_GROUPS = {"Mammalia", "Aves", "Reptilia", "Amphibia", "Actinopterygii", "Insecta", "Arachnida"}
+
+
+def group_for(taxon: dict) -> str:
+    """Range-map collection for a taxon without a range map, from its classification."""
+    if taxon["class"] in RANGE_GROUPS:
+        return taxon["class"]
+    if taxon["phylum"] == "Mollusca":
+        return "Mollusca"
+    return "OtherAnimalia"
 
 
 def load_taxa(dwca: Path, wanted: set[int]) -> tuple[dict[int, dict], dict[tuple[str, str], int]]:
@@ -793,6 +803,8 @@ def main() -> None:
                    help="Don't query the iNaturalist API for preferred common names (uses archive order)")
     p.add_argument("--skip-observations", action="store_true",
                    help="Don't fetch per-country observation counts from the iNaturalist API")
+    p.add_argument("--min-observations", type=int, default=3,
+                   help="Verifiable iNaturalist observations in a country that make a taxon count there")
     p.add_argument("--ranks", default="species",
                    help="Taxon ranks to keep (comma separated, empty = all). Range maps also exist for genera etc.")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Worker processes")
@@ -840,11 +852,23 @@ def main() -> None:
     for tid, ci, area in overlaps:
         land_overlap[tid][ci] = area
     ranks = {r.strip() for r in args.ranks.split(",") if r.strip()}
-    all_taxa, higher = load_taxa(dwca, set(range_meta))
+    # Species observed in a country on iNaturalist count there too, so species
+    # without a range map (too few observations for the geomodel) are included,
+    # and real edge populations dropped by the spill-over rule come back.
+    regional_observations = {} if args.skip_observations else fetch_regional_observations(regions, cache)
+    country_index = {r["id"]: ci for ci, r in enumerate(regions)}
+    observed_pairs = {(tid, country_index[rid])
+                      for rid, counts in regional_observations.items()
+                      for tid, n in counts.items() if n >= args.min_observations}
+    new = observed_pairs - set(pairs)
+    log(f"Observed on iNaturalist (>= {args.min_observations} verifiable observations): "
+        f"{len(new)} extra taxon/country pairs, {len({t for t, _ in new} - set(range_meta))} taxa without a range map")
+    pairs = sorted(set(pairs) | observed_pairs)
+    all_taxa, higher = load_taxa(dwca, set(range_meta) | {tid for tid, _ in observed_pairs})
     taxa = {tid: t for tid, t in all_taxa.items() if not ranks or t["rank"] in ranks}
     taxa, pairs = apply_domestic(taxa, pairs, regions, args.domestic)
     for tid, t in taxa.items():
-        t["group"] = range_meta[tid]["group"]
+        t["group"] = range_meta[tid]["group"] if tid in range_meta else group_for(t)
     log(f"Kept {len(taxa)} of {len(range_meta)} range taxa (ranks: {', '.join(sorted(ranks)) or 'all'})")
     log("Reading vernacular names")
     vernacular = load_vernacular(dwca, set(taxa) | set(higher.values()), languages)
@@ -855,7 +879,6 @@ def main() -> None:
         observations = apply_preferred_names(vernacular, named, languages, cache)
     else:
         observations = {}
-    regional_observations = {} if args.skip_observations else fetch_regional_observations(regions, cache)
 
     info = {"geomodel_version": str(metadata.get("version")),
             "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

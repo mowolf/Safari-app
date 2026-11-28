@@ -30,7 +30,7 @@ struct AnimalListView: View {
     @AppStorage("onlyNamed") private var onlyNamed = false
     @AppStorage("listSortOrder") private var sortOrder = SortOrder.mostObserved
 
-    private var title: String { node == .root ? catalog.region.displayName : library.title(for: node) }
+    private var title: String { node == .root ? catalog.displayName : library.title(for: node) }
     private var hasActiveFilter: Bool { catalog.endemicOnly || hideSeen || onlyNamed }
 
     private func visibleAnimals(_ animals: [Animal], seen: Set<Int>) -> [Animal] {
@@ -109,7 +109,7 @@ struct AnimalListView: View {
                     ContentUnavailableView {
                         Label("No Endemic Animals", systemImage: "star.slash")
                     } description: {
-                        Text("None of these animals live only in \(catalog.region.displayName).")
+                        Text("None of these animals live only in \(catalog.displayName).")
                     } actions: {
                         Button("Show All Animals") { catalog.endemicOnly = false }
                     }
@@ -127,7 +127,7 @@ struct AnimalListView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Filter", systemImage: hasActiveFilter
                      ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") {
-                    Toggle("Endemic to \(catalog.region.displayName)", systemImage: "star",
+                    Toggle("Endemic to \(catalog.displayName)", systemImage: "star",
                            isOn: Bindable(catalog).endemicOnly)
                     Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)
                     Toggle("Only With Common Names", systemImage: "character.bubble", isOn: $onlyNamed)
