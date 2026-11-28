@@ -24,13 +24,23 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
    file, `iNaturalist_geomodel_<Group>.gpkg`. A larger collection is split into
    `iNaturalist_geomodel_<Group>_<1..n>.gpkg`. Each feature is a taxon's MultiPolygon range,
    with `taxon_id`, `name`, `rank`, `iconic_taxon_name` and `geomodel_version`.
-2. **Regions.** Countries come from Natural Earth admin-0 (1:10m), simplified to 0.05°.
+2. **Regions.** Countries come from Natural Earth admin-0 (1:10m), simplified to 0.01°.
    Territories that share an ISO code are merged.
 3. **Overlap.** Each range is intersected with the countries using an STRtree, in
-   parallel. A taxon counts as present in every country its range touches in any way.
-   The range maps are made of H3 cells about 20 km across, so species from a neighbouring
-   country often show up near borders. Small countries collect many such species
-   (Monaco, for example).
+   parallel, and the overlap with each country is measured in km² (latitude-corrected).
+   The range maps are made of H3 cells of about 1,770 km², so ranges spill a few cells
+   over borders. A taxon counts as present in a country when any of these holds:
+   - the range covers at least `--min-country-share` of the country (default 2 %),
+   - the overlap is at least `--min-area-km2` (default 25,000 km²), so species in one
+     corner of a very large country (2 % of Russia is ~340,000 km²) are not lost, or
+   - the country holds at least `--min-range-share` of the range's land area (default
+     25 %), so species with small ranges are always kept in their main country.
+
+   Tiny countries need no special case: 2 % of Monaco is a fraction of a km², so any real
+   overlap counts. Mostly-marine ranges (less than `--marine-land-share`, default 25 %, on
+   land) only touch coastlines, so they count in every country they touch. The log
+   reports how many spill-overs were dropped. Trade-off: real but small populations at the
+   edge of a large country can drop out (e.g. snow leopards in the Russian Altai).
 
    About 200 range maps (0.3 %) wrap all the way around the globe: polar seals and
    penguins, the polar bear, whales, and cosmopolitan species such as the house cat,
@@ -46,12 +56,11 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
    removed. It also lists wild species whose range maps are inflated by domestic or pet
    populations (Red Junglefowl/chicken, Helmeted Guineafowl, Budgerigar, Canary …), which
    are kept only in their native regions. Edit the file to change either list.
-5. **Endemism.** For ranges touching at most 80 countries, the overlap area with each
-   country is measured. A taxon is endemic to a country, subregion or continent when that
-   region holds at least `--endemic-share` (default 95 %) of the range's overlap with
-   land. Comparing areas, not just touched countries, ignores the small spill-over of
-   range cells into neighbouring countries. Even so, a model range that spills more than
-   5 % over a border (common near small or narrow countries) is not counted as endemic.
+5. **Endemism.** A taxon is endemic to a country, subregion or continent when all the
+   countries it lives in (after step 3) lie inside that region, or when the region holds
+   at least `--endemic-share` (default 95 %) of the range's land area. The second rule
+   catches ranges that spill onto small neighbouring islands, such as Madagascar's lemurs
+   onto the Comoros.
 6. **Taxonomy.** The script joins `taxa.csv` from the iNaturalist taxonomy DwC-A by taxon
    id and keeps `--ranks` (default `species`). Range maps also exist for genera and higher
    ranks. It adds the first (preferred) vernacular name for each `--languages` code.

@@ -195,7 +195,7 @@ def load_vernacular(dwca: Path, wanted: set[int], languages: set[str]):
 
 _COUNTRIES = None  # (geoms, tree) shared with workers via fork
 WORLD = shapely.box(-180, -90, 180, 90)
-MAX_ENDEMIC_COUNTRIES = 80  # ranges touching more countries are never endemic to one region
+KM2_PER_DEG2 = 12364.0  # at the equator
 RANGE_QUANTUM = 0.02  # degrees per unit in encoded range shapes (~2 km)
 
 
@@ -305,29 +305,66 @@ def repair_polar(geom):
     return shapely.make_valid(result)
 
 
+def km2(geoms) -> np.ndarray:
+    """Approximate area in km² of lon/lat geometries (each part scaled by the cosine
+    of its own latitude, so large countries like Russia stay reasonably accurate)."""
+    geoms = np.asarray(geoms, dtype=object)
+    parts, index = shapely.get_parts(geoms, return_index=True)
+    keep = ~shapely.is_empty(parts)
+    parts, index = parts[keep], index[keep]
+    if len(parts) == 0:
+        return np.zeros(len(geoms))
+    part_km2 = shapely.area(parts) * KM2_PER_DEG2 * np.cos(np.radians(shapely.get_y(shapely.centroid(parts))))
+    return np.bincount(index, weights=part_km2, minlength=len(geoms))
+
+
 def _overlap_chunk(args):
     wkb, taxon_ids = args
-    geoms, tree = _COUNTRIES
+    geoms, tree, country_km2 = _COUNTRIES
     g = np.array([shapely.make_valid(repair_polar(x)) for x in shapely.from_wkb(wkb)], dtype=object)
     shapely.prepare(g)
-    # A taxon lives in every country its range touches in any way.
     ri, ci = tree.query(g, predicate="intersects")
-    pairs = [(int(taxon_ids[r]), int(c)) for r, c in zip(ri, ci)]
-    # Overlap area per country (square degrees; only ratios between neighbouring
-    # countries are used) for ranges touching few countries: endemism candidates.
-    per_range = np.bincount(ri, minlength=len(g))
-    small = per_range[ri] <= MAX_ENDEMIC_COUNTRIES
-    areas = []
-    if small.any():
-        r_small, c_small = ri[small], ci[small]
-        overlap = shapely.area(shapely.intersection(g[r_small], geoms[c_small]))
-        areas = [(int(taxon_ids[r]), int(c), float(a)) for r, c, a in zip(r_small, c_small, overlap)]
+    # Overlap of each range with each country it touches, in km².
+    overlap = np.empty(len(ri))
+    covers = shapely.contains(g[ri], geoms[ci])  # range covers the whole country
+    overlap[covers] = country_km2[ci[covers]]
+    rest = ~covers
+    if rest.any():
+        overlap[rest] = km2(shapely.intersection(g[ri[rest]], geoms[ci[rest]]))
+    overlaps = [(int(taxon_ids[r]), int(c), float(a)) for r, c, a in zip(ri, ci, overlap)]
+    range_km2 = {int(t): float(a) for t, a in zip(taxon_ids, km2(g))}
     shapes = {}
     for i, geom in enumerate(g):
         encoded = encode_range(geom)
         if encoded:
             shapes[int(taxon_ids[i])] = encoded
-    return pairs, areas, shapes
+    return overlaps, range_km2, shapes
+
+
+def select_presence(overlaps, range_km2, country_km2, args):
+    """Decide in which countries a taxon lives. Range maps are built from ~1,770 km²
+    H3 cells, so ranges spill a few cells across borders. A country counts when the
+    range covers at least --min-country-share of it, or at least --min-area-km2 of it
+    (large countries), or the country holds at least --min-range-share of the
+    range's land area (species with small ranges). Mostly-marine ranges (less than
+    --marine-land-share on land) only touch coastlines, so they count in every
+    country they touch."""
+    land = defaultdict(float)
+    for tid, _, area in overlaps:
+        land[tid] += area
+    marine = {tid for tid, total in range_km2.items() if total > 0 and land[tid] < args.marine_land_share * total}
+    kept, spill = [], 0
+    for tid, ci, area in overlaps:
+        if (tid in marine
+                or area >= args.min_country_share * country_km2[ci]
+                or area >= args.min_area_km2
+                or (land[tid] > 0 and area >= args.min_range_share * land[tid])):
+            kept.append((tid, ci))
+        else:
+            spill += 1
+    log(f"Kept {len(kept)} taxon/country pairs, dropped {spill} border spill-overs "
+        f"({len(marine)} mostly-marine ranges kept on every coast they touch)")
+    return kept, land
 
 
 def intersect_ranges(gpkg: Path, pool, args, group: str):
@@ -346,12 +383,12 @@ def intersect_ranges(gpkg: Path, pool, args, group: str):
     ids = df["taxon_id"].to_numpy()
     chunk = 100
     jobs = [(wkb[i:i + chunk], ids[i:i + chunk]) for i in range(0, len(ids), chunk)]
-    pairs, areas, shapes = [], [], {}
-    for p_, a_, s_ in pool.imap_unordered(_overlap_chunk, jobs):
-        pairs.extend(p_)
-        areas.extend(a_)
+    overlaps, range_km2, shapes = [], {}, {}
+    for o_, k_, s_ in pool.imap_unordered(_overlap_chunk, jobs):
+        overlaps.extend(o_)
+        range_km2.update(k_)
         shapes.update(s_)
-    return meta, pairs, areas, shapes
+    return meta, overlaps, range_km2, shapes
 
 
 RANGES_SCHEMA = """
@@ -466,23 +503,26 @@ CREATE TABLE region_taxon (
 """
 
 
-def endemic_regions(regions, country_areas: dict[int, float], share: float):
-    """Region ids (country, subregion, continent) holding at least `share` of the
-    taxon's overlap with land; None where no single region does."""
-    total = sum(country_areas.values())
-    if total <= 0:
-        return None, None, None
+def endemic_regions(regions, countries: set[int], land: dict[int, float], share: float):
+    """(country, subregion, continent) ids where the taxon is endemic, else None per
+    level: all countries it lives in lie in that region, or the region holds at
+    least `share` of the range's land area (ignores spill onto small neighbours)."""
+    total = sum(land.values())
     result = []
     for key in ("id", "subregion_id", "continent_id"):
+        ids = {regions[ci][key] for ci in countries}
+        if len(ids) == 1:
+            result.append(ids.pop())
+            continue
         by_region: dict[str, float] = defaultdict(float)
-        for ci, area in country_areas.items():
+        for ci, area in land.items():
             by_region[regions[ci][key]] += area
-        best, best_area = max(by_region.items(), key=lambda kv: kv[1])
-        result.append(best if best_area / total >= share else None)
+        best, best_area = max(by_region.items(), key=lambda kv: kv[1], default=(None, 0))
+        result.append(best if total > 0 and best_area / total >= share else None)
     return tuple(result)
 
 
-def write_database(out: Path, regions, taxa, higher, vernacular, pairs, areas, endemic_share,
+def write_database(out: Path, regions, taxa, higher, vernacular, pairs, land_overlap, endemic_share,
                    languages, info):
     if out.exists():
         out.unlink()
@@ -527,17 +567,14 @@ def write_database(out: Path, regions, taxa, higher, vernacular, pairs, areas, e
             region_count[tid] += 1
 
     used = {tid for tids in by_region.values() for tid in tids}
-    kept = set(pairs)
-    country_areas: dict[int, dict[int, float]] = defaultdict(dict)
-    for tid, ci, area in areas:
-        if (tid, ci) in kept and area > 0:
-            country_areas[tid][ci] = area
+    countries_of: dict[int, set[int]] = defaultdict(set)
+    for tid, ci in pairs:
+        countries_of[tid].add(ci)
     rows = []
     for tid in sorted(used):
         t = taxa[tid]
         en = vernacular.get((tid, "en"))
-        endemic = (endemic_regions(regions, country_areas[tid], endemic_share)
-                   if tid in country_areas else (None, None, None))
+        endemic = endemic_regions(regions, countries_of[tid], land_overlap.get(tid, {}), endemic_share)
         rows.append((tid, t["scientific_name"], en[0] if en else None, t["rank"], t["group"],
                      t["phylum"], t["class"], t["order"], t["family"], t["genus"], region_count[tid],
                      *endemic))
@@ -583,8 +620,16 @@ def main() -> None:
     p.add_argument("--languages", default=DEFAULT_LANGUAGES, help="Vernacular name languages to keep")
     p.add_argument("--domestic", type=Path, default=here / "domestic_animals.tsv",
                    help="Domestic taxa to remove / limit to their native range")
+    p.add_argument("--min-country-share", type=float, default=0.02,
+                   help="A taxon lives in a country if its range covers at least this share of it ...")
+    p.add_argument("--min-area-km2", type=float, default=25000,
+                   help="... or at least this many km² of it (large countries) ...")
+    p.add_argument("--min-range-share", type=float, default=0.25,
+                   help="... or the country holds at least this share of the range's land area")
+    p.add_argument("--marine-land-share", type=float, default=0.25,
+                   help="Ranges with less than this share on land count in every country they touch")
     p.add_argument("--endemic-share", type=float, default=0.95,
-                   help="Share of a range's land area a region must hold for the taxon to be endemic there")
+                   help="A region holding this share of a range's land area makes the taxon endemic to it")
     p.add_argument("--ranks", default="species",
                    help="Taxon ranks to keep (comma separated, empty = all). Range maps also exist for genera etc.")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Worker processes")
@@ -604,26 +649,33 @@ def main() -> None:
     global _COUNTRIES
     regions, country_geoms = load_countries(countries_zip, args.simplify)
     shapely.prepare(country_geoms)
-    _COUNTRIES = (country_geoms, shapely.STRtree(country_geoms))
+    country_km2 = km2(country_geoms)
+    _COUNTRIES = (country_geoms, shapely.STRtree(country_geoms), country_km2)
     log(f"Loaded {len(regions)} countries")
     pool = multiprocessing.get_context("fork").Pool(args.jobs)
 
     range_meta: dict[int, dict] = {}
     pairs: list[tuple[int, int]] = []
     shapes: dict[int, tuple] = {}
-    areas: list[tuple[int, int, float]] = []
+    overlaps: list[tuple[int, int, float]] = []
+    range_km2: dict[int, float] = {}
     for name in range_archive_names(metadata, groups):
         gpkg = download(f"{RANGE_BASE}/{name}", cache / "ranges" / name)
         group = re.match(r"iNaturalist_geomodel_(.+?)(?:_\d+)?\.gpkg", name).group(1)
         log(f"Intersecting {name}")
-        meta, p_, a_, s_ = intersect_ranges(gpkg, pool, args, group)
-        areas.extend(a_)
+        meta, o_, k_, s_ = intersect_ranges(gpkg, pool, args, group)
+        range_km2.update(k_)
+        overlaps.extend(o_)
+        p_ = o_
         range_meta.update(meta)
-        pairs.extend(p_)
         shapes.update(s_)
-        log(f"  {len(meta)} ranges -> {len(p_)} taxon/country pairs")
+        log(f"  {len(meta)} ranges touch {len(p_)} taxon/country pairs")
 
     pool.close()
+    pairs, _ = select_presence(overlaps, range_km2, country_km2, args)
+    land_overlap = defaultdict(dict)  # taxon -> {country: km²}, for endemism
+    for tid, ci, area in overlaps:
+        land_overlap[tid][ci] = area
     ranks = {r.strip() for r in args.ranks.split(",") if r.strip()}
     all_taxa, higher = load_taxa(dwca, set(range_meta))
     taxa = {tid: t for tid, t in all_taxa.items() if not ranks or t["rank"] in ranks}
@@ -637,8 +689,8 @@ def main() -> None:
     info = {"geomodel_version": str(metadata.get("version")),
             "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "groups": ",".join(groups)}
-    n_taxa, n_regions = write_database(args.output, regions, taxa, higher, vernacular, pairs, areas,
-                                       args.endemic_share, languages, info)
+    n_taxa, n_regions = write_database(args.output, regions, taxa, higher, vernacular, pairs,
+                                       land_overlap, args.endemic_share, languages, info)
     log(f"Wrote {args.output} ({args.output.stat().st_size / 1e6:.1f} MB): {n_taxa} taxa, {n_regions} regions")
     write_ranges(args.ranges_output, shapes, {tid for tid, _ in pairs if tid in taxa}, info)
     log(f"Wrote {args.ranges_output} ({args.ranges_output.stat().st_size / 1e6:.1f} MB)")

@@ -63,7 +63,8 @@ The bundled catalog `AnimalGuide/Resources/AnimalGuide.sqlite` is built offline 
   GeoPackages, CC BY 4.0), which provide one range polygon per taxon;
 - [Natural Earth](https://www.naturalearthdata.com) 1:10m country borders (public domain).
 
-The pipeline adds a species to every country its range map touches, then combines countries
+The pipeline adds a species to a country when its range map covers at least 2 % of the country,
+at least 25,000 km² of it, or a quarter of the species' range (border spill-over is ignored), then combines countries
 into subregions and continents. See [DataPipeline/README.md](DataPipeline/README.md) for
 the details and tuning options. To refresh the data, rebuild the database and run the app
 again.
