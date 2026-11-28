@@ -888,7 +888,7 @@ def main() -> None:
     taxa, pairs = apply_domestic(taxa, pairs, regions, args.domestic)
     for tid, t in taxa.items():
         t["group"] = range_meta[tid]["group"] if tid in range_meta else group_for(t)
-    log(f"Kept {len(taxa)} of {len(range_meta)} range taxa (ranks: {', '.join(sorted(ranks)) or 'all'})")
+    log(f"Kept {len(taxa)} taxa (ranks: {', '.join(sorted(ranks)) or 'all'})")
     log("Reading vernacular names")
     vernacular = load_vernacular(dwca, set(taxa) | set(higher.values()), languages)
     if not args.skip_preferred_names:
