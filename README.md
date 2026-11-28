@@ -56,3 +56,24 @@ The pipeline adds a species to every country its range map touches, then combine
 into subregions and continents. See [DataPipeline/README.md](DataPipeline/README.md) for
 the details and tuning options. To refresh the data, rebuild the database and run the app
 again.
+
+## CI and TestFlight
+
+- `.github/workflows/build.yml` builds for the iOS Simulator on every push and pull request.
+  It needs no secrets.
+- `.github/workflows/testflight.yml` runs on pushes to `main` or manually (*Actions → TestFlight →
+  Run workflow*). It archives the app, signs it with Xcode cloud signing via an App Store
+  Connect API key, and uploads it to TestFlight. The build number is the workflow run number
+  (plus `BUILD_NUMBER_OFFSET`).
+
+Repository secrets needed for TestFlight:
+
+| Secret | Value |
+|---|---|
+| `APP_STORE_CONNECT_KEY_ID` | Key ID of an App Store Connect API key with the **Admin** role, which cloud signing requires |
+| `APP_STORE_CONNECT_ISSUER_ID` | Issuer ID shown above the key list |
+| `APP_STORE_CONNECT_PRIVATE_KEY` | Full contents of the downloaded `AuthKey_XXXX.p8`, including the BEGIN/END lines |
+| `APPLE_TEAM_ID` | 10-character Apple Developer Team ID |
+
+The app record for `com.mowolf.AnimalGuide` must exist in App Store Connect before the
+first upload.
