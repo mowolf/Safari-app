@@ -28,7 +28,7 @@ struct AnimalRow: View {
                 if showsGroup || isEndemic {
                     HStack(spacing: 6) {
                         if showsGroup {
-                            Label(animal.group.title, systemImage: animal.group.symbol)
+                            CompactLabel(animal.group.title, systemImage: animal.group.symbol)
                                 .foregroundStyle(animal.group.color)
                         }
                         if isEndemic {
@@ -36,7 +36,6 @@ struct AnimalRow: View {
                         }
                     }
                     .font(.caption)
-                    .labelStyle(.titleAndIcon)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,13 +81,41 @@ struct EndemicBadge: View {
     var font: Font = .caption2.weight(.semibold)
 
     var body: some View {
-        Label(text, systemImage: "star.fill")
-            .labelStyle(.titleAndIcon)
+        CompactLabel(text, systemImage: "star.fill")
             .font(font)
             .foregroundStyle(.orange)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(.orange.opacity(0.15), in: .capsule)
+    }
+}
+
+/// Icon and title with tight spacing. Inside list rows a `Label` reserves a
+/// wide, fixed icon column, which leaves a big gap before small titles.
+struct CompactLabel: View {
+    let title: Text
+    let systemImage: String
+    var spacing: CGFloat = 4
+
+    init(_ title: String, systemImage: String, spacing: CGFloat = 4) {
+        self.title = Text(title)
+        self.systemImage = systemImage
+        self.spacing = spacing
+    }
+
+    init(_ title: Text, systemImage: String, spacing: CGFloat = 4) {
+        self.title = title
+        self.systemImage = systemImage
+        self.spacing = spacing
+    }
+
+    var body: some View {
+        HStack(spacing: spacing) {
+            Image(systemName: systemImage)
+                .imageScale(.small)
+            title
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

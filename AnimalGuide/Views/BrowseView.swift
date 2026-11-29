@@ -274,8 +274,7 @@ struct TaxonNodeRow: View {
                         .foregroundStyle(.secondary)
                     if let seenCount, seenCount > 0 {
                         Text("·").foregroundStyle(.tertiary)
-                        Label("\(seenCount) seen", systemImage: "checkmark.circle.fill")
-                            .labelStyle(.titleAndIcon)
+                        CompactLabel(Text("\(seenCount) seen"), systemImage: "checkmark.circle.fill", spacing: 3)
                             .foregroundStyle(.green)
                     }
                 }

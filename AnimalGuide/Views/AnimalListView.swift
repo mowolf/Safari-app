@@ -68,11 +68,16 @@ struct AnimalListView: View {
                     RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
                                        total: animals.count,
                                        label: String(localized: "seen"))
-                    if node.group == nil {
+                }
+                // Own section: sharing one with the progress card cut off the
+                // card's rounded bottom and left a separator above the chips.
+                if node.group == nil {
+                    Section {
                         GroupFilterBar(selection: $groupFilter,
                                        counts: animals.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                     }
                 }
             }
@@ -206,11 +211,8 @@ struct GroupFilterBar: View {
     private func chip(title: String, symbol: String, count: Int, color: Color,
                       isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label {
-                Text("\(title) \(Text("\(count)").foregroundStyle(isSelected ? Color.white.opacity(0.8) : Color.secondary))")
-            } icon: {
-                Image(systemName: symbol)
-            }
+            CompactLabel(Text("\(title) \(Text("\(count)").foregroundStyle(isSelected ? Color.white.opacity(0.8) : Color.secondary))"),
+                         systemImage: symbol, spacing: 6)
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
