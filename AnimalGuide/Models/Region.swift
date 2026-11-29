@@ -10,8 +10,6 @@ struct Region: Identifiable, Hashable, Sendable {
     let kind: Kind
     let name: String
     let isoCode: String?
-    let continent: String?
-    let subregion: String?
     let parentID: String?
     let taxonCount: Int
 

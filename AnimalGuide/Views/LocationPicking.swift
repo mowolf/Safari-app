@@ -29,6 +29,25 @@ struct GeoPoint: Hashable, Sendable {
     }
 }
 
+/// A place with the animals whose range map includes it.
+struct LocationMatch: Hashable, Sendable {
+    let point: GeoPoint
+    var name: String?
+    /// Range maps that include the point (within the lookup's tolerance).
+    let taxonIDs: Set<Int>
+
+    var title: String { name ?? point.formatted }
+
+    // The ids follow from the point, so the point identifies the location.
+    static func == (lhs: LocationMatch, rhs: LocationMatch) -> Bool {
+        lhs.point == rhs.point && lhs.name == rhs.name
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(point)
+    }
+}
+
 extension Sighting {
     var point: GeoPoint? {
         guard let latitude, let longitude else { return nil }

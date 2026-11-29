@@ -58,10 +58,12 @@ struct AnimalDetailView: View {
             SightingEditorView(animal: animal, sighting: sighting, suggestedCountries: countries)
         }
         .task(id: animal.id) {
+            // The photo details come from the network: don't queue them behind the database.
+            async let loadedMedia = TaxonMediaService.shared.media(for: animal.id)
             countries = (try? await library.countries(for: animal)) ?? []
             range = try? await library.range(for: animal)
             traits = try? await library.traits(for: animal)
-            media = await TaxonMediaService.shared.media(for: animal.id)
+            media = await loadedMedia
         }
     }
 

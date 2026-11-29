@@ -135,7 +135,7 @@ actor AnimalDatabase {
 
     func regions() throws -> [Region] {
         try query("""
-            SELECT id, kind, name, iso_code, continent, subregion, parent_id, taxon_count
+            SELECT id, kind, name, iso_code, parent_id, taxon_count
             FROM region
             """, map: Self.region)
     }
@@ -215,7 +215,7 @@ actor AnimalDatabase {
     /// Countries whose area overlaps the range of the given taxon.
     func countries(for taxonID: Int) throws -> [Region] {
         try query("""
-            SELECT r.id, r.kind, r.name, r.iso_code, r.continent, r.subregion, r.parent_id, r.taxon_count
+            SELECT r.id, r.kind, r.name, r.iso_code, r.parent_id, r.taxon_count
             FROM region_taxon rt
             JOIN region r ON r.key = rt.region_key
             WHERE rt.taxon_id = ?1 AND r.kind = 'country'
@@ -325,10 +325,8 @@ actor AnimalDatabase {
             kind: Region.Kind(rawValue: row.string(1)) ?? .country,
             name: row.string(2),
             isoCode: row.text(3),
-            continent: row.text(4),
-            subregion: row.text(5),
-            parentID: row.text(6),
-            taxonCount: row.int(7)
+            parentID: row.text(4),
+            taxonCount: row.int(5)
         )
     }
 

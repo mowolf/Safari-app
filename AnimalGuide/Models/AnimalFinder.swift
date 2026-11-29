@@ -60,28 +60,9 @@ enum Landscape: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Where an animal was seen, with the animals whose range map includes that point.
-struct FinderLocation: Hashable {
-    let point: GeoPoint
-    var name: String?
-    /// Range maps that include the point (within the finder's tolerance).
-    let taxonIDs: Set<Int>
-
-    var title: String { name ?? point.formatted }
-
-    // The ids follow from the point, so the point identifies the location.
-    static func == (lhs: FinderLocation, rhs: FinderLocation) -> Bool {
-        lhs.point == rhs.point && lhs.name == rhs.name
-    }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(point)
-    }
-}
-
 /// What the user remembers about an animal they saw.
 struct FinderCriteria: Hashable {
-    var location: FinderLocation?
+    var location: LocationMatch?
     var group: AnimalGroup?
     var sizes: Set<SizeClass> = []
     var colors: Set<AnimalColor> = []
@@ -178,7 +159,7 @@ struct AnimalFinder {
         return Result(animal: animal, score: score, unknown: unknown)
     }
 
-    private func location(_ location: FinderLocation, _ animal: Animal, _ traits: AnimalTraits) -> Verdict {
+    private func location(_ location: LocationMatch, _ animal: Animal, _ traits: AnimalTraits) -> Verdict {
         if location.taxonIDs.contains(animal.id) { return .match(2) }
         // Every range map has biomes, so an animal without them has no range map: it lives
         // in the region by observations only and might well live at the point too.

@@ -88,22 +88,15 @@ struct AnimalListView: View {
 
             Section {
                 ForEach(visible) { animal in
+                    let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
                     NavigationLink(value: animal) {
                         AnimalRow(animal: animal,
                                   isSeen: seen.contains(animal.id),
                                   showsGroup: node.group == nil,
                                   isEndemic: catalog.isEndemic(animal),
-                                  onToggleSeen: { modelContext.toggleSeen(animal) { pendingUnmark = $0 } })
+                                  onToggleSeen: toggle)
                     }
-                    .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                        seenButton(for: animal, isSeen: seen.contains(animal.id))
-                    }
-                    .contextMenu {
-                        seenButton(for: animal, isSeen: seen.contains(animal.id))
-                        Link(destination: animal.iNaturalistURL) {
-                            Label("Open in iNaturalist", systemImage: "safari")
-                        }
-                    }
+                    .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
                 }
             } header: {
                 if !animals.isEmpty {
@@ -161,19 +154,6 @@ struct AnimalListView: View {
                 }
             }
         }
-    }
-
-    private func seenButton(for animal: Animal, isSeen: Bool) -> some View {
-        Button {
-            modelContext.toggleSeen(animal) { pendingUnmark = $0 }
-        } label: {
-            if isSeen {
-                Label("Unmark Seen", systemImage: "eye.slash")
-            } else {
-                Label("Mark Seen", systemImage: "checkmark.circle")
-            }
-        }
-        .tint(isSeen ? .gray : .green)
     }
 }
 

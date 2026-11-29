@@ -25,8 +25,6 @@ struct Animal: Identifiable, Hashable, Sendable {
     /// iNaturalist observations inside the region the animal was loaded for.
     var regionObservationCount = 0
 
-    func isEndemic(to regionID: String) -> Bool { endemicRegionIDs.contains(regionID) }
-
     var commonName: String? { localName ?? englishName }
     var displayName: String { commonName ?? scientificName }
     var hasCommonName: Bool { commonName != nil }

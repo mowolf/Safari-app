@@ -19,15 +19,7 @@ final class RegionCatalog {
     private(set) var traitsLoaded = false
 
     /// Only animals whose range includes a point (applies to every level, like `endemicOnly`).
-    struct LocationFilter: Equatable {
-        let point: GeoPoint
-        var name: String?
-        let taxonIDs: Set<Int>
-
-        var title: String { name ?? point.formatted }
-    }
-
-    private(set) var locationFilter: LocationFilter?
+    private(set) var locationFilter: LocationMatch?
     /// True while the current position or the animals at a point are looked up.
     private(set) var isUpdatingLocation = false
     private(set) var locationError: String?
@@ -35,13 +27,16 @@ final class RegionCatalog {
 
     private let regionIDs: Set<String>
 
+    /// Range maps are simplified, so a point within ~10 km of a range counts as inside.
+    static let locationTolerance = 0.1
+
     private struct CacheKey: Hashable {
         let node: BrowseNode
         let endemicOnly: Bool
     }
 
     @ObservationIgnored private var nodeCache: [CacheKey: [Animal]] = [:]
-    @ObservationIgnored private weak var library: AnimalLibrary?
+    @ObservationIgnored private var library: AnimalLibrary?
 
     init(regions: [Region]) {
         self.regions = regions
@@ -148,12 +143,11 @@ final class RegionCatalog {
         locationTask = Task {
             do {
                 let point = try await position()
-                let candidates = Set(animals.map(\.id))
-                async let place = LocationLookup.place(at: point)
-                let ids = try await library?.taxa(at: point, among: candidates) ?? []
-                let name = await place?.name
+                guard let library else { throw LocationLookup.Failure.unavailable }
+                let match = try await library.locationMatch(at: point, among: Set(animals.map(\.id)),
+                                                            tolerance: Self.locationTolerance)
                 try Task.checkCancellation()
-                locationFilter = LocationFilter(point: point, name: name, taxonIDs: ids)
+                locationFilter = match
                 nodeCache = [:]
             } catch is CancellationError {
                 return // a newer request or clearLocationFilter() took over

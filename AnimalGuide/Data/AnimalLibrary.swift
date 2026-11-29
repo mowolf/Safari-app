@@ -94,10 +94,12 @@ final class AnimalLibrary {
         return node.group?.title ?? String(localized: "All Animals")
     }
 
-    /// Ids of the animals (among `candidates`) whose range includes a point.
-    func taxa(at point: GeoPoint, among candidates: Set<Int>, tolerance: Double = 0.1) async throws -> Set<Int> {
-        try await database?.taxa(atLatitude: point.latitude, longitude: point.longitude,
-                                 tolerance: tolerance, among: candidates) ?? []
+    /// The place name at a point and the animals (among `candidates`) whose range includes it.
+    func locationMatch(at point: GeoPoint, among candidates: Set<Int>, tolerance: Double) async throws -> LocationMatch {
+        async let place = LocationLookup.place(at: point)
+        let ids = try await database?.taxa(atLatitude: point.latitude, longitude: point.longitude,
+                                           tolerance: tolerance, among: candidates) ?? []
+        return LocationMatch(point: point, name: await place?.name, taxonIDs: ids)
     }
 
     func range(for animal: Animal) async throws -> RangeMap? {

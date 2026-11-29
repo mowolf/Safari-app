@@ -64,14 +64,10 @@ struct RangeMap: Sendable, Hashable {
     /// Decodes a raw-DEFLATE compressed shape as stored in the database.
     init(taxonID: Int, deflated: Data, quantum: Double,
          bounds: (minLon: Double, minLat: Double, maxLon: Double, maxLat: Double)) throws {
-        #if canImport(Darwin)
         guard let inflated = try? (deflated as NSData).decompressed(using: .zlib) as Data else {
             throw DecodingError.decompressionFailed
         }
         try self.init(taxonID: taxonID, encoded: [UInt8](inflated), quantum: quantum, bounds: bounds)
-        #else
-        throw DecodingError.decompressionFailed
-        #endif
     }
 }
 

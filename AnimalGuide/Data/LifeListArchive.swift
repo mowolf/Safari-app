@@ -51,8 +51,6 @@ struct LifeListArchive: Codable, Sendable {
             }
     }
 
-    var sightingCount: Int { animals.reduce(0) { $0 + $1.sightings.count } }
-
     func encoded() throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601

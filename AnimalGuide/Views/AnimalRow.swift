@@ -75,6 +75,37 @@ struct AnimalRow: View {
     }
 }
 
+extension View {
+    /// Swipe and context-menu actions on an animal row to mark it seen or unmark it.
+    func seenActions(for animal: Animal, isSeen: Bool, toggle: @escaping () -> Void) -> some View {
+        swipeActions(edge: .leading, allowsFullSwipe: true) {
+            SeenToggleButton(isSeen: isSeen, action: toggle)
+        }
+        .contextMenu {
+            SeenToggleButton(isSeen: isSeen, action: toggle)
+            Link(destination: animal.iNaturalistURL) {
+                Label("Open in iNaturalist", systemImage: "safari")
+            }
+        }
+    }
+}
+
+private struct SeenToggleButton: View {
+    let isSeen: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            if isSeen {
+                Label("Unmark Seen", systemImage: "eye.slash")
+            } else {
+                Label("Mark Seen", systemImage: "checkmark.circle")
+            }
+        }
+        .tint(isSeen ? .gray : .green)
+    }
+}
+
 /// Small capsule marking an animal endemic to the selected region.
 struct EndemicBadge: View {
     var text = String(localized: "Endemic")
@@ -128,6 +159,7 @@ struct TaxonPhotoView: View {
     var style: Style = .thumbnail
 
     @State private var image: UIImage?
+    @State private var imageTaxonID: Int?
 
     var body: some View {
         // The rectangle defines the size; the photo only fills it. A scaledToFill
@@ -147,11 +179,14 @@ struct TaxonPhotoView: View {
             .clipShape(.rect(cornerRadius: style == .thumbnail ? 12 : 0))
             .contentShape(.rect)
         .task(id: taxonID) {
+            // `.task` runs again whenever a list row scrolls back into view: keep the photo.
+            guard image == nil || imageTaxonID != taxonID else { return }
             image = nil
             let media = await TaxonMediaService.shared.media(for: taxonID)
             let url = style == .thumbnail ? (media?.thumbnailURL ?? media?.photoURL)
                                           : (media?.photoURL ?? media?.thumbnailURL)
             guard let url else { return }
+            imageTaxonID = taxonID
             if let cached = PhotoLoader.cachedImage(for: url) {
                 image = cached
                 return

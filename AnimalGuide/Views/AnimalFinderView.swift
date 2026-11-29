@@ -20,6 +20,8 @@ struct AnimalFinderView: View {
     @State private var isLocating = false
     @State private var locationError: String?
     @State private var locationTask: Task<Void, Never>?
+    /// The overview's location filter is taken over once, so removing it here sticks.
+    @State private var didAdoptCatalogLocation = false
 
     /// Range maps are coarse (cells of ~40 km), so a sighting counts within ~30 km of a range.
     static let locationTolerance = 0.3
@@ -142,13 +144,14 @@ struct AnimalFinderView: View {
             }
         }
         .task {
-            // Start from the location filter of the region overview, if one is set.
-            if criteria.location == nil, let filter = catalog.locationFilter {
-                criteria.location = FinderLocation(point: filter.point, name: filter.name, taxonIDs: filter.taxonIDs)
+            // Start from the location filter of the region overview, if one is set. Its
+            // animals were matched with a smaller tolerance, so match them again.
+            if !didAdoptCatalogLocation {
+                didAdoptCatalogLocation = true
+                if let point = catalog.locationFilter?.point { setLocation { point } }
             }
             await catalog.loadTraits()
         }
-        .onDisappear { locationTask?.cancel() }
     }
 
     // MARK: Sighting location
@@ -223,12 +226,10 @@ struct AnimalFinderView: View {
         locationTask = Task {
             do {
                 let point = try await position()
-                async let place = LocationLookup.place(at: point)
-                let ids = try await library.taxa(at: point, among: Set(catalog.animals.map(\.id)),
-                                                 tolerance: Self.locationTolerance)
-                let name = await place?.name
+                let match = try await library.locationMatch(at: point, among: Set(catalog.animals.map(\.id)),
+                                                            tolerance: Self.locationTolerance)
                 try Task.checkCancellation()
-                withAnimation { criteria.location = FinderLocation(point: point, name: name, taxonIDs: ids) }
+                withAnimation { criteria.location = match }
             } catch is CancellationError {
                 return
             } catch {
@@ -293,19 +294,21 @@ struct AnimalFinderResultsView: View {
     private func rows(_ results: ArraySlice<AnimalFinder.Result>, seen: Set<Int>) -> some View {
         ForEach(results) { result in
             let animal = result.animal
+            let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
             NavigationLink(value: animal) {
                 VStack(alignment: .leading, spacing: 6) {
                     AnimalRow(animal: animal,
                               isSeen: seen.contains(animal.id),
                               showsGroup: criteria.group == nil,
                               isEndemic: catalog.isEndemic(animal),
-                              onToggleSeen: { modelContext.toggleSeen(animal) { pendingUnmark = $0 } })
+                              onToggleSeen: toggle)
                     if let traits = catalog.traits[animal.id] {
                         TraitSummaryLine(animal: animal, traits: traits)
                             .padding(.leading, 68)
                     }
                 }
             }
+            .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
         }
     }
 }

@@ -27,18 +27,14 @@ struct BrowseView: View {
 
         List {
             if query.isEmpty {
-                if !animals.isEmpty {
-                    Section {
-                        NavigationLink(value: SpeciesList(node: node)) {
-                            Label("All \(animals.count) species", systemImage: "list.bullet")
-                        }
-                    }
-                }
                 Section {
                     if !animals.isEmpty {
                         RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
                                            total: animals.count,
                                            label: isRoot ? String(localized: "seen here") : String(localized: "seen"))
+                        NavigationLink(value: SpeciesList(node: node)) {
+                            Label("All \(animals.count) species", systemImage: "list.bullet")
+                        }
                     }
                     if isRoot {
                         endemicToggle
@@ -207,23 +203,15 @@ struct BrowseView: View {
         }
         Section {
             ForEach(matches.prefix(Self.searchLimit)) { animal in
+                let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
                 NavigationLink(value: animal) {
                     AnimalRow(animal: animal,
                               isSeen: seen.contains(animal.id),
                               showsGroup: node.group == nil,
                               isEndemic: catalog.isEndemic(animal),
-                              onToggleSeen: { modelContext.toggleSeen(animal) { pendingUnmark = $0 } })
+                              onToggleSeen: toggle)
                 }
-                .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                    Button {
-                        modelContext.toggleSeen(animal) { pendingUnmark = $0 }
-                    } label: {
-                        seen.contains(animal.id)
-                            ? Label("Unmark Seen", systemImage: "eye.slash")
-                            : Label("Mark Seen", systemImage: "checkmark.circle")
-                    }
-                    .tint(seen.contains(animal.id) ? .gray : .green)
-                }
+                .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
             }
         } header: {
             if !matches.isEmpty { Text("Animals") }
