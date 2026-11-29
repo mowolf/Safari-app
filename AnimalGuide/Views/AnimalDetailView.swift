@@ -159,11 +159,11 @@ struct AnimalDetailView: View {
             }
             .padding()
             .background(.green.opacity(0.12), in: .rect(cornerRadius: 16))
-            .confirmationDialog("Remove from your life list?", isPresented: $isConfirmingRemove,
-                                titleVisibility: .visible) {
+            .alert("Remove from your life list?", isPresented: $isConfirmingRemove) {
                 Button("Remove", role: .destructive) {
                     withAnimation { modelContext.toggleSeen(animal) }
                 }
+                Button("Cancel", role: .cancel) {}
             } message: {
                 Text("Its recorded sightings will be deleted too.")
             }

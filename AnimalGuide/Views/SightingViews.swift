@@ -289,14 +289,14 @@ private struct UnmarkSeenConfirmation: ViewModifier {
     @Environment(\.modelContext) private var modelContext
 
     func body(content: Content) -> some View {
-        content.confirmationDialog("Remove from your life list?",
-                                   isPresented: Binding(get: { animal != nil },
-                                                        set: { if !$0 { animal = nil } }),
-                                   titleVisibility: .visible,
-                                   presenting: animal) { animal in
+        content.alert("Remove from your life list?",
+                      isPresented: Binding(get: { animal != nil },
+                                           set: { if !$0 { animal = nil } }),
+                      presenting: animal) { animal in
             Button("Remove", role: .destructive) {
                 withAnimation { modelContext.toggleSeen(animal) }
             }
+            Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("Its recorded sightings will be deleted too.")
         }

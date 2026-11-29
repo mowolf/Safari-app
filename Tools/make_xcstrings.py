@@ -51,7 +51,7 @@ de = {
  "No date": "Kein Datum", "Remove from your life list?": "Aus deiner Liste entfernen?",
  "Its recorded sightings will be deleted too.": "Die erfassten Sichtungen werden ebenfalls gelöscht.",
  "Add Date & Location": "Datum & Ort hinzufügen", "Add Another Sighting": "Weitere Sichtung hinzufügen",
- "Settings": "Einstellungen", "Sightings": "Sichtungen", "Version": "Version", "OK": "OK",
+ "Settings": "Einstellungen", "Cancel": "Abbrechen", "Sightings": "Sichtungen", "Version": "Version", "OK": "OK",
  "Export Life List": "Liste exportieren", "Import Life List": "Liste importieren",
  "Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.":
    "Exportiert alle Tiere deiner Liste mit ihren Sichtungen als JSON-Datei. Beim Import werden die Tiere und Sichtungen aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben.",
