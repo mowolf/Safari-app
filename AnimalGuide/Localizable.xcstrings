@@ -452,16 +452,6 @@
         }
       }
     },
-    "Animals whose range includes a point": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiere, deren Verbreitungsgebiet einen Punkt einschließt"
-          }
-        }
-      }
-    },
     "Antarctica": {
       "localizations": {
         "de": {
@@ -493,26 +483,6 @@
         }
       },
       "extractionState": "manual"
-    },
-    "At %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bei %@"
-          }
-        }
-      }
-    },
-    "At a Location": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An einem Ort"
-          }
-        }
-      }
     },
     "Australia and New Zealand": {
       "localizations": {
@@ -1360,17 +1330,17 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keins"
+            "value": "Keine Angabe"
           }
         }
       }
     },
-    "None of these animals have a range that includes this location.": {
+    "None of these animals live at this place.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keines dieser Tiere hat ein Verbreitungsgebiet, das diesen Ort einschließt."
+            "value": "Keines dieser Tiere lebt an diesem Ort."
           }
         }
       }
@@ -1460,6 +1430,16 @@
       },
       "extractionState": "manual"
     },
+    "Only Animals Living Here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Tiere, die hier leben"
+          }
+        }
+      }
+    },
     "Only With Common Names": {
       "localizations": {
         "de": {
@@ -1470,22 +1450,22 @@
         }
       }
     },
-    "Only animals at %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nur Tiere bei %@"
-          }
-        }
-      }
-    },
     "Only animals endemic to %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nur in %@ endemische Tiere"
+          }
+        }
+      }
+    },
+    "Only animals living near %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Tiere, die bei %@ leben"
           }
         }
       }
@@ -2013,6 +1993,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diesen Ort verwenden"
+          }
+        }
+      }
+    },
+    "Use your location or pick a spot on the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutze deinen Standort oder wähle einen Punkt auf der Karte"
           }
         }
       }

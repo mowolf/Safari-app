@@ -66,7 +66,7 @@ struct BrowseView: View {
                 ProgressView()
             } else if animals.isEmpty && catalog.locationFilter != nil && query.isEmpty && !isRoot {
                 ContentUnavailableView("No Animals Here", systemImage: "mappin.slash",
-                                       description: Text("None of these animals have a range that includes this location."))
+                                       description: Text("None of these animals live at this place."))
             } else if animals.isEmpty && catalog.endemicOnly && query.isEmpty && !isRoot {
                 ContentUnavailableView("No Endemic Animals", systemImage: "star.slash",
                                        description: Text("None of these animals live only in \(catalog.displayName)."))

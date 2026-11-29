@@ -79,14 +79,16 @@ struct LocationFilterRow: View {
                 Image(systemName: "mappin.and.ellipse").foregroundStyle(.red)
             }
         }
+        // A menu label takes the accent tint; keep the row's text like the toggle above.
+        .tint(.primary)
         .locationFilterMapSheet(isPresented: $isPickingOnMap)
     }
 
     private var title: String {
         if let filter = catalog.locationFilter {
-            String(localized: "At \(filter.title)")
+            String(localized: "Only animals living near \(filter.title)")
         } else {
-            String(localized: "At a Location")
+            String(localized: "Only Animals Living Here")
         }
     }
 
@@ -101,7 +103,7 @@ struct LocationFilterRow: View {
             Text(count == 0 ? String(localized: "No animals here")
                             : String(localized: "\(count) animals live here"))
         } else {
-            Text("Animals whose range includes a point")
+            Text("Use your location or pick a spot on the map")
         }
     }
 }
@@ -113,7 +115,7 @@ struct LocationFilterBanner: View {
     var body: some View {
         if let filter = catalog.locationFilter {
             HStack {
-                CompactLabel(String(localized: "Only animals at \(filter.title)"), systemImage: "mappin.and.ellipse")
+                CompactLabel(String(localized: "Only animals living near \(filter.title)"), systemImage: "mappin.and.ellipse")
                     .font(.subheadline)
                     .foregroundStyle(.red)
                     .lineLimit(2)

@@ -119,7 +119,7 @@ struct AnimalListView: View {
                     ContentUnavailableView {
                         Label("No Animals Here", systemImage: "mappin.slash")
                     } description: {
-                        Text("None of these animals have a range that includes this location.")
+                        Text("None of these animals live at this place.")
                     } actions: {
                         Button("Show All Animals") { catalog.clearLocationFilter() }
                     }
@@ -149,7 +149,7 @@ struct AnimalListView: View {
                      ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") {
                     Toggle("Endemic to \(catalog.displayName)", systemImage: "star",
                            isOn: Bindable(catalog).endemicOnly)
-                    Menu("At a Location", systemImage: "mappin.and.ellipse") {
+                    Menu("Only Animals Living Here", systemImage: "mappin.and.ellipse") {
                         LocationFilterMenuItems(isPickingOnMap: $isPickingLocation)
                     }
                     Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)
