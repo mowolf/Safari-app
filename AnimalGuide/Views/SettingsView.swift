@@ -33,6 +33,9 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    AppIconRow()
+                }
                 lifeListSection
                 savedPhotosSection
                 catalogSection

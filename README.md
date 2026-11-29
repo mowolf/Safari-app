@@ -50,6 +50,10 @@ base for a safari and wildlife app.
   observed on iNaturalist in the selected country or region, so elephants, zebras and lions
   come before rarely seen species in Kenya. Species lists can also be sorted by name,
   scientific name or taxonomy.
+- **Choose your app icon.** The home screen icon is a lion photo; *Settings → App Icon*
+  switches to one of eleven other animals (elephant, giraffe, zebra, leopard, cheetah, rhino,
+  tiger, gorilla, lilac-breasted roller, meerkat, hippo). The photos are CC0 iNaturalist
+  observations.
 - **English and German.** The interface is translated into German. Common names use
   iNaturalist's preferred name in the device language (en, de, fr, es, it, nl, pt) and fall
   back to English. Country names come from the system locale, and Wikipedia summaries load in

@@ -19,6 +19,7 @@ struct LifeListView: View {
     @State private var searchText = ""
     @State private var groupFilter: AnimalGroup?
     @AppStorage("lifeListSort") private var sortOrder = SortOrder.recent
+    @State private var pendingDeletion: [SeenAnimal] = []
 
     private var visibleRecords: [SeenAnimal] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
@@ -59,9 +60,12 @@ struct LifeListView: View {
                         }
                     }
                     .onDelete { offsets in
-                        withAnimation {
-                            for index in offsets { modelContext.delete(visible[index]) }
-                            try? modelContext.save()
+                        let selected = offsets.map { visible[$0] }
+                        // Ask first when recorded sightings would be deleted too, as elsewhere.
+                        if selected.contains(where: { !$0.sightings.isEmpty }) {
+                            pendingDeletion = selected
+                        } else {
+                            delete(selected)
                         }
                     }
                 }
@@ -76,6 +80,13 @@ struct LifeListView: View {
                 } else if visible.isEmpty {
                     ContentUnavailableView.search(text: searchText)
                 }
+            }
+            .alert("Remove from your life list?",
+                   isPresented: Binding(get: { !pendingDeletion.isEmpty }, set: { if !$0 { pendingDeletion = [] } })) {
+                Button("Remove", role: .destructive) { delete(pendingDeletion) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Its recorded sightings will be deleted too.")
             }
             .searchable(text: $searchText, prompt: "Search your life list")
             .navigationTitle("Life List")
@@ -94,6 +105,15 @@ struct LifeListView: View {
                     }
                 }
             }
+        }
+    }
+}
+
+private extension LifeListView {
+    func delete(_ records: [SeenAnimal]) {
+        withAnimation {
+            for record in records { modelContext.delete(record) }
+            try? modelContext.save()
         }
     }
 }

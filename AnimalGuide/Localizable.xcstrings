@@ -593,6 +593,16 @@
         }
       }
     },
+    "App Icon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Symbol"
+          }
+        }
+      }
+    },
     "Arachnids": {
       "localizations": {
         "de": {
@@ -848,6 +858,16 @@
         }
       }
     },
+    "Cheetah": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gepard"
+          }
+        }
+      }
+    },
     "Choose Region": {
       "localizations": {
         "de": {
@@ -1004,6 +1024,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Koordinaten"
+          }
+        }
+      }
+    },
+    "Could Not Change Icon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbol konnte nicht geändert werden"
           }
         }
       }
@@ -1197,6 +1227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sichtung bearbeiten"
+          }
+        }
+      }
+    },
+    "Elephant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elefant"
           }
         }
       }
@@ -1452,12 +1492,32 @@
         }
       }
     },
+    "Giraffe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giraffe"
+          }
+        }
+      }
+    },
     "Goose or bigger": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Gans oder größer"
+          }
+        }
+      }
+    },
+    "Gorilla": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gorilla"
           }
         }
       }
@@ -1528,6 +1588,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesehene Tiere ausblenden"
+          }
+        }
+      }
+    },
+    "Hippo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flusspferd"
+          }
+        }
+      }
+    },
+    "Icon photos from iNaturalist, dedicated to the public domain (CC0) by %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbolfotos von iNaturalist, von %@ gemeinfrei (CC0) zur Verfügung gestellt."
           }
         }
       }
@@ -1682,6 +1762,16 @@
         }
       }
     },
+    "Leopard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leopard"
+          }
+        }
+      }
+    },
     "Life List": {
       "localizations": {
         "de": {
@@ -1698,6 +1788,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Liste importiert"
+          }
+        }
+      }
+    },
+    "Lilac-breasted Roller": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gabelracke"
+          }
+        }
+      }
+    },
+    "Lion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löwe"
           }
         }
       }
@@ -1868,6 +1978,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mittel"
+          }
+        }
+      }
+    },
+    "Meerkat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erdmännchen"
           }
         }
       }
@@ -2691,6 +2811,16 @@
         }
       }
     },
+    "Rhino": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nashorn"
+          }
+        }
+      }
+    },
     "Rivers and lakes": {
       "localizations": {
         "de": {
@@ -3317,6 +3447,16 @@
         }
       }
     },
+    "Tiger": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiger"
+          }
+        }
+      }
+    },
     "Time of Day": {
       "localizations": {
         "de": {
@@ -3636,6 +3776,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gelb"
+          }
+        }
+      }
+    },
+    "Zebra": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zebra"
           }
         }
       }

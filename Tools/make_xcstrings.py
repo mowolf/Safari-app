@@ -138,6 +138,13 @@ de = {
  "Change on Map": "Auf Karte ändern", "Remove Location": "Ort entfernen",
  "Only animals whose range map includes this place are matched. Animals without a range map stay in the list as possible matches.":
    "Es passen nur Tiere, deren Verbreitungskarte diesen Ort enthält. Tiere ohne Verbreitungskarte bleiben als mögliche Treffer in der Liste.",
+ # App icon picker
+ "App Icon": "App-Symbol", "Could Not Change Icon": "Symbol konnte nicht geändert werden",
+ "Icon photos from iNaturalist, dedicated to the public domain (CC0) by %@.":
+   "Symbolfotos von iNaturalist, von %@ gemeinfrei (CC0) zur Verfügung gestellt.",
+ "Lion": "Löwe", "Elephant": "Elefant", "Giraffe": "Giraffe", "Zebra": "Zebra", "Leopard": "Leopard",
+ "Cheetah": "Gepard", "Rhino": "Nashorn", "Tiger": "Tiger", "Gorilla": "Gorilla",
+ "Lilac-breasted Roller": "Gabelracke", "Meerkat": "Erdmännchen", "Hippo": "Flusspferd",
  # Natural Earth subregions and continents
  "Africa": "Afrika", "Asia": "Asien", "Europe": "Europa", "North America": "Nordamerika",
  "South America": "Südamerika", "Oceania": "Ozeanien", "Antarctica": "Antarktis",
