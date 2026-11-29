@@ -137,7 +137,8 @@ struct BrowseView: View {
                 NavigationLink(value: node.child(rank: level.rank, value: child.value)) {
                     TaxonNodeRow(title: taxon?.displayName ?? child.value ?? String(localized: "Unclassified"),
                                  subtitle: taxon?.commonName != nil ? taxon?.scientificName : nil,
-                                 icon: .taxon(taxon?.id, node.group ?? child.animals.first?.group ?? .other),
+                                 icon: .taxon(child.animals.first?.id ?? taxon?.id,
+                                              node.group ?? child.animals.first?.group ?? .other),
                                  count: child.animals.count,
                                  seenCount: child.animals.lazy.filter { seen.contains($0.id) }.count)
                 }
@@ -153,6 +154,8 @@ struct BrowseView: View {
         let taxon: HigherTaxon?
         let group: AnimalGroup
         let count: Int
+        /// Most observed animal of the group in the selected regions, shown as its photo.
+        let representativeID: Int
         var id: String { HigherTaxon.key(rank, value) }
     }
 
@@ -167,7 +170,7 @@ struct BrowseView: View {
                     NavigationLink(value: searchNode(for: match)) {
                         TaxonNodeRow(title: match.taxon?.displayName ?? match.value,
                                      subtitle: match.taxon?.commonName != nil ? match.value : nil,
-                                     icon: .taxon(match.taxon?.id, match.group),
+                                     icon: .taxon(match.representativeID, match.group),
                                      count: match.count,
                                      seenCount: nil)
                     }
@@ -210,19 +213,22 @@ struct BrowseView: View {
     /// Classes, orders and families inside the node whose common or scientific name matches.
     private func matchingGroups(query: String, animals: [Animal]) -> [GroupMatch] {
         let constrained = Set(node.constraints.map(\.rank))
-        var counts: [String: (rank: TaxonRank, value: String, group: AnimalGroup, count: Int)] = [:]
+        // `animals` is sorted most observed first, so the first animal seen for a
+        // group is its most observed member in the selected regions.
+        var counts: [String: (rank: TaxonRank, value: String, group: AnimalGroup, count: Int, representativeID: Int)] = [:]
         for animal in animals {
             for rank in TaxonRank.allCases where !constrained.contains(rank) {
                 guard let value = rank.value(of: animal) else { continue }
                 let key = HigherTaxon.key(rank, value)
-                counts[key, default: (rank, value, animal.group, 0)].count += 1
+                counts[key, default: (rank, value, animal.group, 0, animal.id)].count += 1
             }
         }
         return counts.values.compactMap { entry -> GroupMatch? in
             let taxon = library.higherTaxon(entry.rank, entry.value)
             let names = [entry.value, taxon?.localName, taxon?.englishName].compactMap { $0 }
             guard names.contains(where: { $0.localizedStandardContains(query) }) else { return nil }
-            return GroupMatch(rank: entry.rank, value: entry.value, taxon: taxon, group: entry.group, count: entry.count)
+            return GroupMatch(rank: entry.rank, value: entry.value, taxon: taxon, group: entry.group, count: entry.count,
+                              representativeID: entry.representativeID)
         }
         .sorted { $0.count > $1.count }
     }
