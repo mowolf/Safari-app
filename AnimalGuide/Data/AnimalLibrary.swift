@@ -95,9 +95,9 @@ final class AnimalLibrary {
     }
 
     /// Ids of the animals (among `candidates`) whose range includes a point.
-    func taxa(at point: GeoPoint, among candidates: Set<Int>) async throws -> Set<Int> {
+    func taxa(at point: GeoPoint, among candidates: Set<Int>, tolerance: Double = 0.1) async throws -> Set<Int> {
         try await database?.taxa(atLatitude: point.latitude, longitude: point.longitude,
-                                 tolerance: 0.1, among: candidates) ?? []
+                                 tolerance: tolerance, among: candidates) ?? []
     }
 
     func range(for animal: Animal) async throws -> RangeMap? {

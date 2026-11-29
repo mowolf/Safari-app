@@ -13,11 +13,19 @@ struct FinderResultsDestination: Hashable {
 /// colours, pattern, landscape, where it was, time of day) and the animals of the
 /// selected regions are narrowed down and ranked.
 struct AnimalFinderView: View {
+    @Environment(AnimalLibrary.self) private var library
     @Environment(RegionCatalog.self) private var catalog
     @State private var criteria = FinderCriteria()
+    @State private var isPickingOnMap = false
+    @State private var isLocating = false
+    @State private var locationError: String?
+    @State private var locationTask: Task<Void, Never>?
+
+    /// Range maps are coarse (cells of ~40 km), so a sighting counts within ~30 km of a range.
+    static let locationTolerance = 0.3
 
     var body: some View {
-        let animals = catalog.finderAnimals
+        let animals = catalog.animals
         let results = catalog.traitsLoaded
             ? AnimalFinder(criteria: criteria).results(for: animals, traits: catalog.traits) : []
         let groupCounts = Dictionary(grouping: animals, by: \.group).mapValues(\.count)
@@ -27,10 +35,9 @@ struct AnimalFinderView: View {
                 Text("Choose what you remember about the animal. Animals that live in \(catalog.displayName) are ranked by how well they match; you can skip anything you're unsure about.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                if catalog.locationFilter != nil || catalog.isUpdatingLocation {
-                    LocationFilterBanner()
-                }
             }
+
+            locationSection
 
             Section("Animal Group") {
                 FinderChips(AnimalGroup.allCases.filter { groupCounts[$0, default: 0] > 0 },
@@ -121,7 +128,114 @@ struct AnimalFinderView: View {
             .padding(.bottom, 8)
         }
         .sensoryFeedback(.selection, trigger: criteria)
-        .task { await catalog.loadTraits() }
+        .sheet(isPresented: $isPickingOnMap) {
+            NavigationStack {
+                MapLocationPicker(point: Binding(
+                    get: { criteria.location?.point },
+                    set: { point in if let point { setLocation { point } } }
+                ))
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close", systemImage: "xmark") { isPickingOnMap = false }
+                    }
+                }
+            }
+        }
+        .task {
+            // Start from the location filter of the region overview, if one is set.
+            if criteria.location == nil, let filter = catalog.locationFilter {
+                criteria.location = FinderLocation(point: filter.point, name: filter.name, taxonIDs: filter.taxonIDs)
+            }
+            await catalog.loadTraits()
+        }
+        .onDisappear { locationTask?.cancel() }
+    }
+
+    // MARK: Sighting location
+
+    @ViewBuilder
+    private var locationSection: some View {
+        Section {
+            if let location = criteria.location {
+                HStack(spacing: 12) {
+                    SightingMapPreview(point: location.point)
+                        .frame(width: 72, height: 72)
+                        .clipShape(.rect(cornerRadius: 10))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(location.title)
+                            .font(.headline)
+                            .lineLimit(2)
+                        Text(String(localized: "\(location.taxonIDs.count) animals with a range map here"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Remove Location", systemImage: "xmark.circle.fill") {
+                        withAnimation { criteria.location = nil }
+                    }
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .buttonStyle(.borderless)
+                }
+            }
+            if isLocating {
+                HStack {
+                    Text("Finding animals…")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    ProgressView()
+                }
+            } else {
+                HStack(spacing: 10) {
+                    Button {
+                        setLocation { try await LocationLookup.currentPosition() }
+                    } label: {
+                        Label("Current Location", systemImage: "location.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    Button {
+                        isPickingOnMap = true
+                    } label: {
+                        Label(criteria.location == nil ? LocalizedStringKey("Choose on Map") : "Change on Map", systemImage: "map")
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .font(.subheadline.weight(.medium))
+            }
+            if let locationError {
+                Text(locationError)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+        } header: {
+            Text("Sighting Location")
+        } footer: {
+            Text("Only animals whose range map includes this place are matched. Animals without a range map stay in the list as possible matches.")
+        }
+    }
+
+    private func setLocation(_ position: @escaping @MainActor () async throws -> GeoPoint) {
+        locationTask?.cancel()
+        isLocating = true
+        locationError = nil
+        locationTask = Task {
+            do {
+                let point = try await position()
+                async let place = LocationLookup.place(at: point)
+                let ids = try await library.taxa(at: point, among: Set(catalog.animals.map(\.id)),
+                                                 tolerance: Self.locationTolerance)
+                let name = await place?.name
+                try Task.checkCancellation()
+                withAnimation { criteria.location = FinderLocation(point: point, name: name, taxonIDs: ids) }
+            } catch is CancellationError {
+                return
+            } catch {
+                locationError = error.localizedDescription
+            }
+            isLocating = false
+        }
     }
 }
 
@@ -138,7 +252,7 @@ struct AnimalFinderResultsView: View {
 
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
-        let results = AnimalFinder(criteria: criteria).results(for: catalog.finderAnimals, traits: catalog.traits)
+        let results = AnimalFinder(criteria: criteria).results(for: catalog.animals, traits: catalog.traits)
         let confirmed = results.filter(\.isConfirmed)
         let possible = results.filter { !$0.isConfirmed }
         let shownPossible = possible.prefix(max(0, Self.limit - confirmed.count))

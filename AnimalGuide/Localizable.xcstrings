@@ -121,6 +121,46 @@
         }
       }
     },
+    "%lld animals with a range map here": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld animal with a range map here"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld animals with a range map here"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tier mit Verbreitungskarte hier"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tiere mit Verbreitungskarte hier"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld best matches": {
       "localizations": {
         "en": {
@@ -818,6 +858,16 @@
         }
       }
     },
+    "Change on Map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Karte ändern"
+          }
+        }
+      }
+    },
     "Characteristics": {
       "localizations": {
         "de": {
@@ -1024,6 +1074,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Land oder Region"
+          }
+        }
+      }
+    },
+    "Current Location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktueller Standort"
           }
         }
       }
@@ -2260,6 +2320,16 @@
         }
       }
     },
+    "Only animals whose range map includes this place are matched. Animals without a range map stay in the list as possible matches.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es passen nur Tiere, deren Verbreitungskarte diesen Ort enthält. Tiere ohne Verbreitungskarte bleiben als mögliche Treffer in der Liste."
+          }
+        }
+      }
+    },
     "Open in iNaturalist": {
       "localizations": {
         "de": {
@@ -2587,6 +2657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ entfernen"
+          }
+        }
+      }
+    },
+    "Remove Location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort entfernen"
           }
         }
       }
@@ -2978,6 +3058,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buschland"
+          }
+        }
+      }
+    },
+    "Sighting Location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort der Sichtung"
           }
         }
       }

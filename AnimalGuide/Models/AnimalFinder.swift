@@ -60,8 +60,28 @@ enum Landscape: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Where an animal was seen, with the animals whose range map includes that point.
+struct FinderLocation: Hashable {
+    let point: GeoPoint
+    var name: String?
+    /// Range maps that include the point (within the finder's tolerance).
+    let taxonIDs: Set<Int>
+
+    var title: String { name ?? point.formatted }
+
+    // The ids follow from the point, so the point identifies the location.
+    static func == (lhs: FinderLocation, rhs: FinderLocation) -> Bool {
+        lhs.point == rhs.point && lhs.name == rhs.name
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(point)
+    }
+}
+
 /// What the user remembers about an animal they saw.
 struct FinderCriteria: Hashable {
+    var location: FinderLocation?
     var group: AnimalGroup?
     var sizes: Set<SizeClass> = []
     var colors: Set<AnimalColor> = []
@@ -74,8 +94,8 @@ struct FinderCriteria: Hashable {
 
     /// Number of chosen features besides the group.
     var featureCount: Int {
-        [!sizes.isEmpty, !colors.isEmpty, !patterns.isEmpty, !landscapes.isEmpty, !lifestyle.isEmpty,
-         !activity.isEmpty].filter { $0 }.count
+        [location != nil, !sizes.isEmpty, !colors.isEmpty, !patterns.isEmpty, !landscapes.isEmpty,
+         !lifestyle.isEmpty, !activity.isEmpty].filter { $0 }.count
     }
 }
 
@@ -124,6 +144,7 @@ struct AnimalFinder {
     private func evaluate(_ animal: Animal, _ traits: AnimalTraits?) -> Result? {
         let traits = traits ?? AnimalTraits()
         var verdicts: [Verdict] = []
+        if let location = criteria.location { verdicts.append(self.location(location, animal, traits)) }
         if !criteria.sizes.isEmpty { verdicts.append(size(animal, traits)) }
         if !criteria.colors.isEmpty { verdicts.append(colors(traits)) }
         if !criteria.patterns.isEmpty { verdicts.append(patterns(traits)) }
@@ -141,6 +162,13 @@ struct AnimalFinder {
             }
         }
         return Result(animal: animal, score: score, unknown: unknown)
+    }
+
+    private func location(_ location: FinderLocation, _ animal: Animal, _ traits: AnimalTraits) -> Verdict {
+        if location.taxonIDs.contains(animal.id) { return .match(2) }
+        // Every range map has biomes, so an animal without them has no range map: it lives
+        // in the region by observations only and might well live at the point too.
+        return traits.biomes.isEmpty ? .unknown : .mismatch
     }
 
     private func size(_ animal: Animal, _ traits: AnimalTraits) -> Verdict {

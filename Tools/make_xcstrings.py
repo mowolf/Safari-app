@@ -134,6 +134,10 @@ de = {
  "RESOLVE Ecoregions 2017": "RESOLVE Ecoregions 2017", "Wikipedia": "Wikipedia",
  "Size, sex differences, habitat, activity and diet come from these open trait datasets, matched by scientific name. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates.":
    "Größe, Geschlechtsunterschiede, Lebensraum, Aktivität und Nahrung stammen aus diesen offenen Merkmalsdatensätzen, zugeordnet über den wissenschaftlichen Namen. Die Biome werden ermittelt, indem jede Verbreitungskarte über die Karte RESOLVE Ecoregions 2017 (CC BY 4.0) gelegt wird. Farben und Muster stammen aus den Beschreibungen der englischen Wikipedia. Die Werte sind typisch für die Art und können fehlen, besonders bei Insekten und anderen Wirbellosen.",
+ "Sighting Location": "Ort der Sichtung", "Current Location": "Aktueller Standort",
+ "Change on Map": "Auf Karte ändern", "Remove Location": "Ort entfernen",
+ "Only animals whose range map includes this place are matched. Animals without a range map stay in the list as possible matches.":
+   "Es passen nur Tiere, deren Verbreitungskarte diesen Ort enthält. Tiere ohne Verbreitungskarte bleiben als mögliche Treffer in der Liste.",
  # Natural Earth subregions and continents
  "Africa": "Afrika", "Asia": "Asien", "Europe": "Europa", "North America": "Nordamerika",
  "South America": "Südamerika", "Oceania": "Ozeanien", "Antarctica": "Antarktis",
@@ -160,6 +164,8 @@ plurals = {
  "Showing %lld of %lld matches. Refine your search to see more.": None,
  "Show All %lld Animals": ("Show %lld Animal", "Show All %lld Animals", "%lld Tier zeigen", "Alle %lld Tiere zeigen"),
  "Show %lld Matches": ("Show %lld Match", "Show %lld Matches", "%lld Treffer zeigen", "%lld Treffer zeigen"),
+ "%lld animals with a range map here": ("%lld animal with a range map here", "%lld animals with a range map here",
+                                         "%lld Tier mit Verbreitungskarte hier", "%lld Tiere mit Verbreitungskarte hier"),
  "%lld best matches": ("%lld best match", "%lld best matches", "%lld bester Treffer", "%lld beste Treffer"),
 }
 def unit(v): return {"stringUnit": {"state": "translated", "value": v}}

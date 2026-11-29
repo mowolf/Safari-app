@@ -118,12 +118,6 @@ final class RegionCatalog {
         traitsLoaded = true
     }
 
-    /// Animals the finder searches: the whole selection, narrowed by the location filter.
-    var finderAnimals: [Animal] {
-        guard let ids = locationFilter?.taxonIDs else { return animals }
-        return animals.filter { ids.contains($0.id) }
-    }
-
     // MARK: Location filter
 
     /// Filters to the animals living at the device's current position.
