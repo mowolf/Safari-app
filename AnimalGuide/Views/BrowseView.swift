@@ -14,6 +14,7 @@ struct BrowseView: View {
     @Query private var seenRecords: [SeenAnimal]
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
+    @State private var isPickingLocation = false
 
     private static let searchLimit = 150
 
@@ -36,32 +37,19 @@ struct BrowseView: View {
                             Label("All \(animals.count) species", systemImage: "list.bullet")
                         }
                     }
-                    if isRoot {
-                        endemicToggle
-                        LocationFilterRow()
-                    } else {
-                        if catalog.endemicOnly {
-                            endemicBanner
-                        }
-                        if catalog.locationFilter != nil || catalog.isUpdatingLocation {
-                            LocationFilterBanner()
-                        }
+                    if catalog.endemicOnly {
+                        endemicBanner
+                    }
+                    if catalog.showsLocationStatus {
+                        LocationFilterBanner()
                     }
                 }
                 if isRoot && !catalog.animals.isEmpty {
                     Section {
                         NavigationLink(value: FinderDestination()) {
-                            Label {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Identify an Animal")
-                                    Text("Narrow down by size, colour, landscape and more")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            } icon: {
-                                Image(systemName: "sparkle.magnifyingglass")
-                            }
+                            IdentifyAnimalRow()
                         }
+                        .listRowBackground(Color.orange.opacity(0.18))
                     }
                 }
                 if isRoot {
@@ -91,38 +79,21 @@ struct BrowseView: View {
         .searchable(text: $searchText,
                     prompt: isRoot ? Text("Search all animals in \(title)") : Text("Search \(title)"))
         .navigationTitle(title)
+        .regionTitleMenu(changeRegion)
         .toolbar {
-            if let changeRegion {
+            if changeRegion != nil {
                 ToolbarItem(placement: .topBarLeading) {
                     SettingsButton()
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Change Region", systemImage: "globe.europe.africa", action: changeRegion)
-                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                RegionFilterMenu(isPickingLocation: $isPickingLocation, changeRegion: changeRegion)
             }
         }
+        .locationFilterMapSheet(isPresented: $isPickingLocation)
     }
 
     // MARK: Endemic filter
-
-    private var endemicToggle: some View {
-        Toggle(isOn: Bindable(catalog).endemicOnly) {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Endemic to \(catalog.displayName)")
-                    Text(catalog.endemicCount == 0
-                         ? String(localized: "No animals live only here")
-                         : String(localized: "\(catalog.endemicCount) animals live nowhere else"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } icon: {
-                Image(systemName: "star.fill").foregroundStyle(.orange)
-            }
-        }
-        .tint(.orange)
-        .disabled(catalog.endemicCount == 0 && !catalog.endemicOnly)
-    }
 
     private var endemicBanner: some View {
         HStack {
@@ -331,6 +302,20 @@ struct TaxonNodeRow: View {
                         Image(systemName: group.symbol).foregroundStyle(group.color)
                     }
             }
+        }
+    }
+}
+
+private extension View {
+    /// Tapping the title offers to change the region (root level only).
+    @ViewBuilder
+    func regionTitleMenu(_ changeRegion: (() -> Void)?) -> some View {
+        if let changeRegion {
+            toolbarTitleMenu {
+                Button("Change Region", systemImage: "globe.europe.africa", action: changeRegion)
+            }
+        } else {
+            self
         }
     }
 }

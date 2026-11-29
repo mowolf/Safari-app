@@ -49,67 +49,7 @@ private struct LocationFilterMapSheet: ViewModifier {
     }
 }
 
-/// Row on the region overview, next to the endemic toggle.
-struct LocationFilterRow: View {
-    @Environment(RegionCatalog.self) private var catalog
-    @State private var isPickingOnMap = false
-
-    var body: some View {
-        Menu {
-            LocationFilterMenuItems(isPickingOnMap: $isPickingOnMap)
-        } label: {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .foregroundStyle(.primary)
-                    subtitle
-                        .font(.caption)
-                        .foregroundStyle(catalog.locationError == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .trailing) {
-                    if catalog.isUpdatingLocation {
-                        ProgressView()
-                    } else if catalog.locationFilter != nil {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.red)
-                    }
-                }
-            } icon: {
-                Image(systemName: "mappin.and.ellipse").foregroundStyle(.red)
-            }
-        }
-        // A menu label takes the accent tint; keep the row's text like the toggle above.
-        .tint(.primary)
-        .locationFilterMapSheet(isPresented: $isPickingOnMap)
-    }
-
-    private var title: String {
-        if let filter = catalog.locationFilter {
-            String(localized: "Only animals living near \(filter.title)")
-        } else {
-            String(localized: "Only Animals Living Here")
-        }
-    }
-
-    @ViewBuilder
-    private var subtitle: some View {
-        if let error = catalog.locationError {
-            Text(error)
-        } else if catalog.isUpdatingLocation {
-            Text("Finding animals…")
-        } else if catalog.locationFilter != nil {
-            let count = catalog.animals(in: .root).count
-            Text(count == 0 ? String(localized: "No animals here")
-                            : String(localized: "\(count) animals live here"))
-        } else {
-            Text("Use your location or pick a spot on the map")
-        }
-    }
-}
-
-/// Shown on deeper levels while the location filter is on.
+/// Shown below the progress while the location filter is on, looking up, or failed.
 struct LocationFilterBanner: View {
     @Environment(RegionCatalog.self) private var catalog
 
@@ -133,6 +73,63 @@ struct LocationFilterBanner: View {
                 Spacer()
                 ProgressView()
             }
+        } else if let error = catalog.locationError {
+            HStack {
+                Text(error)
+                    .font(.subheadline)
+                    .foregroundStyle(.red)
+                Spacer()
+                Button("OK") { catalog.clearLocationFilter() }
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.borderless)
+            }
         }
+    }
+}
+
+/// Endemic and location filters, for the region overview's filter button and the species list's menu.
+struct RegionFilterMenuItems: View {
+    @Binding var isPickingLocation: Bool
+    @Environment(RegionCatalog.self) private var catalog
+
+    var body: some View {
+        Toggle(isOn: Bindable(catalog).endemicOnly) {
+            Label("Endemic to \(catalog.displayName)", systemImage: "star")
+            Text(catalog.endemicCount == 0
+                 ? String(localized: "No animals live only here")
+                 : String(localized: "\(catalog.endemicCount) animals live nowhere else"))
+        }
+        .disabled(catalog.endemicCount == 0 && !catalog.endemicOnly)
+        Menu {
+            LocationFilterMenuItems(isPickingOnMap: $isPickingLocation)
+        } label: {
+            Label("Only Animals Living Here", systemImage: "mappin.and.ellipse")
+            if let filter = catalog.locationFilter {
+                Text(filter.title)
+            }
+        }
+    }
+}
+
+/// Glass toolbar button with the region filters; filled while one is on.
+struct RegionFilterMenu: View {
+    @Binding var isPickingLocation: Bool
+    var changeRegion: (() -> Void)?
+    @Environment(RegionCatalog.self) private var catalog
+
+    private var isFiltering: Bool { catalog.endemicOnly || catalog.locationFilter != nil }
+
+    var body: some View {
+        Menu {
+            if let changeRegion {
+                Button("Change Region", systemImage: "globe.europe.africa", action: changeRegion)
+                Divider()
+            }
+            RegionFilterMenuItems(isPickingLocation: $isPickingLocation)
+        } label: {
+            Label("Filter", systemImage: isFiltering ? "line.3.horizontal.decrease.circle.fill"
+                                                     : "line.3.horizontal.decrease")
+        }
+        .tint(isFiltering ? .orange : nil)
     }
 }

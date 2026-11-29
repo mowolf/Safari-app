@@ -158,6 +158,9 @@ final class RegionCatalog {
         }
     }
 
+    /// Whether `LocationFilterBanner` has something to show.
+    var showsLocationStatus: Bool { locationFilter != nil || isUpdatingLocation || locationError != nil }
+
     /// Endemic to one of the selected regions.
     func isEndemic(_ animal: Animal) -> Bool {
         animal.endemicRegionIDs.contains { regionIDs.contains($0) }

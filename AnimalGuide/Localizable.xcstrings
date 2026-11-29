@@ -41,46 +41,6 @@
         }
       }
     },
-    "%lld animals live here": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld animal lives here"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld animals live here"
-                }
-              }
-            }
-          }
-        },
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Tier lebt hier"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Tiere leben hier"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld animals live nowhere else": {
       "localizations": {
         "en": {
@@ -2035,16 +1995,6 @@
         }
       }
     },
-    "Narrow down by size, colour, landscape and more": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nach Größe, Farbe, Landschaft und mehr eingrenzen"
-          }
-        }
-      }
-    },
     "Natural Earth country borders": {
       "localizations": {
         "de": {
@@ -2121,16 +2071,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine passenden Tiere"
-          }
-        }
-      }
-    },
-    "No animals here": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hier leben keine Tiere"
           }
         }
       }
@@ -3487,16 +3427,6 @@
         }
       }
     },
-    "Use your location or pick a spot on the map": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nutze deinen Standort oder wähle einen Punkt auf der Karte"
-          }
-        }
-      }
-    },
     "Version": {
       "localizations": {
         "de": {
@@ -3576,6 +3506,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Feuchtgebiete"
+          }
+        }
+      }
+    },
+    "What did you see? Size, colour, place …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hast du gesehen? Größe, Farbe, Ort …"
           }
         }
       }

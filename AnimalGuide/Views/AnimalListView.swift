@@ -69,7 +69,7 @@ struct AnimalListView: View {
                     RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
                                        total: animals.count,
                                        label: String(localized: "seen"))
-                    if catalog.locationFilter != nil || catalog.isUpdatingLocation {
+                    if catalog.showsLocationStatus {
                         LocationFilterBanner()
                     }
                 }
@@ -140,11 +140,7 @@ struct AnimalListView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Filter", systemImage: hasActiveFilter
                      ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") {
-                    Toggle("Endemic to \(catalog.displayName)", systemImage: "star",
-                           isOn: Bindable(catalog).endemicOnly)
-                    Menu("Only Animals Living Here", systemImage: "mappin.and.ellipse") {
-                        LocationFilterMenuItems(isPickingOnMap: $isPickingLocation)
-                    }
+                    RegionFilterMenuItems(isPickingLocation: $isPickingLocation)
                     Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)
                     Toggle("Only With Common Names", systemImage: "character.bubble", isOn: $onlyNamed)
                     Picker("Sort By", systemImage: "arrow.up.arrow.down", selection: $sortOrder) {
