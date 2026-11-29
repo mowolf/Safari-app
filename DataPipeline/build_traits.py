@@ -704,6 +704,14 @@ def analyse_description(wikitext: str) -> dict:
     return result
 
 
+def plausible_length(t: Traits, length_cm: float) -> bool:
+    """Rejects free-text lengths that do not fit the body mass (a raven's "6.6 cm" is its
+    bill). Bird length is roughly 4.8 cm × mass(g)^(1/3)."""
+    if not t.mass_g:
+        return True
+    return 0.5 <= length_cm / (4.8 * t.mass_g ** (1 / 3)) <= 2.5
+
+
 def fetch_wikipedia(taxa: dict[int, dict], wanted: list[int], cache: Path) -> dict[int, dict]:
     """Description traits for the wanted taxa from the English Wikipedia article
     found under the scientific name (following redirects). Cached per name."""
@@ -850,7 +858,7 @@ def main() -> None:
             # Free-text lengths are only trusted where no dataset has lengths (mammal
             # articles mix head-body, tail and shoulder heights).
             if found.get("length_cm") and t.length_cm is None and taxa[tid]["group"] not in (
-                    "Mammalia", "Reptilia", "Amphibia", "Actinopterygii"):
+                    "Mammalia", "Reptilia", "Amphibia", "Actinopterygii") and plausible_length(t, found["length_cm"]):
                 t.set("length_cm", found["length_cm"], "Wikipedia")
                 t.length_kind = "total"
 
