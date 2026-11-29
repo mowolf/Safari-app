@@ -191,15 +191,52 @@ actor AnimalDatabase {
             """, bindings: [.int(taxonID)], map: Self.region)
     }
 
-    /// The taxon's simplified range map, or nil if the ranges file is missing.
-    func range(for taxonID: Int) throws -> RangeMap? {
-        guard let rangesConnection else { return nil }
+    private func quantum(_ rangesConnection: SQLiteConnection) throws -> Double {
         if rangeQuantum == nil {
             rangeQuantum = try query("SELECT value FROM meta WHERE key = 'quantum'", on: rangesConnection) {
                 Double($0.string(0))
             }.first ?? nil
         }
-        let quantum = rangeQuantum ?? 0.02
+        return rangeQuantum ?? 0.02
+    }
+
+    /// Ids of the taxa whose range includes the point (within `tolerance` degrees),
+    /// limited to `candidates` when given. Empty if the ranges file is missing.
+    func taxa(atLatitude latitude: Double, longitude: Double, tolerance: Double,
+              among candidates: Set<Int>? = nil) throws -> Set<Int> {
+        guard let rangesConnection else { return [] }
+        let quantum = try quantum(rangesConnection)
+        var ids: Set<Int> = []
+        var statement: OpaquePointer?
+        let sql = """
+            SELECT taxon_id, min_lon, min_lat, max_lon, max_lat, shape FROM taxon_range
+            WHERE min_lon <= ?1 + ?3 AND max_lon >= ?1 - ?3 AND min_lat <= ?2 + ?3 AND max_lat >= ?2 - ?3
+            """
+        guard sqlite3_prepare_v2(rangesConnection.handle, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
+            throw AnimalDatabaseError.query(String(cString: sqlite3_errmsg(rangesConnection.handle)))
+        }
+        defer { sqlite3_finalize(statement) }
+        sqlite3_bind_double(statement, 1, longitude)
+        sqlite3_bind_double(statement, 2, latitude)
+        sqlite3_bind_double(statement, 3, tolerance)
+        // Decode one shape at a time instead of collecting thousands of candidates first.
+        while sqlite3_step(statement) == SQLITE_ROW {
+            let row = Row(statement: statement)
+            if let candidates, !candidates.contains(row.int(0)) { continue }
+            let bounds = (minLon: row.double(1), minLat: row.double(2), maxLon: row.double(3), maxLat: row.double(4))
+            guard let range = try? RangeMap(taxonID: row.int(0), deflated: row.data(5), quantum: quantum, bounds: bounds)
+            else { continue }
+            if range.contains(latitude: latitude, longitude: longitude, tolerance: tolerance) {
+                ids.insert(range.taxonID)
+            }
+        }
+        return ids
+    }
+
+    /// The taxon's simplified range map, or nil if the ranges file is missing.
+    func range(for taxonID: Int) throws -> RangeMap? {
+        guard let rangesConnection else { return nil }
+        let quantum = try quantum(rangesConnection)
         let rows = try query("""
             SELECT min_lon, min_lat, max_lon, max_lat, shape FROM taxon_range WHERE taxon_id = ?1
             """, on: rangesConnection, bindings: [.int(taxonID)]) { row in

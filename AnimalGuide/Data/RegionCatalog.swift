@@ -15,6 +15,21 @@ final class RegionCatalog {
     var endemicOnly = false
     private(set) var endemicCount = 0
 
+    /// Only animals whose range includes a point (applies to every level, like `endemicOnly`).
+    struct LocationFilter: Equatable {
+        let point: GeoPoint
+        var name: String?
+        let taxonIDs: Set<Int>
+
+        var title: String { name ?? point.formatted }
+    }
+
+    private(set) var locationFilter: LocationFilter?
+    /// True while the current position or the animals at a point are looked up.
+    private(set) var isUpdatingLocation = false
+    private(set) var locationError: String?
+    @ObservationIgnored private var locationTask: Task<Void, Never>?
+
     private let regionIDs: Set<String>
 
     private struct CacheKey: Hashable {
@@ -23,6 +38,7 @@ final class RegionCatalog {
     }
 
     @ObservationIgnored private var nodeCache: [CacheKey: [Animal]] = [:]
+    @ObservationIgnored private weak var library: AnimalLibrary?
 
     init(regions: [Region]) {
         self.regions = regions
@@ -41,6 +57,7 @@ final class RegionCatalog {
     }
 
     func load(using library: AnimalLibrary) async {
+        self.library = library
         guard animals.isEmpty else { return }
         isLoading = true
         defer { isLoading = false }
@@ -74,14 +91,63 @@ final class RegionCatalog {
         }
     }
 
-    /// Animals belonging to a node (honouring the endemic filter), most observed first.
+    /// Animals belonging to a node (honouring the endemic and location filters), most observed first.
     func animals(in node: BrowseNode) -> [Animal] {
-        if node == .root && !endemicOnly { return animals }
+        let atLocation = locationFilter?.taxonIDs
+        if node == .root && !endemicOnly && atLocation == nil { return animals }
         let key = CacheKey(node: node, endemicOnly: endemicOnly)
         if let cached = nodeCache[key] { return cached }
-        let result = animals.filter { node.matches($0) && (!endemicOnly || isEndemic($0)) }
+        let result = animals.filter {
+            node.matches($0) && (!endemicOnly || isEndemic($0)) && (atLocation?.contains($0.id) ?? true)
+        }
         nodeCache[key] = result
         return result
+    }
+
+    // MARK: Location filter
+
+    /// Filters to the animals living at the device's current position.
+    func filterByCurrentLocation() {
+        runLocationTask {
+            try await LocationLookup.currentPosition()
+        }
+    }
+
+    /// Filters to the animals whose range includes `point`.
+    func filter(at point: GeoPoint) {
+        runLocationTask { point }
+    }
+
+    func clearLocationFilter() {
+        locationTask?.cancel()
+        locationTask = nil
+        isUpdatingLocation = false
+        locationError = nil
+        locationFilter = nil
+        nodeCache = [:]
+    }
+
+    private func runLocationTask(_ position: @escaping @MainActor () async throws -> GeoPoint) {
+        locationTask?.cancel()
+        isUpdatingLocation = true
+        locationError = nil
+        locationTask = Task {
+            do {
+                let point = try await position()
+                let candidates = Set(animals.map(\.id))
+                async let place = LocationLookup.place(at: point)
+                let ids = try await library?.taxa(at: point, among: candidates) ?? []
+                let name = await place?.name
+                try Task.checkCancellation()
+                locationFilter = LocationFilter(point: point, name: name, taxonIDs: ids)
+                nodeCache = [:]
+            } catch is CancellationError {
+                return // a newer request or clearLocationFilter() took over
+            } catch {
+                locationError = error.localizedDescription
+            }
+            isUpdatingLocation = false
+        }
     }
 
     /// Endemic to one of the selected regions.

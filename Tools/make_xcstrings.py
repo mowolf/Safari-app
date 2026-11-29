@@ -65,6 +65,11 @@ de = {
  "Use Current Location": "Aktuellen Standort verwenden", "Locating…": "Standort wird ermittelt …",
  "Choose on Map": "Auf Karte wählen", "Use This Location": "Diesen Ort verwenden", "Remove Pin": "Markierung entfernen",
  "Coordinates": "Koordinaten", "Map": "Karte", "Satellite": "Satellit", "GPS position": "GPS-Position",
+ "At %@": "Bei %@", "At a Location": "An einem Ort", "Remove Location Filter": "Ortsfilter entfernen",
+ "Finding animals…": "Tiere werden gesucht …", "No animals here": "Hier leben keine Tiere",
+ "Animals whose range includes a point": "Tiere, deren Verbreitungsgebiet einen Punkt einschließt",
+ "Only animals at %@": "Nur Tiere bei %@", "No Animals Here": "Keine Tiere hier",
+ "None of these animals have a range that includes this location.": "Keines dieser Tiere hat ein Verbreitungsgebiet, das diesen Ort einschließt.",
  # Natural Earth subregions and continents
  "Africa": "Afrika", "Asia": "Asien", "Europe": "Europa", "North America": "Nordamerika",
  "South America": "Südamerika", "Oceania": "Ozeanien", "Antarctica": "Antarktis",
@@ -86,6 +91,7 @@ plurals = {
  "%lld animals live nowhere else": ("%lld animal lives nowhere else", "%lld animals live nowhere else",
                                     "%lld Tier lebt nur hier", "%lld Tiere leben nur hier"),
  "%lld sightings": ("%lld sighting", "%lld sightings", "%lld Sichtung", "%lld Sichtungen"),
+ "%lld animals live here": ("%lld animal lives here", "%lld animals live here", "%lld Tier lebt hier", "%lld Tiere leben hier"),
  "%lld seen": ("%lld seen", "%lld seen", "%lld gesehen", "%lld gesehen"),
  "Showing %lld of %lld matches. Refine your search to see more.": None,
 }

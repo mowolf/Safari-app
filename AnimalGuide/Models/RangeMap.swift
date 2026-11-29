@@ -94,3 +94,51 @@ private struct VarintReader {
         return Int(Int64(bitPattern: (result >> 1) ^ (0 &- (result & 1))))
     }
 }
+
+extension RangeMap {
+    /// Whether the range includes a point, or passes within `tolerance` degrees of it.
+    /// The tolerance makes up for the simplified shapes, whose edges can be
+    /// off by a few kilometres.
+    func contains(latitude: Double, longitude: Double, tolerance: Double = 0) -> Bool {
+        guard latitude >= minLatitude - tolerance, latitude <= maxLatitude + tolerance,
+              longitude >= minLongitude - tolerance, longitude <= maxLongitude + tolerance else { return false }
+
+        // Even-odd rule per polygon: holes (further rings) flip the result back.
+        for polygon in polygons {
+            var inside = false
+            for ring in polygon.rings where ring.count > 2 {
+                var previous = ring[ring.count - 1]
+                for point in ring {
+                    if (point.latitude > latitude) != (previous.latitude > latitude) {
+                        let crossing = (previous.longitude - point.longitude) * (latitude - point.latitude)
+                            / (previous.latitude - point.latitude) + point.longitude
+                        if longitude < crossing { inside.toggle() }
+                    }
+                    previous = point
+                }
+            }
+            if inside { return true }
+        }
+        guard tolerance > 0 else { return false }
+
+        // Near an edge? Distances in degrees, longitude scaled to the latitude.
+        let scale = max(cos(latitude * .pi / 180), 0.01)
+        let limit = tolerance * tolerance
+        for polygon in polygons {
+            for ring in polygon.rings where ring.count > 1 {
+                var previous = ring[ring.count - 1]
+                for point in ring {
+                    let ax = (previous.longitude - longitude) * scale, ay = previous.latitude - latitude
+                    let bx = (point.longitude - longitude) * scale, by = point.latitude - latitude
+                    let dx = bx - ax, dy = by - ay
+                    let length = dx * dx + dy * dy
+                    let t = length > 0 ? min(max(-(ax * dx + ay * dy) / length, 0), 1) : 0
+                    let cx = ax + t * dx, cy = ay + t * dy
+                    if cx * cx + cy * cy <= limit { return true }
+                    previous = point
+                }
+            }
+        }
+        return false
+    }
+}

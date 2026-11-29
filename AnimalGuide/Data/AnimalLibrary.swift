@@ -86,6 +86,12 @@ final class AnimalLibrary {
         return node.group?.title ?? String(localized: "All Animals")
     }
 
+    /// Ids of the animals (among `candidates`) whose range includes a point.
+    func taxa(at point: GeoPoint, among candidates: Set<Int>) async throws -> Set<Int> {
+        try await database?.taxa(atLatitude: point.latitude, longitude: point.longitude,
+                                 tolerance: 0.1, among: candidates) ?? []
+    }
+
     func range(for animal: Animal) async throws -> RangeMap? {
         try await database?.range(for: animal.id)
     }

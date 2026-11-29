@@ -26,13 +26,14 @@ struct AnimalListView: View {
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
     @State private var groupFilter: AnimalGroup?
+    @State private var isPickingLocation = false
 
     @AppStorage("hideSeen") private var hideSeen = false
     @AppStorage("onlyNamed") private var onlyNamed = false
     @AppStorage("listSortOrder") private var sortOrder = SortOrder.mostObserved
 
     private var title: String { node == .root ? catalog.displayName : library.title(for: node) }
-    private var hasActiveFilter: Bool { catalog.endemicOnly || hideSeen || onlyNamed }
+    private var hasActiveFilter: Bool { catalog.endemicOnly || catalog.locationFilter != nil || hideSeen || onlyNamed }
 
     private func visibleAnimals(_ animals: [Animal], seen: Set<Int>) -> [Animal] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
@@ -68,6 +69,9 @@ struct AnimalListView: View {
                     RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
                                        total: animals.count,
                                        label: String(localized: "seen"))
+                    if catalog.locationFilter != nil || catalog.isUpdatingLocation {
+                        LocationFilterBanner()
+                    }
                 }
                 // Own section: sharing one with the progress card cut off the
                 // card's rounded bottom and left a separator above the chips.
@@ -111,7 +115,15 @@ struct AnimalListView: View {
             if catalog.isLoading {
                 ProgressView()
             } else if visible.isEmpty {
-                if catalog.endemicOnly && searchText.isEmpty {
+                if catalog.locationFilter != nil && searchText.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Animals Here", systemImage: "mappin.slash")
+                    } description: {
+                        Text("None of these animals have a range that includes this location.")
+                    } actions: {
+                        Button("Show All Animals") { catalog.clearLocationFilter() }
+                    }
+                } else if catalog.endemicOnly && searchText.isEmpty {
                     ContentUnavailableView {
                         Label("No Endemic Animals", systemImage: "star.slash")
                     } description: {
@@ -128,6 +140,7 @@ struct AnimalListView: View {
             }
         }
         .unmarkSeenConfirmation($pendingUnmark)
+        .locationFilterMapSheet(isPresented: $isPickingLocation)
         .searchable(text: $searchText, prompt: "Search \(title)")
         .navigationTitle(title)
         .toolbar {
@@ -136,6 +149,9 @@ struct AnimalListView: View {
                      ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") {
                     Toggle("Endemic to \(catalog.displayName)", systemImage: "star",
                            isOn: Bindable(catalog).endemicOnly)
+                    Menu("At a Location", systemImage: "mappin.and.ellipse") {
+                        LocationFilterMenuItems(isPickingOnMap: $isPickingLocation)
+                    }
                     Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)
                     Toggle("Only With Common Names", systemImage: "character.bubble", isOn: $onlyNamed)
                     Picker("Sort By", systemImage: "arrow.up.arrow.down", selection: $sortOrder) {
