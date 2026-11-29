@@ -38,7 +38,9 @@ base for a safari and wildlife app.
 - **Identify an animal.** *Identify an Animal* on the start screen narrows the selected
   region's animals down by the sighting location (current position or a point on the map,
   matched against each range map), group, size, colours, pattern, landscape, where it was and
-  the time of day. Animals whose data confirms every feature come first. Animals missing some
+  the time of day. Animals whose data confirms every feature come first, ranked by how many
+  features match plus a bonus (up to two points) for animals often observed on iNaturalist in
+  the region. Animals missing some
   data are listed below as possible matches, so gaps in the data never hide the right
   animal.
 - **Life list.** Mark an animal as seen by swiping its row or tapping *Mark as Seen*. There is

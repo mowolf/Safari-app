@@ -111,6 +111,20 @@ struct AnimalFinder {
         let unknown: Int
         var id: Int { animal.id }
         var isConfirmed: Bool { unknown == 0 }
+
+        /// Feature points plus a bonus for animals often seen in the selected regions, so
+        /// that among similar matches the one you are likely to meet comes first.
+        var rank: Double { Double(score) + AnimalFinder.commonnessBonus(animal) }
+    }
+
+    /// Up to `maxCommonnessBonus` points, growing with the logarithm of the iNaturalist
+    /// observations in the selected regions: 10 → 0.5, 100 → 1, 1,000 → 1.5, 10,000+ → 2.
+    /// A very common animal can outrank a rare one that matches one feature better, but
+    /// not one that matches two features better.
+    static let maxCommonnessBonus = 2.0
+
+    static func commonnessBonus(_ animal: Animal) -> Double {
+        min(maxCommonnessBonus, log10(1 + Double(animal.regionObservationCount)) / 2)
     }
 
     /// Biomes need this share of the range to count.
@@ -134,7 +148,7 @@ struct AnimalFinder {
         }
         results.sort {
             if $0.result.isConfirmed != $1.result.isConfirmed { return $0.result.isConfirmed }
-            if $0.result.score != $1.result.score { return $0.result.score > $1.result.score }
+            if $0.result.rank != $1.result.rank { return $0.result.rank > $1.result.rank }
             if $0.result.unknown != $1.result.unknown { return $0.result.unknown < $1.result.unknown }
             return $0.offset < $1.offset
         }
