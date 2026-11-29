@@ -1,7 +1,15 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Switches to the Life List tab.
+    @Entry var showLifeList: (@MainActor () -> Void)?
+}
+
 struct RootView: View {
+    private enum TabID: Hashable { case explore, lifeList }
+
     @Environment(AnimalLibrary.self) private var library
+    @State private var selectedTab = TabID.explore
 
     var body: some View {
         Group {
@@ -15,11 +23,12 @@ struct RootView: View {
                     description: Text(message)
                 )
             case .ready:
-                TabView {
-                    Tab("Explore", systemImage: "binoculars") {
+                TabView(selection: $selectedTab) {
+                    Tab("Explore", systemImage: "binoculars", value: TabID.explore) {
                         ExploreView()
+                            .environment(\.showLifeList, { selectedTab = .lifeList })
                     }
-                    Tab("Life List", systemImage: "checklist") {
+                    Tab("Life List", systemImage: "checklist", value: TabID.lifeList) {
                         LifeListView()
                     }
                 }

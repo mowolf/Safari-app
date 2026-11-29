@@ -117,7 +117,8 @@ struct BrowseView: View {
                 NavigationLink(value: BrowseNode(group: group)) {
                     TaxonNodeRow(title: group.title,
                                  subtitle: nil,
-                                 icon: .group(group),
+                                 // `animals` is ordered most observed first.
+                                 icon: .group(group, photoID: members.first?.id),
                                  count: members.count,
                                  seenCount: members.lazy.filter { seen.contains($0.id) }.count)
                 }
@@ -230,7 +231,9 @@ struct BrowseView: View {
 /// A row for an animal group, class, order or family.
 struct TaxonNodeRow: View {
     enum Icon {
-        case group(AnimalGroup)
+        /// An animal group: the photo of its most observed animal, with the group's symbol as a badge.
+        case group(AnimalGroup, photoID: Int?)
+        /// A class, order or family: the photo of one of its animals.
         case taxon(Int?, AnimalGroup)
     }
 
@@ -284,24 +287,32 @@ struct TaxonNodeRow: View {
     @ViewBuilder
     private var iconView: some View {
         switch icon {
-        case .group(let group):
-            RoundedRectangle(cornerRadius: 12)
-                .fill(group.color.gradient)
-                .overlay {
+        case .group(let group, let photoID):
+            photo(photoID, group)
+                .overlay(alignment: .bottomTrailing) {
                     Image(systemName: group.symbol)
-                        .font(.title2)
+                        .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(.white)
+                        .frame(width: 22, height: 22)
+                        .background(group.color, in: .circle)
+                        .overlay(Circle().strokeBorder(Color(.systemBackground), lineWidth: 2))
+                        .offset(x: 5, y: 5)
                 }
         case .taxon(let id, let group):
-            if let id {
-                TaxonPhotoView(taxonID: id, group: group, style: .thumbnail)
-            } else {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(group.color.gradient.opacity(0.25))
-                    .overlay {
-                        Image(systemName: group.symbol).foregroundStyle(group.color)
-                    }
-            }
+            photo(id, group)
+        }
+    }
+
+    @ViewBuilder
+    private func photo(_ id: Int?, _ group: AnimalGroup) -> some View {
+        if let id {
+            TaxonPhotoView(taxonID: id, group: group, style: .thumbnail)
+        } else {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(group.color.gradient.opacity(0.25))
+                .overlay {
+                    Image(systemName: group.symbol).foregroundStyle(group.color)
+                }
         }
     }
 }

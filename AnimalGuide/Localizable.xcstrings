@@ -2310,6 +2310,16 @@
         }
       }
     },
+    "Opens your life list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet deine Liste"
+          }
+        }
+      }
+    },
     "Orange": {
       "localizations": {
         "de": {

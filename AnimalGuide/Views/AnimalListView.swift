@@ -158,7 +158,28 @@ struct RegionProgressView: View {
     let total: Int
     var label = String(localized: "seen here")
 
+    @Environment(\.showLifeList) private var showLifeList
+
     var body: some View {
+        Button {
+            showLifeList?()
+        } label: {
+            HStack {
+                progress
+                if showLifeList != nil {
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(showLifeList == nil)
+        .accessibilityHint(Text("Opens your life list"))
+    }
+
+    private var progress: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(seen)")
