@@ -10,6 +10,9 @@ struct AnimalDetailView: View {
     @State private var media: TaxonMedia?
     @State private var countries: [Region] = []
     @State private var range: RangeMap?
+    @State private var isAddingSighting = false
+    @State private var editingSighting: Sighting?
+    @State private var isConfirmingRemove = false
 
     init(animal: Animal) {
         self.animal = animal
@@ -47,6 +50,12 @@ struct AnimalDetailView: View {
         .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.success, trigger: seenRecord != nil) { _, isSeen in isSeen }
+        .sheet(isPresented: $isAddingSighting) {
+            SightingEditorView(animal: animal, suggestedCountries: countries)
+        }
+        .sheet(item: $editingSighting) { sighting in
+            SightingEditorView(animal: animal, sighting: sighting, suggestedCountries: countries)
+        }
         .task(id: animal.id) {
             countries = (try? await library.countries(for: animal)) ?? []
             range = try? await library.range(for: animal)
@@ -105,21 +114,59 @@ struct AnimalDetailView: View {
     @ViewBuilder
     private var seenButton: some View {
         if let seenRecord {
-            HStack {
-                Label {
-                    Text("Seen \(seenRecord.seenAt.formatted(date: .abbreviated, time: .omitted))")
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label {
+                        Text("Seen")
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                    .font(.headline)
+                    Spacer()
+                    Button("Remove", role: .destructive) {
+                        if seenRecord.sightings.isEmpty {
+                            withAnimation { modelContext.toggleSeen(animal) }
+                        } else {
+                            isConfirmingRemove = true
+                        }
+                    }
+                    .buttonStyle(.glass)
                 }
-                .font(.headline)
-                Spacer()
-                Button("Remove", role: .destructive) {
-                    withAnimation { modelContext.toggleSeen(animal) }
+
+                ForEach(seenRecord.sortedSightings) { sighting in
+                    Divider()
+                    Button { editingSighting = sighting } label: {
+                        SightingRow(sighting: sighting)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button("Edit", systemImage: "pencil") { editingSighting = sighting }
+                        Button("Delete Sighting", systemImage: "trash", role: .destructive) {
+                            withAnimation {
+                                modelContext.delete(sighting)
+                                try? modelContext.save()
+                            }
+                        }
+                    }
+                }
+
+                Button { isAddingSighting = true } label: {
+                    Label(seenRecord.sightings.isEmpty ? LocalizedStringKey("Add Date & Location") : "Add Another Sighting",
+                          systemImage: "plus")
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glass)
             }
             .padding()
             .background(.green.opacity(0.12), in: .rect(cornerRadius: 16))
+            .confirmationDialog("Remove from your life list?", isPresented: $isConfirmingRemove,
+                                titleVisibility: .visible) {
+                Button("Remove", role: .destructive) {
+                    withAnimation { modelContext.toggleSeen(animal) }
+                }
+            } message: {
+                Text("Its recorded sightings will be deleted too.")
+            }
         } else {
             Button {
                 withAnimation { modelContext.toggleSeen(animal) }

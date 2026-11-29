@@ -13,6 +13,7 @@ struct BrowseView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var seenRecords: [SeenAnimal]
     @State private var searchText = ""
+    @State private var pendingUnmark: Animal?
 
     private static let searchLimit = 150
 
@@ -26,6 +27,13 @@ struct BrowseView: View {
 
         List {
             if query.isEmpty {
+                if !animals.isEmpty {
+                    Section {
+                        NavigationLink(value: SpeciesList(node: node)) {
+                            Label("All \(animals.count) species", systemImage: "list.bullet")
+                        }
+                    }
+                }
                 Section {
                     if !animals.isEmpty {
                         RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
@@ -43,13 +51,6 @@ struct BrowseView: View {
                 } else if let level = node.nextLevel(for: animals) {
                     levelSection(level, seen: seen)
                 }
-                if !animals.isEmpty {
-                    Section {
-                        NavigationLink(value: SpeciesList(node: node)) {
-                            Label("All \(animals.count) species", systemImage: "list.bullet")
-                        }
-                    }
-                }
             } else {
                 searchResults(query: query, animals: animals, seen: seen)
             }
@@ -65,6 +66,7 @@ struct BrowseView: View {
                                        description: Text(error))
             }
         }
+        .unmarkSeenConfirmation($pendingUnmark)
         .searchable(text: $searchText,
                     prompt: isRoot ? Text("Search all animals in \(title)") : Text("Search \(title)"))
         .navigationTitle(title)
@@ -179,11 +181,11 @@ struct BrowseView: View {
                               isSeen: seen.contains(animal.id),
                               showsGroup: node.group == nil,
                               isEndemic: catalog.isEndemic(animal),
-                              onToggleSeen: { withAnimation { modelContext.toggleSeen(animal) } })
+                              onToggleSeen: { modelContext.toggleSeen(animal) { pendingUnmark = $0 } })
                 }
                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                     Button {
-                        withAnimation { modelContext.toggleSeen(animal) }
+                        modelContext.toggleSeen(animal) { pendingUnmark = $0 }
                     } label: {
                         seen.contains(animal.id)
                             ? Label("Unmark Seen", systemImage: "eye.slash")

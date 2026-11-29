@@ -24,6 +24,7 @@ struct AnimalListView: View {
     @Query private var seenRecords: [SeenAnimal]
 
     @State private var searchText = ""
+    @State private var pendingUnmark: Animal?
     @State private var groupFilter: AnimalGroup?
 
     @AppStorage("hideSeen") private var hideSeen = false
@@ -83,7 +84,7 @@ struct AnimalListView: View {
                                   isSeen: seen.contains(animal.id),
                                   showsGroup: node.group == nil,
                                   isEndemic: catalog.isEndemic(animal),
-                                  onToggleSeen: { withAnimation { modelContext.toggleSeen(animal) } })
+                                  onToggleSeen: { modelContext.toggleSeen(animal) { pendingUnmark = $0 } })
                     }
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
                         seenButton(for: animal, isSeen: seen.contains(animal.id))
@@ -121,6 +122,7 @@ struct AnimalListView: View {
                 }
             }
         }
+        .unmarkSeenConfirmation($pendingUnmark)
         .searchable(text: $searchText, prompt: "Search \(title)")
         .navigationTitle(title)
         .toolbar {
@@ -142,7 +144,7 @@ struct AnimalListView: View {
 
     private func seenButton(for animal: Animal, isSeen: Bool) -> some View {
         Button {
-            withAnimation { modelContext.toggleSeen(animal) }
+            modelContext.toggleSeen(animal) { pendingUnmark = $0 }
         } label: {
             if isSeen {
                 Label("Unmark Seen", systemImage: "eye.slash")

@@ -2,14 +2,19 @@ import Foundation
 import SwiftData
 
 /// An entry on the user's lifetime list. There is exactly one record per
-/// taxon: an animal is either seen or not, no individual sightings are kept.
+/// taxon. Marking an animal as seen records nothing else; dated and located
+/// sightings are optional and added separately.
 @Model
 final class SeenAnimal {
     @Attribute(.unique) var taxonID: Int
     var scientificName: String
     var commonName: String?
     var groupRawValue: String
+    /// When the animal was put on the list. Only used for ordering, never
+    /// shown as a sighting date.
     var seenAt: Date
+    @Relationship(deleteRule: .cascade, inverse: \Sighting.animal)
+    var sightings: [Sighting] = []
 
     init(animal: Animal, seenAt: Date = .now) {
         self.taxonID = animal.id
@@ -21,18 +26,102 @@ final class SeenAnimal {
 
     var group: AnimalGroup { AnimalGroup(iconicGroup: groupRawValue) }
     var displayName: String { commonName ?? scientificName }
+
+    /// Newest first; sightings without a date go last, in the order they were added.
+    var sortedSightings: [Sighting] {
+        sightings.sorted { lhs, rhs in
+            switch (lhs.date, rhs.date) {
+            case let (l?, r?): l > r
+            case (_?, nil): true
+            case (nil, _?): false
+            case (nil, nil): lhs.createdAt > rhs.createdAt
+            }
+        }
+    }
+
+    var earliestSightingDate: Date? { sightings.compactMap(\.date).min() }
+
+    /// Short line for the life list, e.g. "🇰🇪🇹🇿 · 12 Mar 2026 · 3 sightings".
+    var sightingSummary: String? {
+        guard !sightings.isEmpty else { return nil }
+        var parts: [String] = []
+        if sightings.count == 1, let place = sightings[0].placeDescription {
+            parts.append([sightings[0].flag, place].compactMap { $0 }.joined(separator: " "))
+        } else {
+            var flags: [String] = []
+            for flag in sortedSightings.compactMap(\.flag) where !flags.contains(flag) { flags.append(flag) }
+            if !flags.isEmpty { parts.append(flags.joined()) }
+        }
+        if let latest = sightings.compactMap(\.date).max() {
+            parts.append(latest.formatted(.dateTime.day().month().year()))
+        }
+        if sightings.count > 1 {
+            parts.append(String(localized: "\(sightings.count) sightings"))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+/// One encounter with an animal on the life list. Every detail is optional.
+@Model
+final class Sighting {
+    var date: Date?
+    /// ISO 3166-1 alpha-2 country code.
+    var countryCode: String?
+    /// Free-text place, e.g. "Masai Mara".
+    var location: String?
+    var createdAt: Date = Date.now
+    var animal: SeenAnimal?
+
+    init(date: Date? = nil, countryCode: String? = nil, location: String? = nil) {
+        self.date = date
+        self.countryCode = countryCode
+        self.location = location
+        self.createdAt = .now
+    }
+
+    var countryName: String? {
+        countryCode.map { Locale.current.localizedString(forRegionCode: $0) ?? $0 }
+    }
+
+    var flag: String? { countryCode.flatMap(Region.flag(forISOCode:)) }
+
+    /// "Masai Mara, Kenya", "Kenya" or "Masai Mara".
+    var placeDescription: String? {
+        let parts = [location, countryName].compactMap { $0 }.filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
 }
 
 extension ModelContext {
-    /// Adds the animal to the life list, or removes it if it is already there.
+    /// Adds the animal to the life list, or removes it (with all its
+    /// sightings) if it is already there.
     func toggleSeen(_ animal: Animal) {
-        let id = animal.id
-        let descriptor = FetchDescriptor<SeenAnimal>(predicate: #Predicate { $0.taxonID == id })
-        if let existing = try? fetch(descriptor), !existing.isEmpty {
-            for record in existing { delete(record) }
+        if let existing = seenRecord(for: animal) {
+            delete(existing)
         } else {
             insert(SeenAnimal(animal: animal))
         }
         try? save()
+    }
+
+    /// Records a sighting, putting the animal on the life list if needed.
+    func addSighting(_ sighting: Sighting, to animal: Animal) {
+        let record: SeenAnimal
+        if let existing = seenRecord(for: animal) {
+            record = existing
+        } else {
+            record = SeenAnimal(animal: animal)
+            insert(record)
+        }
+        insert(sighting)
+        sighting.animal = record
+        try? save()
+    }
+
+    func seenRecord(for animal: Animal) -> SeenAnimal? {
+        let id = animal.id
+        let descriptor = FetchDescriptor<SeenAnimal>(predicate: #Predicate { $0.taxonID == id })
+        return (try? fetch(descriptor))?.first
     }
 }

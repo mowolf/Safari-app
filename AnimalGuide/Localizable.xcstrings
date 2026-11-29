@@ -161,6 +161,46 @@
         }
       }
     },
+    "%lld sightings": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sighting"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sightings"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sichtung"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sichtungen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld species": {
       "localizations": {
         "en": {
@@ -221,6 +261,26 @@
         }
       }
     },
+    "Add Another Sighting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Sichtung hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Date & Location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum & Ort hinzufügen"
+          }
+        }
+      }
+    },
     "Africa": {
       "localizations": {
         "de": {
@@ -258,6 +318,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Tiere"
+          }
+        }
+      }
+    },
+    "All Countries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Länder"
           }
         }
       }
@@ -558,6 +628,16 @@
         }
       }
     },
+    "Country": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Land"
+          }
+        }
+      }
+    },
     "Country or region": {
       "localizations": {
         "de": {
@@ -574,6 +654,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datenquellen"
+          }
+        }
+      }
+    },
+    "Date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum"
+          }
+        }
+      }
+    },
+    "Delete Sighting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtung löschen"
           }
         }
       }
@@ -620,6 +720,26 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Edit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit Sighting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtung bearbeiten"
+          }
+        }
+      }
     },
     "Endemic": {
       "localizations": {
@@ -782,6 +902,16 @@
         }
       }
     },
+    "Its recorded sightings will be deleted too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die erfassten Sichtungen werden ebenfalls gelöscht."
+          }
+        }
+      }
+    },
     "Life List": {
       "localizations": {
         "de": {
@@ -798,6 +928,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiere werden geladen …"
+          }
+        }
+      }
+    },
+    "Location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort"
           }
         }
       }
@@ -915,6 +1055,16 @@
         }
       }
     },
+    "New Sighting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Sichtung"
+          }
+        }
+      }
+    },
     "No Animals": {
       "localizations": {
         "de": {
@@ -951,6 +1101,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Tiere entsprechen den aktuellen Filtern."
+          }
+        }
+      }
+    },
+    "No date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Datum"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keins"
           }
         }
       }
@@ -1100,6 +1270,16 @@
         }
       }
     },
+    "Place, e.g. Masai Mara": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort, z. B. Masai Mara"
+          }
+        }
+      }
+    },
     "Polynesia": {
       "localizations": {
         "de": {
@@ -1171,12 +1351,12 @@
         }
       }
     },
-    "Recently Seen": {
+    "Recently Added": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zuletzt gesehen"
+            "value": "Zuletzt hinzugefügt"
           }
         }
       }
@@ -1211,12 +1391,32 @@
         }
       }
     },
+    "Remove from your life list?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus deiner Liste entfernen?"
+          }
+        }
+      }
+    },
     "Reptiles": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Reptilien"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
           }
         }
       }
@@ -1267,16 +1467,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesehen"
-          }
-        }
-      }
-    },
-    "Seen %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gesehen am %@"
           }
         }
       }
@@ -1447,6 +1637,16 @@
         }
       }
     },
+    "Unknown location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Ort"
+          }
+        }
+      }
+    },
     "Unmark Seen": {
       "localizations": {
         "de": {
@@ -1506,6 +1706,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wo %@ laut der iNaturalist Open Range Map vorkommt."
+          }
+        }
+      }
+    },
+    "Where It Lives": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbreitungsgebiet"
           }
         }
       }

@@ -28,7 +28,13 @@ struct Region: Identifiable, Hashable, Sendable {
     }
 
     var flag: String? {
-        guard kind == .country, let isoCode, isoCode.count == 2 else { return nil }
+        guard kind == .country, let isoCode else { return nil }
+        return Self.flag(forISOCode: isoCode)
+    }
+
+    /// The flag emoji for a two-letter country code.
+    static func flag(forISOCode isoCode: String) -> String? {
+        guard isoCode.count == 2 else { return nil }
         let scalars = isoCode.uppercased().unicodeScalars.compactMap {
             UnicodeScalar(127_397 + $0.value)
         }

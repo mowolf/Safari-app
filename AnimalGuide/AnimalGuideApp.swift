@@ -16,6 +16,6 @@ struct AnimalGuideApp: App {
             RootView()
                 .environment(library)
         }
-        .modelContainer(for: SeenAnimal.self)
+        .modelContainer(for: [SeenAnimal.self, Sighting.self])
     }
 }

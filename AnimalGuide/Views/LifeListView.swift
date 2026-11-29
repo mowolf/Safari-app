@@ -8,7 +8,7 @@ struct LifeListView: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .recent: String(localized: "Recently Seen")
+            case .recent: String(localized: "Recently Added")
             case .name: String(localized: "Name")
             }
         }
@@ -110,7 +110,7 @@ private struct LifeListSummary: View {
             (records.count == 1 ? Text("animal seen") : Text("animals seen"))
                 .foregroundStyle(.secondary)
             Spacer()
-            if let first = records.last?.seenAt {
+            if let first = records.compactMap(\.earliestSightingDate).min() {
                 Text("since \(first.formatted(.dateTime.year().month()))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -138,9 +138,12 @@ private struct LifeListRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Text(record.seenAt, format: .dateTime.day().month().year())
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if let summary = record.sightingSummary {
+                    Text(summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
         }
         .padding(.vertical, 2)
