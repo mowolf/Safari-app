@@ -583,6 +583,16 @@
         }
       }
     },
+    "Any Size": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beliebige Größe"
+          }
+        }
+      }
+    },
     "Arachnids": {
       "localizations": {
         "de": {
@@ -1981,6 +1991,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mausgroß"
+          }
+        }
+      }
+    },
+    "Move the slider to choose a size.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schieb den Regler, um eine Größe zu wählen."
           }
         }
       }

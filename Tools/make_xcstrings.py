@@ -120,6 +120,7 @@ de = {
  "No Matching Animals": "Keine passenden Tiere",
  "Try fewer features or a neighbouring size.": "Versuche es mit weniger Merkmalen oder einer benachbarten Größe.",
  "What did you see? Size, colour, place …": "Was hast du gesehen? Größe, Farbe, Ort …",
+ "Any Size": "Beliebige Größe", "Move the slider to choose a size.": "Schieb den Regler, um eine Größe zu wählen.",
  "Characteristics": "Merkmale", "Males and Females": "Männchen und Weibchen", "Habitat": "Lebensraum",
  "Lives": "Lebt", "Active": "Aktiv", "Eats": "Nahrung", "Migration": "Zugverhalten",
  "Biomes in Its Range": "Biome im Verbreitungsgebiet", "Wingspan %@": "Spannweite %@", "Weight %@": "Gewicht %@",

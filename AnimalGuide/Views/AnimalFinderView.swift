@@ -37,70 +37,64 @@ struct AnimalFinderView: View {
                 Text("Choose what you remember about the animal. Animals that live in \(catalog.displayName) are ranked by how well they match; you can skip anything you're unsure about.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
             }
 
             locationSection
 
-            Section("Animal Group") {
-                FinderChips(AnimalGroup.allCases.filter { groupCounts[$0, default: 0] > 0 },
-                            isSelected: { criteria.group == $0 },
-                            toggle: { group in
-                                criteria.group = criteria.group == group ? nil : group
-                            }) { group in
-                    FinderChipLabel(title: group.title, symbol: group.symbol)
+            tileSection("Animal Group", columns: 3,
+                        items: AnimalGroup.allCases.filter { groupCounts[$0, default: 0] > 0 }) { group in
+                FinderTile(title: group.title, symbol: group.symbol, tint: group.color, style: .large,
+                           isSelected: criteria.group == group) {
+                    criteria.group = criteria.group == group ? nil : group
                 }
             }
 
-            Section {
-                FinderChips(SizeClass.allCases, isSelected: { criteria.sizes.contains($0) },
-                            toggle: { criteria.sizes.formSymmetricDifference([$0]) }) { size in
-                    FinderChipLabel(title: size.title, subtitle: size.example(for: criteria.group))
-                }
-            } header: {
-                Text("Size")
-            } footer: {
-                if criteria.group == nil {
-                    Text("Sizes are relative to the animal group: a large bird is duck-sized, a large insect is a big beetle.")
-                }
-            }
+            sizeSection
 
             Section("Colours") {
-                FinderChips(AnimalColor.allCases, isSelected: { criteria.colors.contains($0) },
-                            toggle: { criteria.colors.formSymmetricDifference([$0]) }) { color in
-                    FinderChipLabel(title: color.title, swatch: color.swatch)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 8)], spacing: 14) {
+                    ForEach(AnimalColor.allCases) { color in
+                        ColorSwatchButton(color: color, isSelected: criteria.colors.contains(color)) {
+                            criteria.colors.formSymmetricDifference([color])
+                        }
+                    }
+                }
+                .padding(.vertical, 8)
+            }
+
+            tileSection("Pattern", columns: 2, items: AnimalPattern.allCases) { pattern in
+                FinderTile(title: pattern.title, symbol: pattern.symbol,
+                           isSelected: criteria.patterns.contains(pattern)) {
+                    criteria.patterns.formSymmetricDifference([pattern])
                 }
             }
 
-            Section("Pattern") {
-                FinderChips(AnimalPattern.allCases, isSelected: { criteria.patterns.contains($0) },
-                            toggle: { criteria.patterns.formSymmetricDifference([$0]) }) { pattern in
-                    FinderChipLabel(title: pattern.title, symbol: pattern.symbol)
+            tileSection("Landscape", columns: 2, items: Landscape.allCases) { landscape in
+                FinderTile(title: landscape.title, symbol: landscape.symbol,
+                           isSelected: criteria.landscapes.contains(landscape)) {
+                    criteria.landscapes.formSymmetricDifference([landscape])
                 }
             }
 
-            Section("Landscape") {
-                FinderChips(Landscape.allCases, isSelected: { criteria.landscapes.contains($0) },
-                            toggle: { criteria.landscapes.formSymmetricDifference([$0]) }) { landscape in
-                    FinderChipLabel(title: landscape.title, symbol: landscape.symbol)
+            tileSection("Where Was It?", columns: 2, items: [Lifestyle.ground, .trees, .water, .air]) { lifestyle in
+                FinderTile(title: lifestyle.title, symbol: lifestyle.symbol,
+                           isSelected: criteria.lifestyle.contains(lifestyle)) {
+                    criteria.lifestyle.formSymmetricDifference([lifestyle])
                 }
             }
 
-            Section("Where Was It?") {
-                FinderChips([Lifestyle.ground, .trees, .water, .air], isSelected: { criteria.lifestyle.contains($0) },
-                            toggle: { criteria.lifestyle.formSymmetricDifference([$0]) }) { lifestyle in
-                    FinderChipLabel(title: lifestyle.title, symbol: lifestyle.symbol)
-                }
-            }
-
-            Section("Time of Day") {
-                FinderChips(Activity.allCases, isSelected: { criteria.activity.contains($0) },
-                            toggle: { criteria.activity.formSymmetricDifference([$0]) }) { activity in
-                    FinderChipLabel(title: activity.title, symbol: activity.symbol)
+            tileSection("Time of Day", columns: 3, items: Activity.allCases) { activity in
+                FinderTile(title: activity.title, symbol: activity.symbol, style: .large,
+                           isSelected: criteria.activity.contains(activity)) {
+                    criteria.activity.formSymmetricDifference([activity])
                 }
             }
         }
         .navigationTitle("Identify an Animal")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Reset", systemImage: "arrow.counterclockwise") {
@@ -154,6 +148,78 @@ struct AnimalFinderView: View {
         }
     }
 
+    // MARK: Sections
+
+    /// A grid of selectable tiles directly on the background, without a card around it.
+    private func tileSection<Item: Hashable, Tile: View>(
+        _ title: LocalizedStringKey, columns: Int, items: [Item], @ViewBuilder tile: @escaping (Item) -> Tile
+    ) -> some View {
+        Section(title) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
+                ForEach(items, id: \.self) { item in tile(item) }
+            }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    /// One size class on a slider, with small and large group icons at its ends.
+    private var sizeSection: some View {
+        let size = criteria.sizes.min()
+        let symbol = criteria.group?.symbol ?? "pawprint.fill"
+        let tint = criteria.group?.color ?? .accentColor
+        return Section {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(size?.title ?? String(localized: "Any Size"))
+                            .font(.headline)
+                            .contentTransition(.interpolate)
+                        Text(size.flatMap { $0.example(for: criteria.group) }
+                             ?? String(localized: "Move the slider to choose a size."))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if size != nil {
+                        Button("Any Size", systemImage: "xmark.circle.fill") {
+                            withAnimation { criteria.sizes = [] }
+                        }
+                        .labelStyle(.iconOnly)
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .buttonStyle(.borderless)
+                    }
+                }
+                HStack(spacing: 12) {
+                    Image(systemName: symbol)
+                        .font(.footnote)
+                        .accessibilityHidden(true)
+                    Slider(value: Binding(
+                        get: { Double((size ?? .medium).rawValue) },
+                        set: { value in
+                            if let picked = SizeClass(rawValue: Int(value.rounded())) { criteria.sizes = [picked] }
+                        }
+                    ), in: 0...Double(SizeClass.allCases.count - 1), step: 1)
+                    .tint(size == nil ? .gray : tint)
+                    .accessibilityLabel(Text("Size"))
+                    .accessibilityValue(Text(size?.title ?? String(localized: "Any Size")))
+                    Image(systemName: symbol)
+                        .font(.title)
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(size == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(tint))
+            }
+            .padding(.vertical, 6)
+        } header: {
+            Text("Size")
+        } footer: {
+            if criteria.group == nil {
+                Text("Sizes are relative to the animal group: a large bird is duck-sized, a large insect is a big beetle.")
+            }
+        }
+    }
+
     // MARK: Sighting location
 
     @ViewBuilder
@@ -190,22 +256,16 @@ struct AnimalFinderView: View {
                     ProgressView()
                 }
             } else {
-                HStack(spacing: 10) {
-                    Button {
-                        setLocation { try await LocationLookup.currentPosition() }
-                    } label: {
-                        Label("Current Location", systemImage: "location.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    Button {
-                        isPickingOnMap = true
-                    } label: {
-                        Label(criteria.location == nil ? LocalizedStringKey("Choose on Map") : "Change on Map", systemImage: "map")
-                            .frame(maxWidth: .infinity)
-                    }
+                Button {
+                    setLocation { try await LocationLookup.currentPosition() }
+                } label: {
+                    Label("Current Location", systemImage: "location.fill")
                 }
-                .buttonStyle(.bordered)
-                .font(.subheadline.weight(.medium))
+                Button {
+                    isPickingOnMap = true
+                } label: {
+                    Label(criteria.location == nil ? LocalizedStringKey("Choose on Map") : "Change on Map", systemImage: "map")
+                }
             }
             if let locationError {
                 Text(locationError)
@@ -288,6 +348,7 @@ struct AnimalFinderResultsView: View {
                          ? String(localized: "\(results.count) animals")
                          : String(localized: "\(confirmed.count) best matches"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
         .unmarkSeenConfirmation($pendingUnmark)
     }
 
@@ -347,72 +408,105 @@ private struct TraitSummaryLine: View {
     }
 }
 
-// MARK: - Chips
+// MARK: - Selection controls
 
-/// Wrapping row of toggle chips inside a list section.
-private struct FinderChips<Item: Hashable, ChipLabel: View>: View {
-    let items: [Item]
-    let isSelected: (Item) -> Bool
-    let toggle: (Item) -> Void
-    let label: (Item) -> ChipLabel
+/// A selectable tile: a big icon above its title (`.large`) or an icon beside it (`.compact`).
+private struct FinderTile: View {
+    enum Style { case large, compact }
 
-    init(_ items: [Item], isSelected: @escaping (Item) -> Bool, toggle: @escaping (Item) -> Void,
-         @ViewBuilder label: @escaping (Item) -> ChipLabel) {
-        self.items = items
-        self.isSelected = isSelected
-        self.toggle = toggle
-        self.label = label
-    }
+    let title: String
+    let symbol: String
+    var tint: Color = .accentColor
+    var style: Style = .compact
+    let isSelected: Bool
+    let toggle: () -> Void
 
     var body: some View {
-        FlowLayout(spacing: 8) {
-            ForEach(items, id: \.self) { item in
-                let selected = isSelected(item)
-                Button {
-                    withAnimation(.snappy) { toggle(item) }
-                } label: {
-                    label(item)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .foregroundStyle(selected ? Color.white : Color.primary)
-                        .background(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.fill.tertiary),
-                                    in: .capsule)
+        Button {
+            withAnimation(.snappy) { toggle() }
+        } label: {
+            Group {
+                switch style {
+                case .large:
+                    VStack(spacing: 8) {
+                        Image(systemName: symbol)
+                            .font(.title2)
+                            .foregroundStyle(isSelected ? .white : tint)
+                            .frame(width: 48, height: 48)
+                            .background(isSelected ? AnyShapeStyle(tint) : AnyShapeStyle(tint.opacity(0.18)),
+                                        in: .rect(cornerRadius: 14))
+                        Text(title)
+                            .font(.footnote.weight(.semibold))
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2, reservesSpace: true)
+                    }
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 6)
+                case .compact:
+                    HStack(spacing: 10) {
+                        Image(systemName: symbol)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(tint)
+                            .frame(width: 28)
+                        Text(title)
+                            .font(.subheadline.weight(.medium))
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 56)
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
             }
+            .frame(maxWidth: .infinity)
+            .foregroundStyle(.primary)
+            .background(isSelected ? AnyShapeStyle(tint.opacity(0.2)) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)),
+                        in: .rect(cornerRadius: 16))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(isSelected ? tint : .clear, lineWidth: 2)
+            }
+            .contentShape(.rect(cornerRadius: 16))
         }
-        .padding(.vertical, 4)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
-private struct FinderChipLabel: View {
-    let title: String
-    var subtitle: String?
-    var symbol: String?
-    var swatch: Color?
+/// A round colour swatch with its name; a check mark when selected.
+private struct ColorSwatchButton: View {
+    let color: AnimalColor
+    let isSelected: Bool
+    let toggle: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
-            if let swatch {
+        Button {
+            withAnimation(.snappy) { toggle() }
+        } label: {
+            VStack(spacing: 6) {
                 Circle()
-                    .fill(swatch)
+                    .fill(color.swatch)
                     .overlay(Circle().strokeBorder(.secondary.opacity(0.5), lineWidth: 0.5))
-                    .frame(width: 14, height: 14)
-            } else if let symbol {
-                Image(systemName: symbol)
-                    .imageScale(.small)
+                    .overlay {
+                        if isSelected {
+                            Image(systemName: "checkmark")
+                                .font(.headline.weight(.bold))
+                                .foregroundStyle([AnimalColor.white, .yellow, .pink, .orange].contains(color) ? .black : .white)
+                        }
+                    }
+                    .padding(3)
+                    .overlay(Circle().strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2.5))
+                    .frame(width: 50, height: 50)
+                Text(color.title)
+                    .font(.caption)
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                    .font(.subheadline.weight(.medium))
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.caption2)
-                        .opacity(0.75)
-                }
-            }
+            .contentShape(.rect)
         }
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(color.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
