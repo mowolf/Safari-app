@@ -52,6 +52,22 @@ struct BrowseView: View {
                         }
                     }
                 }
+                if isRoot && !catalog.animals.isEmpty {
+                    Section {
+                        NavigationLink(value: FinderDestination()) {
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Identify an Animal")
+                                    Text("Narrow down by size, colour, landscape and more")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            } icon: {
+                                Image(systemName: "sparkle.magnifyingglass")
+                            }
+                        }
+                    }
+                }
                 if isRoot {
                     groupsSection(animals: animals, seen: seen)
                 } else if let level = node.nextLevel(for: animals) {

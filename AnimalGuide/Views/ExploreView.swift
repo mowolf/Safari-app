@@ -83,6 +83,12 @@ private struct RegionExploreView: View {
                 .navigationDestination(for: Animal.self) { animal in
                     AnimalDetailView(animal: animal)
                 }
+                .navigationDestination(for: FinderDestination.self) { _ in
+                    AnimalFinderView()
+                }
+                .navigationDestination(for: FinderResultsDestination.self) { destination in
+                    AnimalFinderResultsView(criteria: destination.criteria)
+                }
         }
         .environment(catalog)
         .task { await catalog.load(using: library) }

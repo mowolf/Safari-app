@@ -29,6 +29,17 @@ base for a safari and wildlife app.
   app, so it works offline; tap it to open a full-screen map), the countries in its range,
   a photo and Wikipedia summary loaded from the iNaturalist API, its taxonomy, and a link to
   iNaturalist.
+- **Animal characteristics.** Animal pages show size (length, wingspan, weight and a
+  familiar comparison such as "Pigeon to crow"), differences between males and females,
+  main colours and patterns, habitat, where it lives (ground, trees, water, air), when it
+  is active, what it eats, migration and the biomes in its range. The data comes from
+  open trait datasets (AVONET, EltonTraits, PanTHERIA, AmphiBIO, FishBase …), range maps
+  laid over the RESOLVE biome map, and Wikipedia descriptions.
+- **Identify an animal.** *Identify an Animal* on the start screen narrows the selected
+  region's animals down by group, size, colours, pattern, landscape, where it was and the
+  time of day. Animals whose data confirms every feature come first. Animals missing some
+  data are listed below as possible matches, so gaps in the data never hide the right
+  animal.
 - **Life list.** Mark an animal as seen by swiping its row or tapping *Mark as Seen*. There is
   one lifetime list (an animal is either seen or not), with the date you first marked it,
   per-group counts, search and sorting. It is stored on the device with SwiftData.
@@ -72,8 +83,9 @@ The bundled catalog `AnimalGuide/Resources/AnimalGuide.sqlite` is built offline 
 The pipeline adds a species to a country when its range map covers at least 2 % of the country,
 at least 25,000 km² of it, or a quarter of the species' range (border spill-over is ignored), then combines countries
 into subregions and continents. See [DataPipeline/README.md](DataPipeline/README.md) for
-the details and tuning options. To refresh the data, rebuild the database and run the app
-again.
+the details and tuning options. [`DataPipeline/build_traits.py`](DataPipeline/README.md#animal-characteristics-build_traitspy)
+then adds the animal characteristics. To refresh the data, rebuild the database and run
+the app again.
 
 ## CI and TestFlight
 

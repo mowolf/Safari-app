@@ -10,6 +10,7 @@ struct AnimalDetailView: View {
     @State private var media: TaxonMedia?
     @State private var countries: [Region] = []
     @State private var range: RangeMap?
+    @State private var traits: AnimalTraits?
     @State private var isAddingSighting = false
     @State private var editingSighting: Sighting?
     @State private var isConfirmingRemove = false
@@ -36,6 +37,9 @@ struct AnimalDetailView: View {
                     if !countries.isEmpty {
                         distribution
                     }
+                    if let traits, !traits.isEmpty {
+                        AnimalTraitsSection(animal: animal, traits: traits)
+                    }
                     about
                     taxonomy
                 }
@@ -56,6 +60,7 @@ struct AnimalDetailView: View {
         .task(id: animal.id) {
             countries = (try? await library.countries(for: animal)) ?? []
             range = try? await library.range(for: animal)
+            traits = try? await library.traits(for: animal)
             media = await TaxonMediaService.shared.media(for: animal.id)
         }
     }

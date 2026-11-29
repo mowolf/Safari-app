@@ -56,6 +56,10 @@ private struct Row {
         sqlite3_column_double(statement, column)
     }
 
+    func optionalDouble(_ column: Int32) -> Double? {
+        sqlite3_column_type(statement, column) == SQLITE_NULL ? nil : sqlite3_column_double(statement, column)
+    }
+
     func data(_ column: Int32) -> Data {
         let count = Int(sqlite3_column_bytes(statement, column))
         guard count > 0, let pointer = sqlite3_column_blob(statement, column) else { return Data() }
@@ -75,6 +79,8 @@ actor AnimalDatabase {
     /// before these columns existed get a constant 0, so the app still works.
     private let taxonObservationsSQL: String
     private let regionObservationsSQL: String
+    /// Catalogs built before `build_traits.py` existed have no trait table.
+    private let hasTraits: Bool
 
     init(url: URL, rangesURL: URL?, languageCode: String) throws {
         let connection = try SQLiteConnection(url: url)
@@ -85,6 +91,7 @@ actor AnimalDatabase {
         let regionTaxonColumns = Self.columns(of: "region_taxon", in: connection)
         self.taxonObservationsSQL = taxonColumns.contains("observation_count") ? "t.observation_count" : "0"
         self.regionObservationsSQL = regionTaxonColumns.contains("observation_count") ? "rt.observation_count" : "0"
+        self.hasTraits = !Self.columns(of: "taxon_trait", in: connection).isEmpty
     }
 
     /// Column names of a table (empty if it does not exist).
@@ -181,6 +188,30 @@ actor AnimalDatabase {
         }
     }
 
+    private static let traitColumns = """
+        tt.taxon_id, tt.mass_g, tt.length_cm, tt.length_kind, tt.wingspan_cm, tt.sex_size, tt.sex_looks,
+        tt.colors, tt.patterns, tt.habitats, tt.lifestyle, tt.activity, tt.diet, tt.migration, tt.biomes, tt.sources
+        """
+
+    /// Traits of every animal living in a region, keyed by taxon id.
+    func traits(in regionID: String) throws -> [Int: AnimalTraits] {
+        guard hasTraits else { return [:] }
+        let rows = try query("""
+            SELECT \(Self.traitColumns)
+            FROM region r
+            JOIN region_taxon rt ON rt.region_key = r.key
+            JOIN taxon_trait tt ON tt.taxon_id = rt.taxon_id
+            WHERE r.id = ?1
+            """, bindings: [.text(regionID)]) { ($0.int(0), Self.traits($0)) }
+        return Dictionary(rows, uniquingKeysWith: { first, _ in first })
+    }
+
+    func traits(for taxonID: Int) throws -> AnimalTraits? {
+        guard hasTraits else { return nil }
+        return try query("SELECT \(Self.traitColumns) FROM taxon_trait tt WHERE tt.taxon_id = ?1",
+                         bindings: [.int(taxonID)], map: Self.traits).first
+    }
+
     /// Countries whose area overlaps the range of the given taxon.
     func countries(for taxonID: Int) throws -> [Region] {
         try query("""
@@ -265,6 +296,26 @@ actor AnimalDatabase {
             countryCount: row.int(11),
             endemicRegionIDs: [row.text(12), row.text(13), row.text(14)].compactMap { $0 },
             observationCount: row.int(15)
+        )
+    }
+
+    private static func traits(_ row: Row) -> AnimalTraits {
+        AnimalTraits(
+            massGrams: row.optionalDouble(1),
+            lengthCentimeters: row.optionalDouble(2),
+            lengthKind: row.text(3).flatMap(LengthKind.init(rawValue:)),
+            wingspanCentimeters: row.optionalDouble(4),
+            sexSize: row.text(5).flatMap(SexSizeDifference.init(rawValue:)),
+            sexLooks: row.text(6).flatMap(SexLooks.init(rawValue:)),
+            colors: AnimalTraits.list(row.text(7)),
+            patterns: AnimalTraits.list(row.text(8)),
+            habitats: AnimalTraits.list(row.text(9)),
+            lifestyle: AnimalTraits.list(row.text(10)),
+            activity: AnimalTraits.list(row.text(11)),
+            diet: AnimalTraits.list(row.text(12)),
+            migration: row.optionalDouble(13).flatMap { Migration(rawValue: Int($0)) },
+            biomes: AnimalTraits.biomeShares(row.text(14)),
+            sources: row.text(15)?.split(separator: ",").map(String.init) ?? []
         )
     }
 

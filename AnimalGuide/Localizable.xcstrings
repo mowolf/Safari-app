@@ -121,6 +121,46 @@
         }
       }
     },
+    "%lld best matches": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld best match"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld best matches"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld bester Treffer"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld beste Treffer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld countries": {
       "localizations": {
         "en": {
@@ -281,12 +321,42 @@
         }
       }
     },
+    "A bit of everything": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allesfresser"
+          }
+        }
+      }
+    },
+    "AVONET (birds)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AVONET (Vögel)"
+          }
+        }
+      }
+    },
     "About": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Info"
+          }
+        }
+      }
+    },
+    "Active": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv"
           }
         }
       }
@@ -382,12 +452,52 @@
         }
       }
     },
+    "Amniote Life History Database": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amniote Life History Database"
+          }
+        }
+      }
+    },
+    "AmphiBIO (amphibians)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AmphiBIO (Amphibien)"
+          }
+        }
+      }
+    },
     "Amphibians": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Amphibien"
+          }
+        }
+      }
+    },
+    "Animal Characteristics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiermerkmale"
+          }
+        }
+      }
+    },
+    "Animal Group": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiergruppe"
           }
         }
       }
@@ -463,6 +573,16 @@
       },
       "extractionState": "manual"
     },
+    "Antelope to lion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antilope bis Löwe"
+          }
+        }
+      }
+    },
     "Arachnids": {
       "localizations": {
         "de": {
@@ -484,6 +604,26 @@
       },
       "extractionState": "manual"
     },
+    "At dawn and dusk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Dämmerung"
+          }
+        }
+      }
+    },
+    "At night": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachts"
+          }
+        }
+      }
+    },
     "Australia and New Zealand": {
       "localizations": {
         "de": {
@@ -495,6 +635,36 @@
       },
       "extractionState": "manual"
     },
+    "Bands or Bars": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bänder oder Binden"
+          }
+        }
+      }
+    },
+    "Best Matches": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beste Treffer"
+          }
+        }
+      }
+    },
+    "Biomes in Its Range": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biome im Verbreitungsgebiet"
+          }
+        }
+      }
+    },
     "Birds": {
       "localizations": {
         "de": {
@@ -505,12 +675,72 @@
         }
       }
     },
+    "Black": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwarz"
+          }
+        }
+      }
+    },
+    "Blue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blau"
+          }
+        }
+      }
+    },
+    "Both sexes are about the same size": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Geschlechter sind etwa gleich groß"
+          }
+        }
+      }
+    },
+    "Brown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braun"
+          }
+        }
+      }
+    },
+    "Buffalo or bigger": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Büffel oder größer"
+          }
+        }
+      }
+    },
     "Built": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Erstellt"
+          }
+        }
+      }
+    },
+    "By day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagsüber"
           }
         }
       }
@@ -535,6 +765,16 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Carrion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aas"
+          }
+        }
+      }
     },
     "Catalog": {
       "localizations": {
@@ -574,6 +814,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Region wechseln"
+          }
+        }
+      }
+    },
+    "Characteristics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merkmale"
           }
         }
       }
@@ -618,6 +868,16 @@
         }
       }
     },
+    "Choose what you remember about the animal. Animals that live in %@ are ranked by how well they match; you can skip anything you're unsure about.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle, woran du dich bei dem Tier erinnerst. Die Tiere, die in %@ leben, werden danach sortiert, wie gut sie passen; was du nicht sicher weißt, kannst du auslassen."
+          }
+        }
+      }
+    },
     "Class": {
       "localizations": {
         "de": {
@@ -648,12 +908,62 @@
         }
       }
     },
+    "Coast and sea": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küste und Meer"
+          }
+        }
+      }
+    },
+    "Coasts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küsten"
+          }
+        }
+      }
+    },
+    "Colours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farben"
+          }
+        }
+      }
+    },
+    "Colours, patterns and some sizes are read from the Wikipedia description and can be incomplete.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farben, Muster und manche Größen stammen aus der Wikipedia-Beschreibung und können unvollständig sein."
+          }
+        }
+      }
+    },
     "Common Name": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "Conifer forest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadelwald"
           }
         }
       }
@@ -758,12 +1068,42 @@
         }
       }
     },
+    "Desert": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wüste"
+          }
+        }
+      }
+    },
+    "Desert and dry scrub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wüste und Trockenbusch"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Fertig"
+          }
+        }
+      }
+    },
+    "Duck to eagle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ente bis Adler"
           }
         }
       }
@@ -801,6 +1141,16 @@
       },
       "extractionState": "manual"
     },
+    "Eats": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrung"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "de": {
@@ -817,6 +1167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sichtung bearbeiten"
+          }
+        }
+      }
+    },
+    "EltonTraits (birds and mammals)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EltonTraits (Vögel und Säugetiere)"
           }
         }
       }
@@ -912,6 +1272,16 @@
         }
       }
     },
+    "Females are larger": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weibchen sind größer"
+          }
+        }
+      }
+    },
     "Filter": {
       "localizations": {
         "de": {
@@ -938,6 +1308,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fische"
+          }
+        }
+      }
+    },
+    "FishBase (fish)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FishBase (Fische)"
+          }
+        }
+      }
+    },
+    "Flooded grassland": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überschwemmungsgrasland"
+          }
+        }
+      }
+    },
+    "Forest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wald"
           }
         }
       }
@@ -982,6 +1382,26 @@
         }
       }
     },
+    "Fox to dog": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuchs bis Hund"
+          }
+        }
+      }
+    },
+    "Fruit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Früchte"
+          }
+        }
+      }
+    },
     "GPS position": {
       "localizations": {
         "de": {
@@ -1002,6 +1422,46 @@
         }
       }
     },
+    "Goose or bigger": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gans oder größer"
+          }
+        }
+      }
+    },
+    "Grassland": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grasland"
+          }
+        }
+      }
+    },
+    "Green": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grün"
+          }
+        }
+      }
+    },
+    "Grey": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grau"
+          }
+        }
+      }
+    },
     "Groups": {
       "localizations": {
         "de": {
@@ -1012,12 +1472,42 @@
         }
       }
     },
+    "Habitat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebensraum"
+          }
+        }
+      }
+    },
+    "Head and body": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopf-Rumpf"
+          }
+        }
+      }
+    },
     "Hide Seen Animals": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Gesehene Tiere ausblenden"
+          }
+        }
+      }
+    },
+    "Identify an Animal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tier bestimmen"
           }
         }
       }
@@ -1042,6 +1532,36 @@
         }
       }
     },
+    "In or on water": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im oder auf dem Wasser"
+          }
+        }
+      }
+    },
+    "In the air": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Luft"
+          }
+        }
+      }
+    },
+    "In trees and bushes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Bäumen und Büschen"
+          }
+        }
+      }
+    },
     "Insects": {
       "localizations": {
         "de": {
@@ -1052,12 +1572,82 @@
         }
       }
     },
+    "Insects and other invertebrates": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insekten und andere Wirbellose"
+          }
+        }
+      }
+    },
     "Its recorded sightings will be deleted too.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Die erfassten Sichtungen werden ebenfalls gelöscht."
+          }
+        }
+      }
+    },
+    "Landscape": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landschaft"
+          }
+        }
+      }
+    },
+    "Large": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groß"
+          }
+        }
+      }
+    },
+    "Leaves, grass and other plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blätter, Gras und andere Pflanzen"
+          }
+        }
+      }
+    },
+    "Length": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länge"
+          }
+        }
+      }
+    },
+    "Length to tail fork": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länge bis zur Schwanzgabel"
+          }
+        }
+      }
+    },
+    "Length without tail fin": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länge ohne Schwanzflosse"
           }
         }
       }
@@ -1078,6 +1668,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Liste importiert"
+          }
+        }
+      }
+    },
+    "Lives": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebt"
           }
         }
       }
@@ -1122,12 +1722,62 @@
         }
       }
     },
+    "Males and Females": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Männchen und Weibchen"
+          }
+        }
+      }
+    },
+    "Males and females look alike": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Männchen und Weibchen sehen gleich aus"
+          }
+        }
+      }
+    },
+    "Males and females look different": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Männchen und Weibchen sehen verschieden aus"
+          }
+        }
+      }
+    },
+    "Males are larger": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Männchen sind größer"
+          }
+        }
+      }
+    },
     "Mammals": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Säugetiere"
+          }
+        }
+      }
+    },
+    "Mangroves": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mangroven"
           }
         }
       }
@@ -1172,6 +1822,26 @@
         }
       }
     },
+    "Mediterranean scrub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mediterranes Buschland"
+          }
+        }
+      }
+    },
+    "Medium": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittel"
+          }
+        }
+      }
+    },
     "Melanesia": {
       "localizations": {
         "de": {
@@ -1182,6 +1852,16 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Mice, birds and other vertebrates": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mäuse, Vögel und andere Wirbeltiere"
+          }
+        }
+      }
     },
     "Micronesia": {
       "localizations": {
@@ -1205,6 +1885,26 @@
       },
       "extractionState": "manual"
     },
+    "Migration": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugverhalten"
+          }
+        }
+      }
+    },
+    "Migratory": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugvogel"
+          }
+        }
+      }
+    },
     "Molluscs": {
       "localizations": {
         "de": {
@@ -1225,6 +1925,46 @@
         }
       }
     },
+    "Mottled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesprenkelt"
+          }
+        }
+      }
+    },
+    "Mountain grassland": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebirgsgrasland"
+          }
+        }
+      }
+    },
+    "Mountains and rocks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berge und Felsen"
+          }
+        }
+      }
+    },
+    "Mouse-sized": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mausgroß"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "de": {
@@ -1235,12 +1975,32 @@
         }
       }
     },
+    "Narrow down by size, colour, landscape and more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Größe, Farbe, Landschaft und mehr eingrenzen"
+          }
+        }
+      }
+    },
     "Natural Earth country borders": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ländergrenzen von Natural Earth"
+          }
+        }
+      }
+    },
+    "Nectar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nektar"
           }
         }
       }
@@ -1291,6 +2051,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine endemischen Tiere"
+          }
+        }
+      }
+    },
+    "No Matching Animals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine passenden Tiere"
           }
         }
       }
@@ -1440,6 +2210,16 @@
       },
       "extractionState": "manual"
     },
+    "On the ground": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Boden"
+          }
+        }
+      }
+    },
     "Only Animals Living Here": {
       "localizations": {
         "de": {
@@ -1490,6 +2270,26 @@
         }
       }
     },
+    "Open sea": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offenes Meer"
+          }
+        }
+      }
+    },
+    "Orange": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange"
+          }
+        }
+      }
+    },
     "Order": {
       "localizations": {
         "de": {
@@ -1516,6 +2316,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Andere Tiere"
+          }
+        }
+      }
+    },
+    "PanTHERIA (mammals)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PanTHERIA (Säugetiere)"
+          }
+        }
+      }
+    },
+    "Pattern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muster"
           }
         }
       }
@@ -1550,12 +2370,52 @@
         }
       }
     },
+    "Pigeon to crow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taube bis Krähe"
+          }
+        }
+      }
+    },
+    "Pink": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosa"
+          }
+        }
+      }
+    },
     "Place, e.g. Masai Mara": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ort, z. B. Masai Mara"
+          }
+        }
+      }
+    },
+    "Plankton": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plankton"
+          }
+        }
+      }
+    },
+    "Plumage colouration, Dale et al. 2015": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefiederfärbung, Dale et al. 2015"
           }
         }
       }
@@ -1577,6 +2437,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beliebte Safari-Ziele"
+          }
+        }
+      }
+    },
+    "Possible Matches": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mögliche Treffer"
+          }
+        }
+      }
+    },
+    "Purple": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lila"
+          }
+        }
+      }
+    },
+    "RESOLVE Ecoregions 2017": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RESOLVE Ecoregions 2017"
           }
         }
       }
@@ -1621,6 +2511,16 @@
         }
       }
     },
+    "Rat to cat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ratte bis Katze"
+          }
+        }
+      }
+    },
     "Read more on Wikipedia": {
       "localizations": {
         "de": {
@@ -1637,6 +2537,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zuletzt hinzugefügt"
+          }
+        }
+      }
+    },
+    "Red": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rot"
+          }
+        }
+      }
+    },
+    "Reefs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riffe"
           }
         }
       }
@@ -1711,12 +2631,82 @@
         }
       }
     },
+    "Reset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen"
+          }
+        }
+      }
+    },
+    "Rivers and lakes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flüsse und Seen"
+          }
+        }
+      }
+    },
+    "Rivers, lakes and wetlands": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flüsse, Seen und Feuchtgebiete"
+          }
+        }
+      }
+    },
+    "Rock and ice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fels und Eis"
+          }
+        }
+      }
+    },
+    "Rocky areas": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Felsen"
+          }
+        }
+      }
+    },
     "Satellite": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Satellit"
+          }
+        }
+      }
+    },
+    "Savanna": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Savanne"
+          }
+        }
+      }
+    },
+    "Savanna and grassland": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Savanne und Grasland"
           }
         }
       }
@@ -1751,6 +2741,16 @@
         }
       }
     },
+    "Sea": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meer"
+          }
+        }
+      }
+    },
     "Search %@": {
       "localizations": {
         "de": {
@@ -1777,6 +2777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Liste durchsuchen"
+          }
+        }
+      }
+    },
+    "Seeds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samen"
           }
         }
       }
@@ -1822,12 +2832,102 @@
       },
       "extractionState": "manual"
     },
+    "Shiny or Metallic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glänzend oder metallisch"
+          }
+        }
+      }
+    },
+    "Show %lld Matches": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld Match"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld Matches"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Treffer zeigen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Treffer zeigen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Show All": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Alle zeigen"
+          }
+        }
+      }
+    },
+    "Show All %lld Animals": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld Animal"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show All %lld Animals"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tier zeigen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Alle %lld Tiere zeigen"
+                }
+              }
+            }
           }
         }
       }
@@ -1852,6 +2952,16 @@
         }
       }
     },
+    "Showing %lld of %lld animals. Choose more features to narrow the list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Tieren. Wähle weitere Merkmale, um die Liste einzugrenzen."
+          }
+        }
+      }
+    },
     "Showing %lld of %lld matches. Refine your search to see more.": {
       "localizations": {
         "de": {
@@ -1862,12 +2972,82 @@
         }
       }
     },
+    "Shrubland": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buschland"
+          }
+        }
+      }
+    },
     "Sightings": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Sichtungen"
+          }
+        }
+      }
+    },
+    "Size": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe"
+          }
+        }
+      }
+    },
+    "Size, sex differences, habitat, activity and diet come from these open trait datasets, matched by scientific name. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe, Geschlechtsunterschiede, Lebensraum, Aktivität und Nahrung stammen aus diesen offenen Merkmalsdatensätzen, zugeordnet über den wissenschaftlichen Namen. Die Biome werden ermittelt, indem jede Verbreitungskarte über die Karte RESOLVE Ecoregions 2017 (CC BY 4.0) gelegt wird. Farben und Muster stammen aus den Beschreibungen der englischen Wikipedia. Die Werte sind typisch für die Art und können fehlen, besonders bei Insekten und anderen Wirbellosen."
+          }
+        }
+      }
+    },
+    "Sizes are relative to the animal group: a large bird is duck-sized, a large insect is a big beetle.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größen beziehen sich auf die Tiergruppe: Ein großer Vogel ist so groß wie eine Ente, ein großes Insekt wie ein großer Käfer."
+          }
+        }
+      }
+    },
+    "Small": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klein"
+          }
+        }
+      }
+    },
+    "Snout to vent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnauze bis Kloake"
+          }
+        }
+      }
+    },
+    "Some populations migrate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilzieher"
           }
         }
       }
@@ -1888,6 +3068,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sortieren nach"
+          }
+        }
+      }
+    },
+    "Sources: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellen: %@."
           }
         }
       }
@@ -1947,12 +3137,82 @@
       },
       "extractionState": "manual"
     },
+    "Sparrow or smaller": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spatz oder kleiner"
+          }
+        }
+      }
+    },
+    "Spots": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flecken"
+          }
+        }
+      }
+    },
+    "Stays all year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleibt das ganze Jahr"
+          }
+        }
+      }
+    },
+    "Steppe and prairie": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steppe und Prärie"
+          }
+        }
+      }
+    },
+    "Stripes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streifen"
+          }
+        }
+      }
+    },
+    "Taiga": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taiga"
+          }
+        }
+      }
+    },
     "Taxonomy": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Taxonomie"
+          }
+        }
+      }
+    },
+    "Temperate forest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laub- und Mischwald"
           }
         }
       }
@@ -1987,12 +3247,112 @@
         }
       }
     },
+    "Thrush to starling": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drossel bis Star"
+          }
+        }
+      }
+    },
+    "Time of Day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tageszeit"
+          }
+        }
+      }
+    },
+    "Tiny": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winzig"
+          }
+        }
+      }
+    },
+    "Towns and farmland": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siedlungen und Ackerland"
+          }
+        }
+      }
+    },
+    "Tropical dry forest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tropischer Trockenwald"
+          }
+        }
+      }
+    },
+    "Tropical rainforest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tropischer Regenwald"
+          }
+        }
+      }
+    },
+    "Try fewer features or a neighbouring size.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versuche es mit weniger Merkmalen oder einer benachbarten Größe."
+          }
+        }
+      }
+    },
+    "Tundra": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tundra"
+          }
+        }
+      }
+    },
+    "Tundra and ice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tundra und Eis"
+          }
+        }
+      }
+    },
     "Unclassified": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nicht zugeordnet"
+          }
+        }
+      }
+    },
+    "Underground": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter der Erde"
           }
         }
       }
@@ -2057,12 +3417,32 @@
         }
       }
     },
+    "Very Large": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr groß"
+          }
+        }
+      }
+    },
     "View on iNaturalist": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Auf iNaturalist ansehen"
+          }
+        }
+      }
+    },
+    "Weight %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht %@"
           }
         }
       }
@@ -2100,6 +3480,16 @@
       },
       "extractionState": "manual"
     },
+    "Wetlands": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feuchtgebiete"
+          }
+        }
+      }
+    },
     "Where %@ is expected to occur, from the iNaturalist Open Range Map.": {
       "localizations": {
         "de": {
@@ -2120,12 +3510,72 @@
         }
       }
     },
+    "Where Was It?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo war es?"
+          }
+        }
+      }
+    },
     "Where are you exploring?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Wo bist du unterwegs?"
+          }
+        }
+      }
+    },
+    "White": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiß"
+          }
+        }
+      }
+    },
+    "Wikipedia": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wikipedia"
+          }
+        }
+      }
+    },
+    "Wingspan %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spannweite %@"
+          }
+        }
+      }
+    },
+    "Woodland": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lichter Wald"
+          }
+        }
+      }
+    },
+    "Yellow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelb"
           }
         }
       }

@@ -1,0 +1,418 @@
+import SwiftUI
+
+/// What an animal looks like and how it lives, from `taxon_trait` (built by
+/// `DataPipeline/build_traits.py`). Every field is optional: coverage depends on the
+/// animal group (size, diet and activity are mostly known for vertebrates only).
+struct AnimalTraits: Hashable, Sendable {
+    var massGrams: Double?
+    var lengthCentimeters: Double?
+    var lengthKind: LengthKind?
+    var wingspanCentimeters: Double?
+    var sexSize: SexSizeDifference?
+    var sexLooks: SexLooks?
+    /// Main colour first.
+    var colors: [AnimalColor] = []
+    var patterns: [AnimalPattern] = []
+    var habitats: [Habitat] = []
+    var lifestyle: [Lifestyle] = []
+    var activity: [Activity] = []
+    /// Main food first.
+    var diet: [Diet] = []
+    var migration: Migration?
+    /// Share of the range in each biome, largest first.
+    var biomes: [BiomeShare] = []
+    var sources: [String] = []
+
+    var isEmpty: Bool {
+        massGrams == nil && lengthCentimeters == nil && wingspanCentimeters == nil && sexSize == nil
+            && sexLooks == nil && colors.isEmpty && patterns.isEmpty && habitats.isEmpty && lifestyle.isEmpty
+            && activity.isEmpty && diet.isEmpty && migration == nil && biomes.isEmpty
+    }
+
+    /// Biomes covering at least `minimumShare` % of the range.
+    func biomes(minimumShare: Int) -> [Biome] {
+        biomes.filter { $0.percent >= minimumShare }.map(\.biome)
+    }
+
+    /// Rough size class within the animal's group (a "large" bird is goose-sized,
+    /// a "large" insect is a big beetle).
+    func sizeClass(for group: AnimalGroup) -> SizeClass? {
+        let scale = SizeClass.Scale(group: group)
+        if let thresholds = scale.massThresholds, let massGrams {
+            return SizeClass.classify(massGrams, thresholds)
+        }
+        if let lengthCentimeters {
+            return SizeClass.classify(lengthCentimeters, scale.lengthThresholds)
+        }
+        if let massGrams {
+            return SizeClass.classify(massGrams, SizeClass.Scale.genericMass)
+        }
+        return nil
+    }
+}
+
+extension AnimalTraits {
+    /// Parses the comma lists stored in the database, skipping unknown codes.
+    static func list<T: RawRepresentable>(_ text: String?) -> [T] where T.RawValue == String {
+        guard let text, !text.isEmpty else { return [] }
+        return text.split(separator: ",").compactMap { T(rawValue: String($0)) }
+    }
+
+    /// "savanna:62,desert:20" → biome shares.
+    static func biomeShares(_ text: String?) -> [BiomeShare] {
+        guard let text, !text.isEmpty else { return [] }
+        return text.split(separator: ",").compactMap { part in
+            let pieces = part.split(separator: ":")
+            guard pieces.count == 2, let biome = Biome(rawValue: String(pieces[0])), let percent = Int(pieces[1])
+            else { return nil }
+            return BiomeShare(biome: biome, percent: percent)
+        }
+    }
+}
+
+struct BiomeShare: Hashable, Sendable {
+    let biome: Biome
+    let percent: Int
+}
+
+// MARK: - Size
+
+enum LengthKind: String, Sendable {
+    case total, body, svl, standard, fork
+
+    var title: String {
+        switch self {
+        case .total: String(localized: "Length")
+        case .body: String(localized: "Head and body")
+        case .svl: String(localized: "Snout to vent")
+        case .standard: String(localized: "Length without tail fin")
+        case .fork: String(localized: "Length to tail fork")
+        }
+    }
+}
+
+enum SizeClass: Int, CaseIterable, Identifiable, Sendable, Comparable {
+    case tiny, small, medium, large, huge
+
+    var id: Int { rawValue }
+
+    static func < (lhs: SizeClass, rhs: SizeClass) -> Bool { lhs.rawValue < rhs.rawValue }
+
+    static func classify(_ value: Double, _ thresholds: [Double]) -> SizeClass {
+        let index = thresholds.firstIndex { value < $0 } ?? thresholds.count
+        return SizeClass(rawValue: index) ?? .huge
+    }
+
+    var title: String {
+        switch self {
+        case .tiny: String(localized: "Tiny")
+        case .small: String(localized: "Small")
+        case .medium: String(localized: "Medium")
+        case .large: String(localized: "Large")
+        case .huge: String(localized: "Very Large")
+        }
+    }
+
+    /// A familiar comparison for the size class within a group.
+    func example(for group: AnimalGroup?) -> String? {
+        guard let group else { return nil }
+        let examples: [String]
+        switch group {
+        case .birds:
+            examples = [String(localized: "Sparrow or smaller"), String(localized: "Thrush to starling"),
+                        String(localized: "Pigeon to crow"), String(localized: "Duck to eagle"),
+                        String(localized: "Goose or bigger")]
+        case .mammals:
+            examples = [String(localized: "Mouse-sized"), String(localized: "Rat to cat"),
+                        String(localized: "Fox to dog"), String(localized: "Antelope to lion"),
+                        String(localized: "Buffalo or bigger")]
+        case .insects, .arachnids:
+            examples = ["< 5 mm", "5–15 mm", "1.5–4 cm", "4–8 cm", "> 8 cm"]
+        case .molluscs, .other:
+            examples = ["< 1 cm", "1–5 cm", "5–20 cm", "20 cm – 1 m", "> 1 m"]
+        case .reptiles, .amphibians, .fish:
+            examples = ["< 5 cm", "5–20 cm", "20–60 cm", "60 cm – 2 m", "> 2 m"]
+        }
+        return examples[rawValue]
+    }
+
+    /// Upper bounds of each class (tiny < t[0] ≤ small < t[1] …).
+    struct Scale {
+        let massThresholds: [Double]?
+        let lengthThresholds: [Double]
+
+        static let genericMass: [Double] = [10, 200, 5_000, 100_000]
+
+        init(group: AnimalGroup) {
+            switch group {
+            case .birds:
+                massThresholds = [25, 120, 600, 3_000]
+                lengthThresholds = [13, 25, 45, 80]
+            case .mammals:
+                massThresholds = [100, 5_000, 40_000, 400_000]
+                lengthThresholds = [10, 45, 100, 220]
+            case .insects, .arachnids:
+                massThresholds = nil
+                lengthThresholds = [0.5, 1.5, 4, 8]
+            case .molluscs, .other:
+                massThresholds = nil
+                lengthThresholds = [1, 5, 20, 100]
+            case .reptiles, .amphibians, .fish:
+                massThresholds = nil
+                lengthThresholds = [5, 20, 60, 200]
+            }
+        }
+    }
+}
+
+// MARK: - Sex differences
+
+enum SexSizeDifference: String, Sendable {
+    case maleLarger = "male_larger"
+    case femaleLarger = "female_larger"
+    case similar
+
+    var title: String {
+        switch self {
+        case .maleLarger: String(localized: "Males are larger")
+        case .femaleLarger: String(localized: "Females are larger")
+        case .similar: String(localized: "Both sexes are about the same size")
+        }
+    }
+}
+
+enum SexLooks: String, Sendable {
+    case different, similar
+
+    var title: String {
+        switch self {
+        case .different: String(localized: "Males and females look different")
+        case .similar: String(localized: "Males and females look alike")
+        }
+    }
+}
+
+// MARK: - Appearance
+
+enum AnimalColor: String, CaseIterable, Identifiable, Sendable {
+    case black, white, grey, brown, orange, red, yellow, green, blue, purple, pink
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .black: String(localized: "Black")
+        case .white: String(localized: "White")
+        case .grey: String(localized: "Grey")
+        case .brown: String(localized: "Brown")
+        case .orange: String(localized: "Orange")
+        case .red: String(localized: "Red")
+        case .yellow: String(localized: "Yellow")
+        case .green: String(localized: "Green")
+        case .blue: String(localized: "Blue")
+        case .purple: String(localized: "Purple")
+        case .pink: String(localized: "Pink")
+        }
+    }
+
+    var swatch: Color {
+        switch self {
+        case .black: Color(white: 0.1)
+        case .white: .white
+        case .grey: .gray
+        case .brown: .brown
+        case .orange: .orange
+        case .red: .red
+        case .yellow: .yellow
+        case .green: .green
+        case .blue: .blue
+        case .purple: .purple
+        case .pink: .pink
+        }
+    }
+}
+
+enum AnimalPattern: String, CaseIterable, Identifiable, Sendable {
+    case spots, stripes, bands, mottled, iridescent
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .spots: String(localized: "Spots")
+        case .stripes: String(localized: "Stripes")
+        case .bands: String(localized: "Bands or Bars")
+        case .mottled: String(localized: "Mottled")
+        case .iridescent: String(localized: "Shiny or Metallic")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .spots: "circle.grid.3x3.fill"
+        case .stripes: "line.3.horizontal"
+        case .bands: "align.vertical.center"
+        case .mottled: "aqi.medium"
+        case .iridescent: "sparkles"
+        }
+    }
+}
+
+// MARK: - Where and how it lives
+
+enum Habitat: String, CaseIterable, Sendable {
+    case forest, woodland, shrubland, grassland, desert, rock, wetland, freshwater, coast, sea, reef, urban
+
+    var title: String {
+        switch self {
+        case .forest: String(localized: "Forest")
+        case .woodland: String(localized: "Woodland")
+        case .shrubland: String(localized: "Shrubland")
+        case .grassland: String(localized: "Grassland")
+        case .desert: String(localized: "Desert")
+        case .rock: String(localized: "Rocky areas")
+        case .wetland: String(localized: "Wetlands")
+        case .freshwater: String(localized: "Rivers and lakes")
+        case .coast: String(localized: "Coasts")
+        case .sea: String(localized: "Open sea")
+        case .reef: String(localized: "Reefs")
+        case .urban: String(localized: "Towns and farmland")
+        }
+    }
+}
+
+enum Biome: String, CaseIterable, Sendable {
+    case tropicalForest = "tropical_forest"
+    case dryForest = "dry_forest"
+    case temperateForest = "temperate_forest"
+    case coniferForest = "conifer_forest"
+    case taiga
+    case savanna
+    case temperateGrassland = "temperate_grassland"
+    case floodedGrassland = "flooded_grassland"
+    case montaneGrassland = "montane_grassland"
+    case tundra
+    case mediterranean
+    case desert
+    case mangroves
+    case ice
+    case sea
+
+    var title: String {
+        switch self {
+        case .tropicalForest: String(localized: "Tropical rainforest")
+        case .dryForest: String(localized: "Tropical dry forest")
+        case .temperateForest: String(localized: "Temperate forest")
+        case .coniferForest: String(localized: "Conifer forest")
+        case .taiga: String(localized: "Taiga")
+        case .savanna: String(localized: "Savanna")
+        case .temperateGrassland: String(localized: "Steppe and prairie")
+        case .floodedGrassland: String(localized: "Flooded grassland")
+        case .montaneGrassland: String(localized: "Mountain grassland")
+        case .tundra: String(localized: "Tundra")
+        case .mediterranean: String(localized: "Mediterranean scrub")
+        case .desert: String(localized: "Desert and dry scrub")
+        case .mangroves: String(localized: "Mangroves")
+        case .ice: String(localized: "Rock and ice")
+        case .sea: String(localized: "Sea")
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .tropicalForest: .green
+        case .dryForest: .mint
+        case .temperateForest: Color(red: 0.3, green: 0.6, blue: 0.3)
+        case .coniferForest, .taiga: Color(red: 0.15, green: 0.45, blue: 0.35)
+        case .savanna: Color(red: 0.85, green: 0.7, blue: 0.3)
+        case .temperateGrassland: Color(red: 0.7, green: 0.75, blue: 0.35)
+        case .floodedGrassland: .teal
+        case .montaneGrassland: Color(red: 0.6, green: 0.55, blue: 0.4)
+        case .tundra: Color(red: 0.6, green: 0.7, blue: 0.75)
+        case .mediterranean: Color(red: 0.75, green: 0.55, blue: 0.35)
+        case .desert: Color(red: 0.9, green: 0.6, blue: 0.35)
+        case .mangroves: Color(red: 0.3, green: 0.55, blue: 0.5)
+        case .ice: Color(white: 0.75)
+        case .sea: .blue
+        }
+    }
+}
+
+enum Lifestyle: String, CaseIterable, Identifiable, Sendable {
+    case ground, trees, water, air, underground
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .ground: String(localized: "On the ground")
+        case .trees: String(localized: "In trees and bushes")
+        case .water: String(localized: "In or on water")
+        case .air: String(localized: "In the air")
+        case .underground: String(localized: "Underground")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .ground: "figure.walk"
+        case .trees: "tree.fill"
+        case .water: "water.waves"
+        case .air: "wind"
+        case .underground: "square.stack.3d.down.forward.fill"
+        }
+    }
+}
+
+enum Activity: String, CaseIterable, Identifiable, Sendable {
+    case day, twilight, night
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .day: String(localized: "By day")
+        case .twilight: String(localized: "At dawn and dusk")
+        case .night: String(localized: "At night")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .day: "sun.max.fill"
+        case .twilight: "sun.horizon.fill"
+        case .night: "moon.stars.fill"
+        }
+    }
+}
+
+enum Diet: String, CaseIterable, Sendable {
+    case invertebrates, vertebrates, fish, carrion, fruit, seeds, nectar, plants, plankton, omnivore
+
+    var title: String {
+        switch self {
+        case .invertebrates: String(localized: "Insects and other invertebrates")
+        case .vertebrates: String(localized: "Mice, birds and other vertebrates")
+        case .fish: String(localized: "Fish")
+        case .carrion: String(localized: "Carrion")
+        case .fruit: String(localized: "Fruit")
+        case .seeds: String(localized: "Seeds")
+        case .nectar: String(localized: "Nectar")
+        case .plants: String(localized: "Leaves, grass and other plants")
+        case .plankton: String(localized: "Plankton")
+        case .omnivore: String(localized: "A bit of everything")
+        }
+    }
+}
+
+enum Migration: Int, Sendable {
+    case sedentary = 1, partial, migratory
+
+    var title: String {
+        switch self {
+        case .sedentary: String(localized: "Stays all year")
+        case .partial: String(localized: "Some populations migrate")
+        case .migratory: String(localized: "Migratory")
+        }
+    }
+}

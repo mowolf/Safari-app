@@ -14,6 +14,9 @@ final class RegionCatalog {
     /// Show only animals endemic to (one of) the selected regions (applies to every level).
     var endemicOnly = false
     private(set) var endemicCount = 0
+    /// Traits of the animals, loaded on first use by the animal finder.
+    private(set) var traits: [Int: AnimalTraits] = [:]
+    private(set) var traitsLoaded = false
 
     /// Only animals whose range includes a point (applies to every level, like `endemicOnly`).
     struct LocationFilter: Equatable {
@@ -102,6 +105,23 @@ final class RegionCatalog {
         }
         nodeCache[key] = result
         return result
+    }
+
+    func loadTraits() async {
+        guard !traitsLoaded, let library else { return }
+        var merged: [Int: AnimalTraits] = [:]
+        for region in regions {
+            let regionTraits = (try? await library.traits(in: region)) ?? [:]
+            merged.merge(regionTraits) { first, _ in first }
+        }
+        traits = merged
+        traitsLoaded = true
+    }
+
+    /// Animals the finder searches: the whole selection, narrowed by the location filter.
+    var finderAnimals: [Animal] {
+        guard let ids = locationFilter?.taxonIDs else { return animals }
+        return animals.filter { ids.contains($0.id) }
     }
 
     // MARK: Location filter

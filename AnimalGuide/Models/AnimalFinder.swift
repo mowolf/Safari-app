@@ -1,0 +1,192 @@
+import Foundation
+
+/// Kinds of place a person can tell apart in the field. Each combines the bird and
+/// mammal habitat data with the biomes of the animal's range.
+enum Landscape: String, CaseIterable, Identifiable, Sendable {
+    case forest, grassland, desert, water, coast, mountains, cold, town
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .forest: String(localized: "Forest")
+        case .grassland: String(localized: "Savanna and grassland")
+        case .desert: String(localized: "Desert and dry scrub")
+        case .water: String(localized: "Rivers, lakes and wetlands")
+        case .coast: String(localized: "Coast and sea")
+        case .mountains: String(localized: "Mountains and rocks")
+        case .cold: String(localized: "Tundra and ice")
+        case .town: String(localized: "Towns and farmland")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .forest: "tree.fill"
+        case .grassland: "leaf.fill"
+        case .desert: "sun.dust.fill"
+        case .water: "drop.fill"
+        case .coast: "water.waves"
+        case .mountains: "mountain.2.fill"
+        case .cold: "snowflake"
+        case .town: "building.2.fill"
+        }
+    }
+
+    var habitats: Set<Habitat> {
+        switch self {
+        case .forest: [.forest, .woodland]
+        case .grassland: [.grassland, .shrubland]
+        case .desert: [.desert]
+        case .water: [.wetland, .freshwater]
+        case .coast: [.coast, .sea, .reef]
+        case .mountains: [.rock]
+        case .cold: []
+        case .town: [.urban]
+        }
+    }
+
+    var biomes: Set<Biome> {
+        switch self {
+        case .forest: [.tropicalForest, .dryForest, .temperateForest, .coniferForest, .taiga, .mangroves]
+        case .grassland: [.savanna, .temperateGrassland, .montaneGrassland, .floodedGrassland, .mediterranean]
+        case .desert: [.desert]
+        case .water: [.floodedGrassland, .mangroves]
+        case .coast: [.mangroves, .sea]
+        case .mountains: [.montaneGrassland, .ice]
+        case .cold: [.tundra, .ice]
+        case .town: []
+        }
+    }
+}
+
+/// What the user remembers about an animal they saw.
+struct FinderCriteria: Hashable {
+    var group: AnimalGroup?
+    var sizes: Set<SizeClass> = []
+    var colors: Set<AnimalColor> = []
+    var patterns: Set<AnimalPattern> = []
+    var landscapes: Set<Landscape> = []
+    var lifestyle: Set<Lifestyle> = []
+    var activity: Set<Activity> = []
+
+    var isEmpty: Bool { self == FinderCriteria() }
+
+    /// Number of chosen features besides the group.
+    var featureCount: Int {
+        [!sizes.isEmpty, !colors.isEmpty, !patterns.isEmpty, !landscapes.isEmpty, !lifestyle.isEmpty,
+         !activity.isEmpty].filter { $0 }.count
+    }
+}
+
+/// Ranks the animals of a region against the chosen features. Missing data never
+/// rules an animal out (most insects have no size, many animals no colours); it only
+/// ranks it below animals whose data confirms the features.
+struct AnimalFinder {
+    struct Result: Identifiable {
+        let animal: Animal
+        /// Confirmed features (colours count once per matching colour).
+        let score: Int
+        /// Features the catalog has no data for, or whose typical behaviour differs.
+        let unknown: Int
+        var id: Int { animal.id }
+        var isConfirmed: Bool { unknown == 0 }
+    }
+
+    /// Biomes need this share of the range to count.
+    static let biomeShare = 5
+
+    private enum Verdict {
+        case match(Int)
+        case unknown
+        case mismatch
+    }
+
+    let criteria: FinderCriteria
+
+    /// `animals` in catalog order (most observed first); ties keep that order.
+    func results(for animals: [Animal], traits: [Int: AnimalTraits]) -> [Result] {
+        var results: [(offset: Int, result: Result)] = []
+        for (offset, animal) in animals.enumerated() {
+            if let group = criteria.group, animal.group != group { continue }
+            guard let result = evaluate(animal, traits[animal.id]) else { continue }
+            results.append((offset, result))
+        }
+        results.sort {
+            if $0.result.isConfirmed != $1.result.isConfirmed { return $0.result.isConfirmed }
+            if $0.result.score != $1.result.score { return $0.result.score > $1.result.score }
+            if $0.result.unknown != $1.result.unknown { return $0.result.unknown < $1.result.unknown }
+            return $0.offset < $1.offset
+        }
+        return results.map(\.result)
+    }
+
+    private func evaluate(_ animal: Animal, _ traits: AnimalTraits?) -> Result? {
+        let traits = traits ?? AnimalTraits()
+        var verdicts: [Verdict] = []
+        if !criteria.sizes.isEmpty { verdicts.append(size(animal, traits)) }
+        if !criteria.colors.isEmpty { verdicts.append(colors(traits)) }
+        if !criteria.patterns.isEmpty { verdicts.append(patterns(traits)) }
+        if !criteria.landscapes.isEmpty { verdicts.append(landscape(traits)) }
+        if !criteria.lifestyle.isEmpty { verdicts.append(lifestyle(animal, traits)) }
+        if !criteria.activity.isEmpty { verdicts.append(activity(traits)) }
+
+        var score = 0
+        var unknown = 0
+        for verdict in verdicts {
+            switch verdict {
+            case .mismatch: return nil
+            case .unknown: unknown += 1
+            case .match(let points): score += points
+            }
+        }
+        return Result(animal: animal, score: score, unknown: unknown)
+    }
+
+    private func size(_ animal: Animal, _ traits: AnimalTraits) -> Verdict {
+        guard let size = traits.sizeClass(for: animal.group) else { return .unknown }
+        if criteria.sizes.contains(size) { return .match(2) }
+        // Sizes are hard to judge in the field: one class off still counts, weakly.
+        let near = criteria.sizes.contains { abs($0.rawValue - size.rawValue) == 1 }
+        return near ? .match(0) : .mismatch
+    }
+
+    private func colors(_ traits: AnimalTraits) -> Verdict {
+        guard !traits.colors.isEmpty else { return .unknown }
+        let shared = criteria.colors.intersection(traits.colors).count
+        return shared > 0 ? .match(shared) : .mismatch
+    }
+
+    private func patterns(_ traits: AnimalTraits) -> Verdict {
+        // Descriptions mention patterns only when there are some, so absence proves nothing.
+        criteria.patterns.isDisjoint(with: traits.patterns) ? .unknown : .match(1)
+    }
+
+    private func landscape(_ traits: AnimalTraits) -> Verdict {
+        let biomes = Set(traits.biomes(minimumShare: Self.biomeShare))
+        let habitats = Set(traits.habitats)
+        guard !biomes.isEmpty || !habitats.isEmpty else { return .unknown }
+        let matches = criteria.landscapes.contains {
+            !$0.habitats.isDisjoint(with: habitats) || !$0.biomes.isDisjoint(with: biomes)
+        }
+        if matches { return .match(1) }
+        // Towns and farmland are only recorded for birds: never rule animals out for it.
+        return criteria.landscapes == [.town] ? .unknown : .mismatch
+    }
+
+    private func lifestyle(_ animal: Animal, _ traits: AnimalTraits) -> Verdict {
+        if criteria.lifestyle.contains(.air), animal.group == .birds { return .match(1) }
+        guard !traits.lifestyle.isEmpty else { return .unknown }
+        var lifestyle = Set(traits.lifestyle)
+        if lifestyle.contains(.underground) { lifestyle.insert(.ground) }
+        // Typical behaviour only: a leopard recorded as ground-dwelling still rests in
+        // trees, so a contradiction makes the animal a possible match, not no match.
+        return criteria.lifestyle.isDisjoint(with: lifestyle) ? .unknown : .match(1)
+    }
+
+    private func activity(_ traits: AnimalTraits) -> Verdict {
+        guard !traits.activity.isEmpty else { return .unknown }
+        // "Nocturnal" lions are seen by day on every safari: never rule animals out for it.
+        return criteria.activity.isDisjoint(with: traits.activity) ? .unknown : .match(1)
+    }
+}

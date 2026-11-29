@@ -122,6 +122,7 @@ struct SettingsView: View {
         }
     }
 
+    @ViewBuilder
     private var sourcesSection: some View {
         Section {
             Link("iNaturalist Taxonomy", destination: URL(string: "https://www.inaturalist.org/taxa/inaturalist-taxonomy.dwca.zip")!)
@@ -131,6 +132,22 @@ struct SettingsView: View {
             Text("Data Sources")
         } footer: {
             Text("Animal names and taxonomy come from the iNaturalist taxonomy export. Which animals live in a region is derived from the iNaturalist Open Range Maps (CC BY 4.0), intersected with Natural Earth country borders. Small spill-overs of a range across a border are ignored. Range maps are model estimates, so lists may include vagrants or miss rare species. Photos are loaded from iNaturalist and belong to their credited authors.")
+        }
+
+        Section {
+            Link("AVONET (birds)", destination: URL(string: "https://doi.org/10.1111/ele.13898")!)
+            Link("EltonTraits (birds and mammals)", destination: URL(string: "https://doi.org/10.1890/13-1917.1")!)
+            Link("PanTHERIA (mammals)", destination: URL(string: "https://doi.org/10.1890/08-1494.1")!)
+            Link("Amniote Life History Database", destination: URL(string: "https://doi.org/10.1890/15-0846R.1")!)
+            Link("AmphiBIO (amphibians)", destination: URL(string: "https://doi.org/10.1038/sdata.2017.123")!)
+            Link("FishBase (fish)", destination: URL(string: "https://www.fishbase.se")!)
+            Link("Plumage colouration, Dale et al. 2015", destination: URL(string: "https://doi.org/10.1038/nature15509")!)
+            Link("RESOLVE Ecoregions 2017", destination: URL(string: "https://ecoregions.appspot.com")!)
+            Link("Wikipedia", destination: URL(string: "https://en.wikipedia.org")!)
+        } header: {
+            Text("Animal Characteristics")
+        } footer: {
+            Text("Size, sex differences, habitat, activity and diet come from these open trait datasets, matched by scientific name. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates.")
         }
     }
 

@@ -1,0 +1,884 @@
+#!/usr/bin/env python3
+"""
+Add animal traits (size, sex differences, colours, habitat, biome, activity, diet …)
+to the Animal Guide database built by build_database.py.
+
+Run it after build_database.py; it reads AnimalGuide.sqlite and AnimalRanges.sqlite and
+(re)writes the `taxon_trait` table of AnimalGuide.sqlite. Sources are downloaded into
+--cache-dir; see DataPipeline/README.md for the list, licences and how each field is
+derived.
+
+Usage:
+  pip install -r requirements.txt
+  python3 build_traits.py
+  python3 build_traits.py --skip-wikipedia        # datasets and biomes only
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import math
+import multiprocessing
+import os
+import re
+import sqlite3
+import sys
+import time
+import urllib.parse
+import urllib.request
+import zipfile
+import zlib
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import numpy as np
+
+csv.field_size_limit(sys.maxsize)
+
+SOURCES = {
+    # name: (url, cached file name)
+    "avonet": ("https://ndownloader.figshare.com/files/38429873", "AVONET_ELEData.zip"),
+    "elton_birds": ("https://ndownloader.figshare.com/files/5631081", "EltonTraits_BirdFuncDat.txt"),
+    "elton_mammals": ("https://ndownloader.figshare.com/files/5631084", "EltonTraits_MamFuncDat.txt"),
+    "amniote": ("https://ndownloader.figshare.com/files/8067269", "Amniote_ECOL_96_269.zip"),
+    "pantheria": ("https://esapubs.org/archive/ecol/E090/184/PanTHERIA_1-0_WR05_Aug2008.txt", "PanTHERIA_1-0_WR05_Aug2008.txt"),
+    "amphibio": ("https://ndownloader.figshare.com/files/8828578", "AmphiBIO_v1.zip"),
+    "lizards": ("https://zenodo.org/api/records/4942721/files/Data%20(revised).txt/content", "Meiri_lizard_life_history.txt"),
+    "fishbase_species": ("https://huggingface.co/datasets/cboettig/fishbase/resolve/main/data/fb/v25.04/parquet/species.parquet",
+                         "fishbase_v25.04_species.parquet"),
+    "fishbase_ecology": ("https://huggingface.co/datasets/cboettig/fishbase/resolve/main/data/fb/v25.04/parquet/ecology.parquet",
+                         "fishbase_v25.04_ecology.parquet"),
+    "plumage": ("https://zenodo.org/api/records/5006927/files/plumage_scores.csv/content", "Dale2015_plumage_scores.csv"),
+    "ecoregions": ("https://storage.googleapis.com/teow2016/Ecoregions2017.zip", "Ecoregions2017.zip"),
+}
+
+WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
+USER_AGENT = "AnimalGuideDataPipeline/1.0 (offline field guide; open-data build script)"
+
+
+def log(msg: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def fetch(cache: Path, key: str) -> Path:
+    url, name = SOURCES[key]
+    dest = cache / name
+    if dest.exists() and dest.stat().st_size > 0:
+        return dest
+    log(f"Downloading {url}")
+    cache.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=600) as response, open(tmp, "wb") as out:
+        while chunk := response.read(1 << 20):
+            out.write(chunk)
+    tmp.rename(dest)
+    return dest
+
+
+def number(value) -> float | None:
+    """Parse a dataset number; NA, blanks and -999 placeholders become None."""
+    if value is None:
+        return None
+    try:
+        x = float(str(value).strip().replace(",", "."))
+    except ValueError:
+        return None
+    if math.isnan(x) or x <= -998 or x <= 0:
+        return None
+    return x
+
+
+# ---------------------------------------------------------------------------
+# Name matching
+
+ENDINGS = re.compile(r"(us|a|um|is|e|os|i|ae|er|ra|rum)$")
+
+
+def norm(name: str) -> str:
+    return " ".join(name.replace("_", " ").strip().lower().split()[:2])
+
+
+def stem(name: str) -> str:
+    parts = norm(name).split()
+    if len(parts) < 2:
+        return norm(name)
+    return parts[0] + " " + ENDINGS.sub("", parts[1])
+
+
+class Matcher:
+    """Maps dataset species names to catalog taxon ids: exact binomial first,
+    then the same genus with a different Latin gender ending (-us/-a/-um …)."""
+
+    def __init__(self, taxa: dict[int, dict]):
+        self.exact: dict[str, int] = {}
+        stems: dict[str, list[int]] = defaultdict(list)
+        for tid, t in taxa.items():
+            self.exact.setdefault(norm(t["name"]), tid)
+            stems[stem(t["name"])].append(tid)
+        self.stems = {k: v[0] for k, v in stems.items() if len(v) == 1}
+        self.matched: Counter = Counter()
+
+    def __call__(self, name: str | None, source: str) -> int | None:
+        if not name:
+            return None
+        tid = self.exact.get(norm(name)) or self.stems.get(stem(name))
+        if tid:
+            self.matched[source] += 1
+        return tid
+
+
+# ---------------------------------------------------------------------------
+# Trait record
+
+LIST_FIELDS = ("habitats", "lifestyle", "activity", "diet", "colors", "patterns")
+
+
+class Traits:
+    __slots__ = ("mass_g", "length_cm", "length_kind", "wingspan_cm", "male_mass_g", "female_mass_g",
+                 "male_length_cm", "female_length_cm", "sex_size", "sex_looks", "migration",
+                 *LIST_FIELDS, "biomes", "sources")
+
+    def __init__(self):
+        for f in self.__slots__:
+            setattr(self, f, None)
+        self.sources = []
+
+    def set(self, field: str, value, source: str, override: bool = False) -> None:
+        """Set a field unless an earlier (preferred) source already did."""
+        if value is None or value == [] or value == "":
+            return
+        if getattr(self, field) is not None and not override:
+            return
+        setattr(self, field, value)
+        if source not in self.sources:
+            self.sources.append(source)
+
+
+def ranked(scores: dict[str, float], minimum: float, limit: int = 4) -> list[str] | None:
+    """Keys whose score is at least `minimum`, highest first."""
+    keys = [k for k, v in sorted(scores.items(), key=lambda kv: -kv[1]) if v >= minimum]
+    return keys[:limit] or None
+
+
+# ---------------------------------------------------------------------------
+# Datasets
+
+AVONET_HABITAT = {
+    "Forest": "forest", "Woodland": "woodland", "Shrubland": "shrubland", "Grassland": "grassland",
+    "Desert": "desert", "Rock": "rock", "Wetland": "wetland", "Riverine": "freshwater",
+    "Coastal": "coast", "Marine": "sea", "Human Modified": "urban",
+}
+AVONET_LIFESTYLE = {"Aerial": "air", "Terrestrial": "ground", "Insessorial": "trees", "Aquatic": "water"}
+AVONET_DIET = {
+    "Frugivore": "fruit", "Granivore": "seeds", "Nectarivore": "nectar", "Herbivore terrestrial": "plants",
+    "Herbivore aquatic": "plants", "Invertivore": "invertebrates", "Vertivore": "vertebrates",
+    "Aquatic predator": "fish", "Scavenger": "carrion", "Omnivore": "omnivore",
+}
+ELTON_DIET = {
+    "Diet-Inv": "invertebrates", "Diet-Vend": "vertebrates", "Diet-Vect": "vertebrates",
+    "Diet-Vunk": "vertebrates", "Diet-Vfish": "fish", "Diet-Scav": "carrion", "Diet-Fruit": "fruit",
+    "Diet-Nect": "nectar", "Diet-Seed": "seeds", "Diet-PlantO": "plants",
+}
+
+
+def elton_diet(row) -> list[str] | None:
+    scores: dict[str, float] = defaultdict(float)
+    for column, code in ELTON_DIET.items():
+        scores[code] += number(row.get(column)) or 0
+    return ranked(scores, 20, 3)
+
+
+def load_avonet(path: Path, match: Matcher, traits) -> None:
+    import pandas as pd
+    with zipfile.ZipFile(path) as z:
+        sheets = [("ELEData/TraitData/AVONET2_eBird.xlsx", "AVONET2_eBird", "Species2"),
+                  ("ELEData/TraitData/AVONET1_Birdlife.xlsx", "AVONET1_BirdLife", "Species1"),
+                  ("ELEData/TraitData/AVONET3_BirdTree.xlsx", "AVONET3_BirdTree", "Species3")]
+        for member, sheet, column in sheets:  # eBird/Clements first: closest to iNaturalist
+            df = pd.read_excel(io.BytesIO(z.read(member)), sheet_name=sheet)
+            for row in df.to_dict("records"):
+                tid = match(row.get(column), "AVONET")
+                if not tid:
+                    continue
+                t = traits[tid]
+                t.set("mass_g", number(row.get("Mass")), "AVONET")
+                habitat = AVONET_HABITAT.get(row.get("Habitat"))
+                t.set("habitats", [habitat] if habitat else None, "AVONET")
+                migration = number(row.get("Migration"))
+                t.set("migration", int(migration) if migration else None, "AVONET")
+                lifestyle = AVONET_LIFESTYLE.get(row.get("Primary.Lifestyle"))
+                t.set("lifestyle", [lifestyle] if lifestyle else None, "AVONET")
+                diet = AVONET_DIET.get(row.get("Trophic.Niche"))
+                t.set("diet", [diet] if diet else None, "AVONET")
+
+
+def read_tsv(data: bytes | str, delimiter="\t"):
+    text = data.decode("latin-1") if isinstance(data, bytes) else data
+    return csv.DictReader(io.StringIO(text.replace("\r\n", "\n").replace("\r", "\n")), delimiter=delimiter)
+
+
+def load_elton_birds(path: Path, match: Matcher, traits) -> None:
+    for row in read_tsv(path.read_bytes()):
+        tid = match(row.get("Scientific"), "EltonTraits")
+        if not tid:
+            continue
+        t = traits[tid]
+        # Foraging strata are a better "where does it live" than AVONET's single lifestyle.
+        strata: dict[str, float] = defaultdict(float)
+        strata["water"] += (number(row.get("ForStrat-watbelowsurf")) or 0) + (number(row.get("ForStrat-wataroundsurf")) or 0)
+        strata["ground"] += number(row.get("ForStrat-ground")) or 0
+        for c in ("ForStrat-understory", "ForStrat-midhigh", "ForStrat-canopy"):
+            strata["trees"] += number(row.get(c)) or 0
+        strata["air"] += number(row.get("ForStrat-aerial")) or 0
+        t.set("lifestyle", ranked(strata, 30, 3), "EltonTraits", override=True)
+        t.set("diet", elton_diet(row), "EltonTraits", override=True)
+        if row.get("Nocturnal") in ("0", "1"):
+            t.set("activity", ["night"] if row["Nocturnal"] == "1" else ["day"], "EltonTraits")
+        t.set("mass_g", number(row.get("BodyMass-Value")), "EltonTraits")
+
+
+def load_elton_mammals(path: Path, match: Matcher, traits) -> None:
+    strata = {"G": ["ground"], "S": ["ground", "trees"], "Ar": ["trees"], "A": ["air"], "M": ["water"]}
+    for row in read_tsv(path.read_bytes()):
+        tid = match(row.get("Scientific"), "EltonTraits")
+        if not tid:
+            continue
+        t = traits[tid]
+        t.set("lifestyle", strata.get(row.get("ForStrat-Value", "").strip()), "EltonTraits")
+        t.set("diet", elton_diet(row), "EltonTraits")
+        activity = [code for column, code in (("Activity-Diurnal", "day"), ("Activity-Crepuscular", "twilight"),
+                                              ("Activity-Nocturnal", "night")) if row.get(column) == "1"]
+        t.set("activity", activity, "EltonTraits")
+        t.set("mass_g", number(row.get("BodyMass-Value")), "EltonTraits")
+
+
+def load_pantheria(path: Path, match: Matcher, traits) -> None:
+    for row in read_tsv(path.read_bytes()):
+        tid = match(row.get("MSW05_Binomial"), "PanTHERIA")
+        if not tid:
+            continue
+        t = traits[tid]
+        t.set("mass_g", number(row.get("5-1_AdultBodyMass_g")), "PanTHERIA")
+        length = number(row.get("13-1_AdultHeadBodyLen_mm"))
+        if length and t.length_cm is None:
+            t.set("length_cm", round(length / 10, 1), "PanTHERIA")
+            t.length_kind = "body"
+        cycle = number(row.get("1-1_ActivityCycle"))
+        t.set("activity", {1: ["night"], 2: ["twilight"], 3: ["day"]}.get(int(cycle)) if cycle else None, "PanTHERIA")
+
+
+def load_amniote(path: Path, match: Matcher, traits) -> None:
+    with zipfile.ZipFile(path) as z:
+        rows = read_tsv(z.read("Data_Files/Amniote_Database_Aug_2015.csv"), delimiter=",")
+        for row in rows:
+            tid = match(f"{row['genus']} {row['species']}", "Amniote")
+            if not tid:
+                continue
+            t = traits[tid]
+            t.set("mass_g", number(row.get("adult_body_mass_g")), "Amniote")
+            t.set("male_mass_g", number(row.get("male_body_mass_g")), "Amniote")
+            t.set("female_mass_g", number(row.get("female_body_mass_g")), "Amniote")
+            t.set("male_length_cm", number(row.get("male_svl_cm")), "Amniote")
+            t.set("female_length_cm", number(row.get("female_svl_cm")), "Amniote")
+            svl = number(row.get("adult_svl_cm"))
+            if svl and t.length_cm is None and row["class"] != "Aves":
+                t.set("length_cm", svl, "Amniote")
+                t.length_kind = "body" if row["class"] == "Mammalia" else "svl"
+
+
+def load_amphibio(path: Path, match: Matcher, traits) -> None:
+    with zipfile.ZipFile(path) as z:
+        for row in read_tsv(z.read("AmphiBIO_v1.csv"), delimiter=","):
+            tid = match(row.get("Species"), "AmphiBIO")
+            if not tid:
+                continue
+            t = traits[tid]
+            flag = lambda c: row.get(c) == "1"  # noqa: E731
+            lifestyle = [code for c, code in (("Ter", "ground"), ("Arb", "trees"), ("Aqu", "water"),
+                                              ("Fos", "underground")) if flag(c)]
+            t.set("lifestyle", lifestyle, "AmphiBIO")
+            if flag("Aqu"):
+                t.set("habitats", ["freshwater"], "AmphiBIO")
+            t.set("activity", [code for c, code in (("Diu", "day"), ("Crepu", "twilight"), ("Noc", "night"))
+                               if flag(c)], "AmphiBIO")
+            diet = [code for c, code in (("Arthro", "invertebrates"), ("Vert", "vertebrates"), ("Leaves", "plants"),
+                                         ("Flowers", "plants"), ("Seeds", "seeds"), ("Fruits", "fruit")) if flag(c)]
+            t.set("diet", list(dict.fromkeys(diet)), "AmphiBIO")
+            t.set("mass_g", number(row.get("Body_mass_g")), "AmphiBIO")
+            size = number(row.get("Body_size_mm"))
+            if size and t.length_cm is None:
+                t.set("length_cm", round(size / 10, 1), "AmphiBIO")
+                t.length_kind = "total" if row.get("Order") in ("Caudata", "Gymnophiona") else "svl"
+
+
+def load_lizards(path: Path, match: Matcher, traits) -> None:
+    habitat = {"saxicolous": ["rock"], "arboreal": ["trees"], "terrestrial": ["ground"], "fossorial": ["underground"],
+               "semi-aquatic": ["water"], "semiaquatic": ["water"], "semi-arboreal": ["ground", "trees"]}
+    votes: dict[int, Counter] = defaultdict(Counter)
+    for row in read_tsv(path.read_bytes()):
+        tid = match(row.get("Species"), "Meiri lizards")
+        value = (row.get("Prefered Habitat Type") or "").strip().lower()
+        if tid and value in habitat:
+            votes[tid][value] += 1
+    for tid, counter in votes.items():
+        traits[tid].set("lifestyle", habitat[counter.most_common(1)[0][0]], "Meiri lizards")
+
+
+FISH_FEEDING = {
+    "hunting macrofauna (predator)": "fish", "selective plankton feeding": "plankton",
+    "filtering plankton": "plankton", "grazing on aquatic plants": "plants", "browsing on substrate": "invertebrates",
+    "picking parasites off a host (cleaner)": "invertebrates", "variable": "omnivore",
+}
+
+
+def load_fishbase(species: Path, ecology: Path, match: Matcher, traits) -> None:
+    import pandas as pd
+    eco = pd.read_parquet(ecology).drop_duplicates("SpecCode").set_index("SpecCode")
+    for row in pd.read_parquet(species).to_dict("records"):
+        tid = match(f"{row['Genus']} {row['Species']}", "FishBase")
+        if not tid:
+            continue
+        t = traits[tid]
+        length = number(row.get("Length"))
+        if length:
+            t.set("length_cm", length, "FishBase")
+            t.length_kind = {"TL": "total", "SL": "standard", "FL": "fork"}.get(row.get("LTypeMaxM"), "total")
+        t.set("mass_g", number(row.get("Weight")), "FishBase")
+        female = number(row.get("LengthFemale"))
+        if female and length:
+            t.set("female_length_cm", female, "FishBase")
+            t.set("male_length_cm", length, "FishBase")
+        habitats = []
+        if row.get("Fresh") == 1 or row.get("Fresh") == -1:
+            habitats.append("freshwater")
+        if row.get("Brack") in (1, -1):
+            habitats.append("coast")
+        if row.get("Saltwater") in (1, -1):
+            habitats.append("sea")
+        zone = (row.get("DemersPelag") or "").lower()
+        if zone == "reef-associated":
+            habitats.append("reef")
+        e = eco.loc[row["SpecCode"]] if row["SpecCode"] in eco.index else None
+        if e is not None:
+            for column, code in (("CoralReefs", "reef"), ("Mangroves", "coast"), ("Estuaries", "coast"),
+                                 ("Stream", "freshwater"), ("Lakes", "freshwater")):
+                if e.get(column) in (1, -1):
+                    habitats.append(code)
+            diet = FISH_FEEDING.get(str(e.get("FeedingType") or "").strip().lower())
+            t.set("diet", [diet] if diet else None, "FishBase")
+        t.set("habitats", list(dict.fromkeys(habitats)), "FishBase")
+        t.set("lifestyle", ["water"], "FishBase")
+
+
+def load_plumage(path: Path, match: Matcher, traits, threshold: float) -> None:
+    for row in csv.DictReader(io.StringIO(path.read_text(encoding="utf-8", errors="replace"))):
+        tid = match(row.get("Scientific_name"), "Dale plumage")
+        male, female = number(row.get("Male_plumage_score")), number(row.get("Female_plumage_score"))
+        if tid and male and female:
+            traits[tid].set("sex_looks", "different" if abs(male - female) >= threshold else "similar",
+                            "Dale plumage")
+
+
+def derive_sex_size(t: Traits, ratio: float) -> None:
+    for male, female in ((t.male_mass_g, t.female_mass_g), (t.male_length_cm, t.female_length_cm)):
+        if male and female and t.sex_size is None:
+            r = male / female
+            if r >= ratio:
+                t.sex_size = "male_larger"
+            elif r <= 1 / ratio:
+                t.sex_size = "female_larger"
+            else:
+                t.sex_size = "similar"
+
+
+# ---------------------------------------------------------------------------
+# Biomes from range maps × RESOLVE Ecoregions 2017
+
+BIOMES = {
+    1: "tropical_forest", 2: "dry_forest", 3: "dry_forest", 4: "temperate_forest", 5: "conifer_forest",
+    6: "taiga", 7: "savanna", 8: "temperate_grassland", 9: "flooded_grassland", 10: "montane_grassland",
+    11: "tundra", 12: "mediterranean", 13: "desert", 14: "mangroves",
+}
+GRID = 0.1  # degrees per biome raster cell (~11 km)
+
+
+def build_biome_raster(shapefile: Path, cache: Path) -> np.ndarray:
+    out = cache / f"biome_raster_{GRID}.npy"
+    if out.exists():
+        return np.load(out)
+    import pyogrio
+    log("Rasterizing RESOLVE Ecoregions 2017 biomes")
+    df = pyogrio.read_dataframe(f"/vsizip/{shapefile}/Ecoregions2017.shp", columns=["BIOME_NUM", "ECO_NAME"])
+    codes = df["BIOME_NUM"].fillna(0).astype(int).to_numpy().copy()
+    codes[(df["ECO_NAME"] == "Rock and Ice").to_numpy()] = 15
+    from rasterio import features, transform
+    nx, ny = int(360 / GRID), int(180 / GRID)
+    # Ecoregions do not overlap, so drawing order does not matter.
+    shapes = ((geom, int(code)) for geom, code in zip(df.geometry.to_numpy(), codes) if geom is not None)
+    raster = features.rasterize(shapes, out_shape=(ny, nx), fill=0, dtype="uint8",
+                                transform=transform.from_origin(-180, 90, GRID, GRID))
+    np.save(out, raster)
+    return raster
+
+
+def _varints(data: bytes):
+    """Zigzag varints (build_database._varint zigzags every value, counts included)."""
+    value = shift = 0
+    for byte in data:
+        value |= (byte & 0x7F) << shift
+        if byte & 0x80:
+            shift += 7
+        else:
+            yield (value >> 1) ^ -(value & 1)
+            value = shift = 0
+
+
+def decode_range(blob: bytes, quantum: float):
+    """Inverse of build_database.encode_range: list of polygons, each a list of rings."""
+    raw = zlib.decompress(blob, -15)
+    it = _varints(raw)
+    px = py = 0
+    polygons = []
+    for _ in range(next(it)):
+        rings = []
+        for _ in range(next(it)):
+            coords = []
+            for _ in range(next(it)):
+                px += next(it)
+                py += next(it)
+                coords.append((px * quantum, py * quantum))
+            rings.append(coords)
+        polygons.append(rings)
+    return polygons
+
+
+_RASTER = None
+
+
+def _biome_shares(args):
+    import shapely
+    tid, blob, quantum = args
+    raster = _RASTER
+    polys = []
+    for rings in decode_range(blob, quantum):
+        if len(rings[0]) >= 3:
+            polys.append(shapely.Polygon(rings[0], [r for r in rings[1:] if len(r) >= 3]))
+    if not polys:
+        return tid, None
+    geom = shapely.make_valid(shapely.MultiPolygon(polys) if len(polys) > 1 else polys[0])
+    minx, miny, maxx, maxy = geom.bounds
+    i0, i1 = max(0, int((minx + 180) / GRID)), min(raster.shape[1], int((maxx + 180) / GRID) + 1)
+    j0, j1 = max(0, int((90 - maxy) / GRID)), min(raster.shape[0], int((90 - miny) / GRID) + 1)
+    # Sample big ranges on a coarser lattice: shares need hundreds of cells, not millions.
+    step = max(1, int(math.sqrt((i1 - i0) * (j1 - j0) / 40000)))
+    ii = np.arange(i0, i1, step)
+    jj = np.arange(j0, j1, step)
+    xs = -180 + GRID * (ii + 0.5)
+    ys = 90 - GRID * (jj + 0.5)
+    gx, gy = np.meshgrid(xs, ys)
+    shapely.prepare(geom)
+    inside = shapely.contains_xy(geom, gx.ravel(), gy.ravel())
+    if not inside.any():
+        point = shapely.point_on_surface(geom)
+        i = min(raster.shape[1] - 1, max(0, int((point.x + 180) / GRID)))
+        j = min(raster.shape[0] - 1, max(0, int((90 - point.y) / GRID)))
+        codes, weights = np.array([raster[j, i]]), np.array([1.0])
+    else:
+        gj, gi = np.meshgrid(jj, ii, indexing="ij")
+        codes = raster[gj.ravel()[inside], gi.ravel()[inside]]
+        weights = np.cos(np.radians(gy.ravel()[inside]))
+    totals: dict[str, float] = defaultdict(float)
+    for code, w in zip(codes.tolist(), weights.tolist()):
+        totals[BIOMES.get(code, "ice" if code == 15 else "sea")] += w
+    whole = sum(totals.values())
+    # Range cells along coasts reach into the sea; that only counts for marine ranges.
+    if totals.get("sea", 0) < 0.5 * whole and whole > totals.get("sea", 0):
+        whole -= totals.pop("sea", 0)
+    shares = {k: round(100 * v / whole) for k, v in totals.items()}
+    return tid, {k: v for k, v in sorted(shares.items(), key=lambda kv: -kv[1]) if v >= 3}
+
+
+def compute_biomes(ranges_db: Path, raster: np.ndarray, taxa: set[int], jobs: int) -> dict[int, dict[str, int]]:
+    global _RASTER
+    _RASTER = raster
+    con = sqlite3.connect(ranges_db)
+    quantum = float(dict(con.execute("SELECT key, value FROM meta")).get("quantum", 0.02))
+    rows = [(tid, blob, quantum) for tid, blob in con.execute("SELECT taxon_id, shape FROM taxon_range")
+            if tid in taxa]
+    log(f"Measuring biomes of {len(rows)} ranges")
+    result = {}
+    with multiprocessing.get_context("fork").Pool(jobs) as pool:
+        for n, (tid, shares) in enumerate(pool.imap_unordered(_biome_shares, rows, chunksize=64), 1):
+            if shares:
+                result[tid] = shares
+            if n % 20000 == 0:
+                log(f"  {n}/{len(rows)}")
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Wikipedia descriptions: colours, patterns, sex differences, length
+
+COLOR_WORDS = {
+    "black": "black", "blackish": "black", "jet-black": "black", "sooty": "black",
+    "white": "white", "whitish": "white", "cream": "white", "creamy": "white", "off-white": "white",
+    "grey": "grey", "gray": "grey", "greyish": "grey", "grayish": "grey", "slate": "grey", "ashy": "grey",
+    "silver": "grey", "silvery": "grey", "grey-brown": "grey",
+    "brown": "brown", "brownish": "brown", "chestnut": "brown", "tawny": "brown", "tan": "brown", "buff": "brown",
+    "buffy": "brown", "fawn": "brown", "cinnamon": "brown", "chocolate": "brown", "sandy": "brown",
+    "beige": "brown", "russet": "brown", "ochre": "brown", "dun": "brown", "bronze": "brown",
+    "rufous": "orange", "rusty": "orange", "orange": "orange", "orangish": "orange", "ginger": "orange",
+    "red": "red", "reddish": "red", "crimson": "red", "scarlet": "red", "vermilion": "red", "carmine": "red",
+    "maroon": "red", "ruby": "red",
+    "yellow": "yellow", "yellowish": "yellow", "golden": "yellow", "gold": "yellow", "lemon": "yellow",
+    "green": "green", "greenish": "green", "olive": "green", "emerald": "green",
+    "blue": "blue", "bluish": "blue", "blueish": "blue", "azure": "blue", "turquoise": "blue", "cobalt": "blue",
+    "ultramarine": "blue", "blue-grey": "blue",
+    "purple": "purple", "purplish": "purple", "violet": "purple", "lilac": "purple", "mauve": "purple",
+    "pink": "pink", "pinkish": "pink", "rosy": "pink",
+}
+PATTERN_WORDS = {
+    "spot": "spots", "spots": "spots", "spotted": "spots", "speckled": "spots", "speckles": "spots",
+    "dotted": "spots", "dots": "spots", "rosettes": "spots",
+    "stripe": "stripes", "stripes": "stripes", "striped": "stripes", "streaked": "stripes", "streaks": "stripes",
+    "streaking": "stripes",
+    "band": "bands", "bands": "bands", "banded": "bands", "barred": "bands", "barring": "bands",
+    "ringed": "bands", "rings": "bands",
+    "mottled": "mottled", "mottling": "mottled", "blotched": "mottled", "blotches": "mottled",
+    "marbled": "mottled", "dappled": "mottled", "patchy": "mottled",
+    "iridescent": "iridescent", "iridescence": "iridescent", "metallic": "iridescent",
+}
+MINOR_PARTS = re.compile(r"^(eyes?|iris|irises|eye-ring|eyering|bill|beak|legs?|feet|foot|claws?|tongue|eggs?|"
+                         r"tips?|tipped|spots?|edges?|edged|margins?|lines?|ring|nails?|teeth|mouth|pupils?)$")
+DESCRIPTION_HEADINGS = re.compile(r"descri|appearance|character|morpholog|identific|physical|plumage|anatomy|"
+                                  r"colou?ration|pelage", re.I)
+LENGTH_RE = re.compile(r"(\d+(?:\.\d+)?)(?:\s*(?:–|-|to|and)\s*(\d+(?:\.\d+)?))?\s*(mm|cm|m)\b(?!\w)")
+
+
+def strip_templates(text: str) -> str:
+    out, depth, i = [], 0, 0
+    while i < len(text):
+        if text.startswith("{{", i):
+            depth += 1
+            i += 2
+        elif text.startswith("}}", i) and depth:
+            depth -= 1
+            i += 2
+        else:
+            if depth == 0:
+                out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def convert_templates(text: str) -> str:
+    """{{convert|25|-|30|cm|in}} → 25–30 cm (before other templates are dropped)."""
+    def repl(m):
+        parts = [p.strip() for p in m.group(1).split("|")]
+        if len(parts) >= 4 and parts[1] in ("-", "–", "to", "and", "or"):
+            return f"{parts[0]}–{parts[2]} {parts[3]}"
+        if len(parts) >= 2:
+            return f"{parts[0]} {parts[1]}"
+        return ""
+    return re.sub(r"\{\{\s*(?:convert|cvt)\s*\|([^{}]*)\}\}", repl, text, flags=re.I)
+
+
+def plain_text(wikitext: str, keep_links: bool) -> str:
+    text = re.sub(r"<!--.*?-->", "", wikitext, flags=re.S)
+    text = re.sub(r"<ref[^>]*/>", "", text)
+    text = re.sub(r"<ref[^>]*>.*?</ref>", "", text, flags=re.S)
+    text = convert_templates(text)
+    text = strip_templates(text)
+    text = re.sub(r"\[\[(?:File|Image):[^\[\]]*(?:\[\[[^\]]*\]\][^\[\]]*)*\]\]", "", text, flags=re.I)
+    if keep_links:
+        text = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", r"\1", text)
+    else:  # links usually name other animals or places: "[[black kite]]"
+        text = re.sub(r"\[\[[^\]]*\]\]", " ", text)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"'{2,}", "", text)
+    return text
+
+
+def description_wikitext(wikitext: str) -> str:
+    """The description-like sections (with their subsections), else the lead."""
+    lines = wikitext.split("\n")
+    chunks, keep_level = [], None
+    lead = []
+    seen_heading = False
+    for line in lines:
+        m = re.match(r"^(=+)\s*(.*?)\s*\1\s*$", line)
+        if m:
+            seen_heading = True
+            level = len(m.group(1))
+            if keep_level is not None and level <= keep_level:
+                keep_level = None
+            if keep_level is None and DESCRIPTION_HEADINGS.search(m.group(2)):
+                keep_level = level
+            continue
+        if keep_level is not None:
+            chunks.append(line)
+        elif not seen_heading:
+            lead.append(line)
+    return "\n".join(chunks) if chunks else "\n".join(lead)
+
+
+def is_species_article(wikitext: str, name: str) -> bool:
+    genus, _, epithet = name.partition(" ")
+    head = wikitext[:6000]
+    if re.search(r"\{\{\s*speciesbox", head, re.I):
+        return bool(re.search(rf"\|\s*species\s*=\s*{re.escape(epithet)}\b", head)) or name in head
+    if re.search(r"\{\{\s*(?:automatic taxobox|taxobox)", head, re.I):
+        return bool(re.search(rf"(?:binomial|taxon)\s*=\s*''?\[?\[?{re.escape(genus)}\s+{re.escape(epithet)}\b", head))
+    return False
+
+
+def analyse_description(wikitext: str) -> dict:
+    section = description_wikitext(wikitext)
+    unlinked = plain_text(section, keep_links=False)
+    linked = plain_text(section, keep_links=True)
+    result: dict = {}
+
+    colors: dict[str, float] = defaultdict(float)
+    patterns: Counter = Counter()
+    tokens = re.findall(r"[A-Za-z]+(?:-[A-Za-z]+)*", unlinked)
+    for k, token in enumerate(tokens):
+        nxt = tokens[k + 1].lower() if k + 1 < len(tokens) else ""
+        if not token.islower():
+            continue  # "Red List", "Black Sea", "Grey Heron"
+        if token in PATTERN_WORDS:
+            patterns[PATTERN_WORDS[token]] += 1
+        parts = token.split("-")
+        hits = [COLOR_WORDS[p] for p in parts if p in COLOR_WORDS]
+        if token in COLOR_WORDS:
+            hits = [COLOR_WORDS[token]]
+        if not hits:
+            continue
+        minor = bool(MINOR_PARTS.match(nxt)) or (len(parts) > 1 and bool(MINOR_PARTS.match(parts[-1])))
+        weight = 0.3 if minor else 1.0
+        for n, colour in enumerate(hits):  # "reddish-brown": mostly brown
+            colors[colour] += weight * (1.0 if n == len(hits) - 1 else 0.5)
+    if colors:
+        top = max(colors.values())
+        chosen = ranked({k: v for k, v in colors.items() if v >= 0.34 * top}, 1.5, 4)
+        if chosen:
+            result["colors"] = chosen
+    chosen_patterns = [p for p, n in patterns.most_common(3) if n >= 2]
+    if chosen_patterns:
+        result["patterns"] = chosen_patterns
+
+    lower = linked.lower()
+    negative = re.search(r"\b(?:no|not|little|slight|minimal|lacks?|without)\b[^.]{0,30}\bdimorph|monomorphic|"
+                         r"sexes (?:are )?(?:alike|similar|identical)|sexes look (?:alike|similar)|"
+                         r"(?:males and females|both sexes) (?:are|look) (?:alike|similar|identical)", lower)
+    positive = re.search(r"sexually dimorphic|sexual dimorphism|sexes differ|"
+                         r"\bfemales? (?:is|are) (?:duller|drabber|paler|browner|less colou?rful|plainer)|"
+                         r"\bmales? (?:is|are) (?:brighter|more colou?rful|more brightly)", lower)
+    if negative:
+        result["sex_looks"] = "similar"
+    elif positive:
+        result["sex_looks"] = "different"
+    size = re.search(r"\b(males?|females?)\b(?: are| is)?(?: generally| usually| slightly| much| significantly|"
+                     r" noticeably| considerably| typically)? (larger|bigger|heavier|smaller|lighter)\b", lower)
+    if size:
+        larger = size.group(2) in ("larger", "bigger", "heavier")
+        male = size.group(1).startswith("male")
+        result["sex_size"] = "male_larger" if larger == male else "female_larger"
+
+    for m in LENGTH_RE.finditer(linked):
+        before = linked[max(0, m.start() - 30): m.start()].lower()
+        after = linked[m.end(): m.end() + 15].lower()
+        unit = {"mm": 0.1, "cm": 1.0, "m": 100.0}[m.group(3)]
+        low = float(m.group(1)) * unit
+        high = float(m.group(2)) * unit if m.group(2) else low
+        value = round((low + high) / 2, 1)
+        if not 0.1 <= value <= 3500 or re.search(r"tail|egg|wing |bill|horn|tusk|antler|ear|leg|neck|culmen", before):
+            continue
+        if re.search(r"wing ?span(?: of| is| up to| about| around| ranges from|:)?[^.;]{0,12}$", before):
+            result.setdefault("wingspan_cm", value)
+        elif (re.search(r"(?:measures?|measuring|body length of|total length of|length of|grows? to)[^.;]{0,15}$",
+                        before) or re.match(r"\s*(?:\([^)]*\)\s*)?(?:long|in (?:total |body )?length)\b", after)):
+            result.setdefault("length_cm", value)
+    return result
+
+
+def fetch_wikipedia(taxa: dict[int, dict], wanted: list[int], cache: Path) -> dict[int, dict]:
+    """Description traits for the wanted taxa from the English Wikipedia article
+    found under the scientific name (following redirects). Cached per name."""
+    cache_file = cache / "wikipedia_descriptions.jsonl"
+    done: dict[str, dict | None] = {}
+    if cache_file.exists():
+        for line in cache_file.read_text().splitlines():
+            entry = json.loads(line)
+            done[entry["name"]] = entry["traits"]
+    names = [taxa[t]["name"] for t in wanted]
+    todo = [n for n in dict.fromkeys(names) if n not in done]
+    log(f"Wikipedia: {len(done)} cached, {len(todo)} to fetch")
+    batches = [todo[i:i + 50] for i in range(0, len(todo), 50)]
+
+    def run(batch):
+        params = {"action": "query", "prop": "revisions", "rvprop": "content", "rvslots": "main",
+                  "titles": "|".join(batch), "redirects": "1", "format": "json", "formatversion": "2"}
+        request = urllib.request.Request(WIKIPEDIA_API + "?" + urllib.parse.urlencode(params),
+                                         headers={"User-Agent": USER_AGENT})
+        for attempt in range(8):
+            try:
+                with urllib.request.urlopen(request, timeout=120) as response:
+                    data = json.load(response)
+                break
+            except Exception as error:  # noqa: BLE001
+                if attempt == 7:
+                    log(f"  giving up on a batch: {error}")
+                    return {}
+                retry = getattr(error, "headers", None) and error.headers.get("Retry-After")
+                time.sleep(float(retry) + 1 if retry and retry.isdigit() else 10 * (attempt + 1))
+        query = data.get("query", {})
+        title_of = {n: n for n in batch}
+        for key in ("normalized", "redirects"):
+            mapping = {e["from"]: e["to"] for e in query.get(key, [])}
+            title_of = {n: mapping.get(t, t) for n, t in title_of.items()}
+        pages = {p["title"]: p for p in query.get("pages", [])}
+        out = {}
+        for name, title in title_of.items():
+            page = pages.get(title)
+            text = None
+            if page and not page.get("missing") and page.get("revisions"):
+                text = page["revisions"][0]["slots"]["main"]["content"]
+            if not text or title == name.split(" ")[0] or not is_species_article(text, name):
+                out[name] = None
+            else:
+                out[name] = analyse_description(text) or {}
+        return out
+
+    # One request at a time: Wikimedia rate-limits content queries per client.
+    with open(cache_file, "a") as out:
+        for n, result in enumerate(map(run, batches), 1):
+            for name, traits in result.items():
+                done[name] = traits
+                out.write(json.dumps({"name": name, "traits": traits}) + "\n")
+            if n % 50 == 0:
+                out.flush()
+                log(f"  {n}/{len(batches)} batches")
+    return {t: done[taxa[t]["name"]] for t in wanted if done.get(taxa[t]["name"])}
+
+
+# ---------------------------------------------------------------------------
+
+SCHEMA = """
+DROP TABLE IF EXISTS taxon_trait;
+CREATE TABLE taxon_trait (
+    taxon_id INTEGER PRIMARY KEY,
+    mass_g REAL,                    -- adult body mass
+    length_cm REAL,                 -- adult length, see length_kind
+    length_kind TEXT,               -- total | body (head and body) | svl (snout-vent) | standard | fork
+    wingspan_cm REAL,
+    sex_size TEXT,                  -- male_larger | female_larger | similar
+    sex_looks TEXT,                 -- different | similar (colour/plumage)
+    colors TEXT,                    -- comma list, main colour first: black,white,grey,brown,orange,red,…
+    patterns TEXT,                  -- comma list: spots,stripes,bands,mottled,iridescent
+    habitats TEXT,                  -- comma list: forest,woodland,shrubland,grassland,desert,rock,wetland,
+                                    --   freshwater,coast,sea,reef,urban
+    lifestyle TEXT,                 -- comma list: ground,trees,water,air,underground
+    activity TEXT,                  -- comma list: day,twilight,night
+    diet TEXT,                      -- comma list, main first: invertebrates,vertebrates,fish,carrion,fruit,
+                                    --   seeds,nectar,plants,plankton,omnivore
+    migration INTEGER,              -- 1 sedentary, 2 partial migrant, 3 migratory (birds)
+    biomes TEXT,                    -- "savanna:62,desert:20": share (%) of the range in each biome
+    sources TEXT                    -- comma list of datasets that contributed
+) WITHOUT ROWID;
+"""
+
+
+def main() -> None:
+    here = Path(__file__).resolve().parent
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--cache-dir", type=Path, default=here / ".cache" / "traits")
+    p.add_argument("--database", type=Path, default=here.parent / "AnimalGuide" / "Resources" / "AnimalGuide.sqlite")
+    p.add_argument("--ranges", type=Path, default=here.parent / "AnimalGuide" / "Resources" / "AnimalRanges.sqlite")
+    p.add_argument("--skip-wikipedia", action="store_true", help="Leave out colours etc. from Wikipedia")
+    p.add_argument("--wikipedia-min-observations", type=int, default=500,
+                   help="Invertebrates need this many iNaturalist observations to be looked up "
+                        "on Wikipedia (vertebrates are always looked up)")
+    p.add_argument("--plumage-threshold", type=float, default=6.0,
+                   help="Male-female plumage score difference (Dale et al. 2015) that counts as "
+                        "'sexes look different'")
+    p.add_argument("--size-ratio", type=float, default=1.15,
+                   help="Male/female mass or length ratio that counts as a size difference")
+    p.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    args = p.parse_args()
+    cache = args.cache_dir
+
+    con = sqlite3.connect(args.database)
+    taxa = {tid: {"name": name, "group": group, "obs": obs}
+            for tid, name, group, obs in con.execute(
+                "SELECT id, scientific_name, iconic_group, observation_count FROM taxon")}
+    log(f"{len(taxa)} taxa in {args.database.name}")
+    traits: dict[int, Traits] = defaultdict(Traits)
+    match = Matcher(taxa)
+
+    # Order matters: the first source to set a field wins (unless it overrides).
+    load_avonet(fetch(cache, "avonet"), match, traits)
+    load_elton_birds(fetch(cache, "elton_birds"), match, traits)
+    load_pantheria(fetch(cache, "pantheria"), match, traits)
+    load_elton_mammals(fetch(cache, "elton_mammals"), match, traits)
+    load_amniote(fetch(cache, "amniote"), match, traits)
+    load_amphibio(fetch(cache, "amphibio"), match, traits)
+    load_lizards(fetch(cache, "lizards"), match, traits)
+    load_fishbase(fetch(cache, "fishbase_species"), fetch(cache, "fishbase_ecology"), match, traits)
+    load_plumage(fetch(cache, "plumage"), match, traits, args.plumage_threshold)
+    for source, n in match.matched.most_common():
+        log(f"  {source}: {n} rows matched")
+    for t in traits.values():
+        derive_sex_size(t, args.size_ratio)
+
+    raster = build_biome_raster(fetch(cache, "ecoregions"), cache)
+    for tid, shares in compute_biomes(args.ranges, raster, set(taxa), args.jobs).items():
+        traits[tid].biomes = shares
+        if "RESOLVE" not in traits[tid].sources:
+            traits[tid].sources.append("RESOLVE")
+
+    if not args.skip_wikipedia:
+        vertebrates = {"Mammalia", "Aves", "Reptilia", "Amphibia", "Actinopterygii"}
+        wanted = [tid for tid, t in sorted(taxa.items(), key=lambda kv: -kv[1]["obs"])
+                  if t["group"] in vertebrates or t["obs"] >= args.wikipedia_min_observations]
+        for tid, found in fetch_wikipedia(taxa, wanted, cache).items():
+            t = traits[tid]
+            for field in ("colors", "patterns", "sex_looks", "sex_size", "wingspan_cm"):
+                t.set(field, found.get(field), "Wikipedia")
+            # Free-text lengths are only trusted where no dataset has lengths (mammal
+            # articles mix head-body, tail and shoulder heights).
+            if found.get("length_cm") and t.length_cm is None and taxa[tid]["group"] not in (
+                    "Mammalia", "Reptilia", "Amphibia", "Actinopterygii"):
+                t.set("length_cm", found["length_cm"], "Wikipedia")
+                t.length_kind = "total"
+
+    rows = []
+    for tid, t in traits.items():
+        if tid not in taxa:
+            continue
+        lists = {f: ",".join(getattr(t, f)) if getattr(t, f) else None for f in LIST_FIELDS}
+        biomes = ",".join(f"{k}:{v}" for k, v in t.biomes.items()) if t.biomes else None
+        rows.append((tid, t.mass_g and round(t.mass_g, 3 if t.mass_g < 10 else 1), t.length_cm, t.length_kind,
+                     t.wingspan_cm, t.sex_size, t.sex_looks, lists["colors"], lists["patterns"], lists["habitats"],
+                     lists["lifestyle"], lists["activity"], lists["diet"], t.migration, biomes,
+                     ",".join(t.sources) or None))
+    con.executescript(SCHEMA)
+    con.executemany(f"INSERT INTO taxon_trait VALUES ({','.join('?' * 16)})", rows)
+    con.execute("INSERT OR REPLACE INTO meta VALUES ('traits_built_at', ?)",
+                (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),))
+    con.commit()
+
+    columns = ["mass_g", "length_cm", "sex_size", "sex_looks", "colors", "patterns", "habitats", "lifestyle",
+               "activity", "diet", "migration", "biomes"]
+    for column in columns:
+        n = con.execute(f"SELECT count(*) FROM taxon_trait WHERE {column} IS NOT NULL").fetchone()[0]
+        log(f"  {column}: {n} taxa")
+    con.execute("VACUUM")
+    con.close()
+    log(f"Wrote {len(rows)} trait rows to {args.database}")
+
+
+if __name__ == "__main__":
+    main()

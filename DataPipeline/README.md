@@ -102,6 +102,53 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
 8. **Aggregation.** Countries are rolled up into UN subregions and continents, using the
    Natural Earth `SUBREGION` and `CONTINENT` fields.
 
+## Animal characteristics (`build_traits.py`)
+
+Run `python3 build_traits.py` after `build_database.py`. It reads both SQLite files and
+(re)writes the `taxon_trait` table in `AnimalGuide.sqlite`. Downloads are cached in
+`.cache/traits/` (about 200 MB). With the Wikipedia cache filled, a run takes about two
+minutes. The first Wikipedia pass takes about 1.5 hours.
+
+Dataset rows are matched to catalog species by scientific name. A name with a different
+Latin gender ending in the same genus (*-us*/*-a*/*-um* …) also counts if it is unique.
+Where several sources have a field, the first in this order wins:
+
+| source | groups | fields |
+|--------|--------|--------|
+| [AVONET](https://doi.org/10.1111/ele.13898) (eBird, then BirdLife and BirdTree taxonomy; CC BY 4.0) | birds | mass, habitat, migration, lifestyle, diet |
+| [EltonTraits 1.0](https://doi.org/10.1890/13-1917.1) | birds, mammals | foraging strata → lifestyle (replaces AVONET's), diet shares → diet, nocturnal / activity |
+| [PanTHERIA](https://doi.org/10.1890/08-1494.1) | mammals | mass, head-body length, activity cycle |
+| [Amniote Life History Database](https://doi.org/10.1890/15-0846R.1) (CC0) | birds, mammals, reptiles | mass, snout-vent length, male and female mass/length |
+| [AmphiBIO](https://doi.org/10.1038/sdata.2017.123) (CC BY 4.0) | amphibians | lifestyle, activity, diet, mass, body size |
+| [Meiri 2018, lizard life history](https://doi.org/10.5061/dryad.55610) (CC0) | lizards | preferred microhabitat → lifestyle |
+| [FishBase](https://www.fishbase.se) v25.04 via [cboettig/fishbase](https://huggingface.co/datasets/cboettig/fishbase) (CC BY-NC 3.0) | fish | maximum length (and female length), weight, fresh/brackish/salt water, reef, streams/lakes, feeding type |
+| [Dale et al. 2015 plumage scores](https://doi.org/10.5061/dryad.1rp0s) (CC0) | songbirds | male vs female plumage → `sex_looks` (difference ≥ `--plumage-threshold`, default 6 points) |
+| [RESOLVE Ecoregions 2017](https://ecoregions.appspot.com) (CC BY 4.0) | all with a range map | biomes |
+| English Wikipedia (CC BY-SA 4.0) | vertebrates, and invertebrates with ≥ `--wikipedia-min-observations` (500) observations | colours, patterns, sex differences, wingspan; length for birds and invertebrates |
+
+- **Sex differences.** Male/female mass (or length) ratios of at least `--size-ratio`
+  (1.15) give `male_larger` / `female_larger`. Plumage scores come next. Wikipedia
+  phrases such as "sexually dimorphic", "the sexes are alike" or "males are larger" are
+  used only where no dataset has the field.
+- **Biomes.** The ecoregions are rasterized to 0.1° cells, and the 14 biomes plus "rock
+  and ice" are kept. Each range from `AnimalRanges.sqlite` is sampled on that grid
+  (area-weighted by latitude), and the share of each biome is stored when it is at
+  least 3 %. Range cells along coasts reach into the sea, so the sea is dropped unless it
+  covers at least half of the range.
+- **Wikipedia.** The script looks up the article under the scientific name (following
+  redirects, 50 pages per request, one request at a time). It keeps the article only if
+  its taxobox names that species, so a redirect to a genus page is skipped. Then it reads
+  the *Description* / *Appearance* / *Plumage* … sections, or the lead if there are none.
+  Colours are counted from lowercase colour words (*rufous* → orange, *olive* → green …).
+  Capitalised names ("Red List", "Black Sea") and linked text (other species) are skipped.
+  Colours of the eyes, bill and legs count less. Up to four colours with at least a third
+  of the top colour's weight are kept. Pattern words (spotted, striped, barred, mottled,
+  iridescent) need two mentions. Answers are cached in `.cache/traits/wikipedia_descriptions.jsonl`.
+  `--skip-wikipedia` leaves these fields out.
+
+Licence note: FishBase data is CC BY-NC. Before the app is sold, drop `load_fishbase` or
+get permission from FishBase.
+
 ## Schema
 
 | table             | columns |
@@ -112,6 +159,7 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
 | `vernacular_name` | `taxon_id`, `language`, `name` (non-English preferred names, for taxa and higher taxa) |
 | `region`          | `key` (integer), `id` (`country:KE`, `subregion:eastern-africa`, `continent:africa`), `kind`, `name`, `iso_code`, `continent`, `subregion`, `parent_id`, `label_lat`, `label_lon`, `taxon_count` |
 | `region_taxon`    | `region_key`, `taxon_id` (indexed both ways), `observation_count` (iNaturalist observations in that region) |
+| `taxon_trait`     | `taxon_id`, `mass_g`, `length_cm`, `length_kind` (`total`/`body`/`svl`/`standard`/`fork`), `wingspan_cm`, `sex_size` (`male_larger`/`female_larger`/`similar`), `sex_looks` (`different`/`similar`), comma lists `colors`, `patterns`, `habitats`, `lifestyle`, `activity`, `diet`, `migration` (1–3), `biomes` (`savanna:62,desert:20`), `sources` — written by `build_traits.py` |
 
 `AnimalRanges.sqlite` holds `meta` (`quantum`, ...) and `taxon_range(taxon_id, min_lon,
 min_lat, max_lon, max_lat, shape)`. `shape` is raw DEFLATE (what Apple's
