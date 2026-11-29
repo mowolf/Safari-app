@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Lets the user pick one or more countries, UN subregions (e.g. "Eastern Africa")
-/// or continents. Tapping a row toggles it; the selection is applied with Done.
+/// or continents. Tapping a row toggles it; the selection is applied with the Done button pinned to the bottom.
 struct RegionPickerView: View {
     @Binding var selection: [String]
     @Environment(AnimalLibrary.self) private var library
@@ -59,13 +59,23 @@ struct RegionPickerView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close", systemImage: "xmark") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        selection = draft
-                        dismiss()
-                    }
-                    .disabled(draft.isEmpty)
+            }
+            // A persistent bottom button rather than a toolbar item: the navigation bar's
+            // items hide while the search field is active, and this inset stays above the keyboard.
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    selection = draft
+                    dismiss()
+                } label: {
+                    Text("Done")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
                 }
+                .buttonStyle(.glassProminent)
+                .disabled(draft.isEmpty)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
             }
             .onAppear { draft = selection }
         }
