@@ -36,6 +36,11 @@ struct ExploreView: View {
                             .buttonStyle(.glassProminent)
                     }
                     .navigationTitle("Animal Guide")
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            SettingsButton()
+                        }
+                    }
                 }
             }
         }

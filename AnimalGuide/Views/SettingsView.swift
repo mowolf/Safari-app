@@ -1,0 +1,146 @@
+import SwiftUI
+import SwiftData
+import UniformTypeIdentifiers
+
+/// App settings: life list backup (export / import), catalog info and data sources.
+struct SettingsView: View {
+    @Environment(AnimalLibrary.self) private var library
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @Query private var records: [SeenAnimal]
+
+    @State private var exportDocument: LifeListDocument?
+    @State private var isImporting = false
+    @State private var alert: AlertMessage?
+
+    private struct AlertMessage: Identifiable {
+        let id = UUID()
+        let title: String
+        let message: String
+    }
+
+    private var sightingCount: Int { records.reduce(0) { $0 + $1.sightings.count } }
+
+    private var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "–"
+        let build = info?["CFBundleVersion"] as? String
+        return build.map { "\(version) (\($0))" } ?? version
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                lifeListSection
+                catalogSection
+                sourcesSection
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .fileExporter(isPresented: Binding(get: { exportDocument != nil },
+                                               set: { if !$0 { exportDocument = nil } }),
+                          document: exportDocument,
+                          contentType: .json,
+                          defaultFilename: exportFilename) { result in
+                if case .failure(let error) = result {
+                    alert = AlertMessage(title: String(localized: "Export Failed"), message: error.localizedDescription)
+                }
+            }
+            .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
+                importFile(result)
+            }
+            .alert(alert?.title ?? "", isPresented: Binding(get: { alert != nil }, set: { if !$0 { alert = nil } }),
+                   presenting: alert) { _ in
+                Button("OK") {}
+            } message: { alert in
+                Text(alert.message)
+            }
+        }
+    }
+
+    // MARK: Sections
+
+    private var lifeListSection: some View {
+        Section {
+            LabeledContent("Animals", value: records.count.formatted())
+            LabeledContent("Sightings", value: sightingCount.formatted())
+            Button("Export Life List", systemImage: "square.and.arrow.up", action: export)
+                .disabled(records.isEmpty)
+            Button("Import Life List", systemImage: "square.and.arrow.down") { isImporting = true }
+        } header: {
+            Text("Life List")
+        } footer: {
+            Text("Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.")
+        }
+    }
+
+    private var catalogSection: some View {
+        Section("Catalog") {
+            LabeledContent("Animals", value: library.info["taxa"] ?? "–")
+            LabeledContent("Regions", value: library.info["regions"] ?? "–")
+            LabeledContent("Range map version", value: library.info["geomodel_version"] ?? "–")
+            if let built = library.info["built_at"] {
+                LabeledContent("Built", value: built)
+            }
+            LabeledContent("Version", value: appVersion)
+        }
+    }
+
+    private var sourcesSection: some View {
+        Section {
+            Link("iNaturalist Taxonomy", destination: URL(string: "https://www.inaturalist.org/taxa/inaturalist-taxonomy.dwca.zip")!)
+            Link("iNaturalist Open Range Maps", destination: URL(string: "https://www.inaturalist.org/pages/range_maps")!)
+            Link("Natural Earth country borders", destination: URL(string: "https://www.naturalearthdata.com")!)
+        } header: {
+            Text("Data Sources")
+        } footer: {
+            Text("Animal names and taxonomy come from the iNaturalist taxonomy export. Which animals live in a region is derived from the iNaturalist Open Range Maps (CC BY 4.0), intersected with Natural Earth country borders. Small spill-overs of a range across a border are ignored. Range maps are model estimates, so lists may include vagrants or miss rare species. Photos are loaded from iNaturalist and belong to their credited authors.")
+        }
+    }
+
+    // MARK: Export / import
+
+    private var exportFilename: String {
+        "Animal Guide Life List \(Date.now.formatted(.iso8601.year().month().day()))"
+    }
+
+    private func export() {
+        do {
+            exportDocument = LifeListDocument(data: try LifeListArchive(records: records).encoded())
+        } catch {
+            alert = AlertMessage(title: String(localized: "Export Failed"), message: error.localizedDescription)
+        }
+    }
+
+    private func importFile(_ result: Result<URL, Error>) {
+        do {
+            let url = try result.get()
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            let archive = try LifeListArchive.decode(try Data(contentsOf: url))
+            let imported = try modelContext.importLifeList(archive)
+            alert = AlertMessage(
+                title: String(localized: "Life List Imported"),
+                message: String(localized: "New animals: \(imported.newAnimals)\nNew sightings: \(imported.newSightings)"))
+        } catch {
+            alert = AlertMessage(title: String(localized: "Import Failed"), message: error.localizedDescription)
+        }
+    }
+}
+
+/// Toolbar button that opens the settings sheet.
+struct SettingsButton: View {
+    @State private var isShowingSettings = false
+
+    var body: some View {
+        Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
+            .sheet(isPresented: $isShowingSettings) {
+                SettingsView()
+            }
+    }
+}

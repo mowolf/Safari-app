@@ -251,16 +251,6 @@
         }
       }
     },
-    "About Animal Guide": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Über Animal Guide"
-          }
-        }
-      }
-    },
     "Add Another Sighting": {
       "localizations": {
         "de": {
@@ -568,6 +558,16 @@
         }
       }
     },
+    "Choose on Map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Karte wählen"
+          }
+        }
+      }
+    },
     "Class": {
       "localizations": {
         "de": {
@@ -618,12 +618,32 @@
         }
       }
     },
+    "Coordinates": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koordinaten"
+          }
+        }
+      }
+    },
     "Could Not Load Animals": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Tiere konnten nicht geladen werden"
+          }
+        }
+      }
+    },
+    "Could not determine your location.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Standort konnte nicht ermittelt werden."
           }
         }
       }
@@ -782,6 +802,36 @@
         }
       }
     },
+    "Export Failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Export Life List": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste exportieren"
+          }
+        }
+      }
+    },
+    "Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportiert alle Tiere deiner Liste mit ihren Sichtungen als JSON-Datei. Beim Import werden die Tiere und Sichtungen aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben."
+          }
+        }
+      }
+    },
     "Families": {
       "localizations": {
         "de": {
@@ -862,6 +912,16 @@
         }
       }
     },
+    "GPS position": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPS-Position"
+          }
+        }
+      }
+    },
     "Genus": {
       "localizations": {
         "de": {
@@ -888,6 +948,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesehene Tiere ausblenden"
+          }
+        }
+      }
+    },
+    "Import Failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Import Life List": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste importieren"
           }
         }
       }
@@ -922,12 +1002,32 @@
         }
       }
     },
+    "Life List Imported": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste importiert"
+          }
+        }
+      }
+    },
     "Loading animals…": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Tiere werden geladen …"
+          }
+        }
+      }
+    },
+    "Locating…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standort wird ermittelt …"
           }
         }
       }
@@ -942,12 +1042,32 @@
         }
       }
     },
+    "Location access is turned off. Allow it for Animal Guide in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Standortzugriff ist ausgeschaltet. Erlaube ihn für Animal Guide in den Einstellungen."
+          }
+        }
+      }
+    },
     "Mammals": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Säugetiere"
+          }
+        }
+      }
+    },
+    "Map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte"
           }
         }
       }
@@ -1061,6 +1181,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neue Sichtung"
+          }
+        }
+      }
+    },
+    "New animals: %lld\nNew sightings: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Tiere: %1$lld\nNeue Sichtungen: %2$lld"
           }
         }
       }
@@ -1185,6 +1315,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch nichts gesehen"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
           }
         }
       }
@@ -1391,6 +1531,16 @@
         }
       }
     },
+    "Remove Pin": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markierung entfernen"
+          }
+        }
+      }
+    },
     "Remove from your life list?": {
       "localizations": {
         "de": {
@@ -1407,6 +1557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reptilien"
+          }
+        }
+      }
+    },
+    "Satellite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satellit"
           }
         }
       }
@@ -1481,6 +1641,16 @@
         }
       }
     },
+    "Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen"
+          }
+        }
+      }
+    },
     "Seven seas (open ocean)": {
       "localizations": {
         "de": {
@@ -1528,6 +1698,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld von %2$lld Treffern. Verfeinere die Suche, um mehr zu sehen."
+          }
+        }
+      }
+    },
+    "Sightings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtungen"
           }
         }
       }
@@ -1627,6 +1807,26 @@
         }
       }
     },
+    "This file is not an Animal Guide life list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei ist keine Liste aus Animal Guide."
+          }
+        }
+      }
+    },
+    "This life list was exported by a newer version of Animal Guide.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Liste wurde mit einer neueren Version von Animal Guide exportiert."
+          }
+        }
+      }
+    },
     "Unclassified": {
       "localizations": {
         "de": {
@@ -1653,6 +1853,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht mehr als gesehen markieren"
+          }
+        }
+      }
+    },
+    "Use Current Location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuellen Standort verwenden"
+          }
+        }
+      }
+    },
+    "Use This Location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Ort verwenden"
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
           }
         }
       }

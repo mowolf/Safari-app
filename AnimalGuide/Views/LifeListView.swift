@@ -18,7 +18,6 @@ struct LifeListView: View {
     @Query(sort: \SeenAnimal.seenAt, order: .reverse) private var records: [SeenAnimal]
     @State private var searchText = ""
     @State private var groupFilter: AnimalGroup?
-    @State private var isShowingAbout = false
     @AppStorage("lifeListSort") private var sortOrder = SortOrder.recent
 
     private var visibleRecords: [SeenAnimal] {
@@ -44,10 +43,13 @@ struct LifeListView: View {
                 if !records.isEmpty {
                     Section {
                         LifeListSummary(records: records)
+                    }
+                    Section {
                         GroupFilterBar(selection: $groupFilter,
                                        counts: records.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                     }
                 }
                 Section {
@@ -82,7 +84,7 @@ struct LifeListView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("About", systemImage: "info.circle") { isShowingAbout = true }
+                    SettingsButton()
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Sort", systemImage: "arrow.up.arrow.down") {
@@ -91,9 +93,6 @@ struct LifeListView: View {
                         }
                     }
                 }
-            }
-            .sheet(isPresented: $isShowingAbout) {
-                AboutView()
             }
         }
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Adds or edits one sighting: an optional date, country and place.
+/// Adds or edits one sighting: an optional date, GPS position, country and place.
 struct SightingEditorView: View {
     let animal: Animal
     /// The sighting to edit, or nil to add a new one.
@@ -15,6 +15,11 @@ struct SightingEditorView: View {
     @State private var date = Date.now
     @State private var countryCode: String?
     @State private var location = ""
+    @State private var point: GeoPoint?
+    @State private var isLocating = false
+    @State private var locationError: String?
+    /// Place name last filled in from the pin, so a new pin may replace it.
+    @State private var autoFilledPlace: String?
 
     var body: some View {
         NavigationStack {
@@ -26,7 +31,37 @@ struct SightingEditorView: View {
                             .datePickerStyle(.graphical)
                     }
                 }
-                Section("Location") {
+                Section {
+                    if let point {
+                        SightingMapPreview(point: point)
+                            .frame(height: 160)
+                            .listRowInsets(EdgeInsets())
+                        LabeledContent("Coordinates") {
+                            Text(point.formatted).monospacedDigit()
+                        }
+                    }
+                    Button(action: useCurrentLocation) {
+                        Label {
+                            Text(isLocating ? LocalizedStringKey("Locating…") : "Use Current Location")
+                        } icon: {
+                            if isLocating {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "location.fill")
+                            }
+                        }
+                    }
+                    .disabled(isLocating)
+                    NavigationLink {
+                        MapLocationPicker(point: $point)
+                    } label: {
+                        Label("Choose on Map", systemImage: "map")
+                    }
+                    if point != nil {
+                        Button("Remove Pin", systemImage: "mappin.slash", role: .destructive) {
+                            withAnimation { point = nil }
+                        }
+                    }
                     NavigationLink {
                         CountryPickerView(selection: $countryCode, suggested: suggestedCountries)
                     } label: {
@@ -41,6 +76,12 @@ struct SightingEditorView: View {
                         }
                     }
                     TextField("Place, e.g. Masai Mara", text: $location)
+                } header: {
+                    Text("Location")
+                } footer: {
+                    if let locationError {
+                        Text(locationError)
+                    }
                 }
                 if let sighting {
                     Section {
@@ -63,6 +104,10 @@ struct SightingEditorView: View {
                 }
             }
             .onAppear(perform: load)
+            .onChange(of: point) { _, newPoint in
+                guard let newPoint, newPoint != sighting?.point else { return }
+                Task { await fillPlace(from: newPoint) }
+            }
         }
     }
 
@@ -72,6 +117,34 @@ struct SightingEditorView: View {
         date = sighting.date ?? .now
         countryCode = sighting.countryCode
         location = sighting.location ?? ""
+        point = sighting.point
+    }
+
+    private func useCurrentLocation() {
+        isLocating = true
+        locationError = nil
+        Task {
+            defer { isLocating = false }
+            do {
+                let current = try await LocationLookup.currentPosition()
+                withAnimation { point = current }
+            } catch {
+                locationError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Sets the country (and an empty place) from a newly placed pin.
+    private func fillPlace(from newPoint: GeoPoint) async {
+        guard let place = await LocationLookup.place(at: newPoint), point == newPoint else { return }
+        if let code = place.countryCode, code.count == 2 {
+            countryCode = code.uppercased()
+        }
+        let current = location.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let name = place.name, current.isEmpty || current == autoFilledPlace {
+            location = name
+            autoFilledPlace = name
+        }
     }
 
     private func save() {
@@ -80,6 +153,8 @@ struct SightingEditorView: View {
         target.date = hasDate ? Calendar.current.startOfDay(for: date) : nil
         target.countryCode = countryCode
         target.location = place.isEmpty ? nil : place
+        target.latitude = point?.latitude
+        target.longitude = point?.longitude
         if sighting == nil {
             modelContext.addSighting(target, to: animal)
         } else {
@@ -175,13 +250,18 @@ struct SightingRow: View {
             .frame(width: 32)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(sighting.placeDescription ?? String(localized: "Unknown location"))
+                Text(sighting.placeDescription ?? sighting.point?.formatted ?? String(localized: "Unknown location"))
                     .font(.subheadline.weight(.semibold))
-                Group {
+                HStack(spacing: 6) {
                     if let date = sighting.date {
                         Text(date, format: .dateTime.day().month(.wide).year())
                     } else {
                         Text("No date")
+                    }
+                    if sighting.point != nil {
+                        Image(systemName: "location.fill")
+                            .imageScale(.small)
+                            .accessibilityLabel("GPS position")
                     }
                 }
                 .font(.caption)

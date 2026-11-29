@@ -72,6 +72,9 @@ struct BrowseView: View {
         .navigationTitle(title)
         .toolbar {
             if let changeRegion {
+                ToolbarItem(placement: .topBarLeading) {
+                    SettingsButton()
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Change Region", systemImage: "globe.europe.africa", action: changeRegion)
                 }

@@ -24,6 +24,15 @@ final class SeenAnimal {
         self.seenAt = seenAt
     }
 
+    /// Restores a record from an exported life list.
+    init(taxonID: Int, scientificName: String, commonName: String?, groupRawValue: String, seenAt: Date) {
+        self.taxonID = taxonID
+        self.scientificName = scientificName
+        self.commonName = commonName
+        self.groupRawValue = groupRawValue
+        self.seenAt = seenAt
+    }
+
     var group: AnimalGroup { AnimalGroup(iconicGroup: groupRawValue) }
     var displayName: String { commonName ?? scientificName }
 
@@ -70,13 +79,19 @@ final class Sighting {
     var countryCode: String?
     /// Free-text place, e.g. "Masai Mara".
     var location: String?
+    /// GPS position of the sighting (WGS 84), picked on a map or from the device.
+    var latitude: Double?
+    var longitude: Double?
     var createdAt: Date = Date.now
     var animal: SeenAnimal?
 
-    init(date: Date? = nil, countryCode: String? = nil, location: String? = nil) {
+    init(date: Date? = nil, countryCode: String? = nil, location: String? = nil,
+         latitude: Double? = nil, longitude: Double? = nil) {
         self.date = date
         self.countryCode = countryCode
         self.location = location
+        self.latitude = latitude
+        self.longitude = longitude
         self.createdAt = .now
     }
 

@@ -3,7 +3,7 @@
 import json, sys
 de = {
  "Selected": "Ausgewählt", "Choose Regions": "Regionen wählen", "Remove %@": "%@ entfernen",
- "About": "Info", "About Animal Guide": "Über Animal Guide", "All": "Alle", "All Animals": "Alle Tiere",
+ "About": "Info", "All": "Alle", "All Animals": "Alle Tiere",
  "All %lld species": "Alle %lld Arten", "All of %@": "Ganz %@", "All seen": "Alle gesehen",
  "Amphibians": "Amphibien", "Animal Groups": "Tiergruppen", "Animal Guide": "Animal Guide",
  "Animal Not Found": "Tier nicht gefunden",
@@ -51,6 +51,20 @@ de = {
  "No date": "Kein Datum", "Remove from your life list?": "Aus deiner Liste entfernen?",
  "Its recorded sightings will be deleted too.": "Die erfassten Sichtungen werden ebenfalls gelöscht.",
  "Add Date & Location": "Datum & Ort hinzufügen", "Add Another Sighting": "Weitere Sichtung hinzufügen",
+ "Settings": "Einstellungen", "Sightings": "Sichtungen", "Version": "Version", "OK": "OK",
+ "Export Life List": "Liste exportieren", "Import Life List": "Liste importieren",
+ "Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.":
+   "Exportiert alle Tiere deiner Liste mit ihren Sichtungen als JSON-Datei. Beim Import werden die Tiere und Sichtungen aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben.",
+ "Export Failed": "Export fehlgeschlagen", "Import Failed": "Import fehlgeschlagen",
+ "Life List Imported": "Liste importiert",
+ "New animals: %lld\nNew sightings: %lld": "Neue Tiere: %1$lld\nNeue Sichtungen: %2$lld",
+ "This file is not an Animal Guide life list.": "Diese Datei ist keine Liste aus Animal Guide.",
+ "This life list was exported by a newer version of Animal Guide.": "Diese Liste wurde mit einer neueren Version von Animal Guide exportiert.",
+ "Location access is turned off. Allow it for Animal Guide in Settings.": "Der Standortzugriff ist ausgeschaltet. Erlaube ihn für Animal Guide in den Einstellungen.",
+ "Could not determine your location.": "Dein Standort konnte nicht ermittelt werden.",
+ "Use Current Location": "Aktuellen Standort verwenden", "Locating…": "Standort wird ermittelt …",
+ "Choose on Map": "Auf Karte wählen", "Use This Location": "Diesen Ort verwenden", "Remove Pin": "Markierung entfernen",
+ "Coordinates": "Koordinaten", "Map": "Karte", "Satellite": "Satellit", "GPS position": "GPS-Position",
  # Natural Earth subregions and continents
  "Africa": "Afrika", "Asia": "Asien", "Europe": "Europa", "North America": "Nordamerika",
  "South America": "Südamerika", "Oceania": "Ozeanien", "Antarctica": "Antarktis",
