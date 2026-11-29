@@ -21,7 +21,7 @@ struct SettingsView: View {
         let message: String
     }
 
-    private var sightingCount: Int { records.reduce(0) { $0 + $1.sightings.count } }
+    private var sightingCount: Int { records.reduce(0) { $0 + $1.allSightings.count } }
 
     private var appVersion: String {
         let info = Bundle.main.infoDictionary
@@ -81,7 +81,7 @@ struct SettingsView: View {
         } header: {
             Text("Life List")
         } footer: {
-            Text("Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.")
+            Text("Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.")
         }
     }
 

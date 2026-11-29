@@ -43,8 +43,10 @@ final class RegionCatalog {
         self.regionIDs = Set(regions.map(\.id))
     }
 
+    var displayName: String { Self.displayName(for: regions) }
+
     /// "Kenya", "Kenya & Tanzania", or "Kenya +2".
-    var displayName: String {
+    static func displayName(for regions: [Region]) -> String {
         let names = regions.map(\.displayName)
         switch names.count {
         case 0: return ""

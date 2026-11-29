@@ -307,7 +307,7 @@ extension ModelContext {
     /// Toggles "seen", but asks first (via `confirm`) when unmarking would
     /// delete recorded sightings.
     func toggleSeen(_ animal: Animal, confirm: (Animal) -> Void) {
-        if let record = seenRecord(for: animal), !record.sightings.isEmpty {
+        if let record = seenRecord(for: animal), !record.allSightings.isEmpty {
             confirm(animal)
         } else {
             withAnimation { toggleSeen(animal) }

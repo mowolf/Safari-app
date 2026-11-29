@@ -129,7 +129,7 @@ extension ModelContext {
                 result.newAnimals += 1
             }
 
-            var known = Set(record.sightings.map(Self.sightingKey))
+            var known = Set(record.allSightings.map(Self.sightingKey))
             for item in entry.sightings {
                 let sighting = Sighting(date: item.date, countryCode: item.countryCode, location: item.location,
                                         latitude: item.latitude, longitude: item.longitude)

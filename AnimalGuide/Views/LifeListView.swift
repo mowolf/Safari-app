@@ -62,7 +62,7 @@ struct LifeListView: View {
                     .onDelete { offsets in
                         let selected = offsets.map { visible[$0] }
                         // Ask first when recorded sightings would be deleted too, as elsewhere.
-                        if selected.contains(where: { !$0.sightings.isEmpty }) {
+                        if selected.contains(where: { !$0.allSightings.isEmpty }) {
                             pendingDeletion = selected
                         } else {
                             delete(selected)

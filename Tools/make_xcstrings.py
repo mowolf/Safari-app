@@ -1,5 +1,6 @@
 # Regenerates AnimalGuide/Localizable.xcstrings (German UI strings, plurals and
-# Natural Earth region names): python3 Tools/make_xcstrings.py AnimalGuide/Localizable.xcstrings
+# Natural Earth region names) and the widget's catalog:
+#   python3 Tools/make_xcstrings.py AnimalGuide/Localizable.xcstrings AnimalGuideWidget/Localizable.xcstrings
 import json, sys
 de = {
  "Selected": "Ausgewählt", "Choose Regions": "Regionen wählen", "Remove %@": "%@ entfernen",
@@ -53,8 +54,8 @@ de = {
  "Add Date & Location": "Datum & Ort hinzufügen", "Add Another Sighting": "Weitere Sichtung hinzufügen",
  "Settings": "Einstellungen", "Cancel": "Abbrechen", "Sightings": "Sichtungen", "Version": "Version", "OK": "OK",
  "Export Life List": "Liste exportieren", "Import Life List": "Liste importieren",
- "Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.":
-   "Exportiert alle Tiere deiner Liste mit ihren Sichtungen als JSON-Datei. Beim Import werden die Tiere und Sichtungen aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben.",
+ "Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.":
+   "Deine Liste wird über iCloud mit deinen anderen Geräten abgeglichen. Exportiert alle Tiere deiner Liste mit ihren Sichtungen als JSON-Datei. Beim Import werden die Tiere und Sichtungen aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben.",
  "Export Failed": "Export fehlgeschlagen", "Import Failed": "Import fehlgeschlagen",
  "Life List Imported": "Liste importiert",
  "New animals: %lld\nNew sightings: %lld": "Neue Tiere: %1$lld\nNeue Sichtungen: %2$lld",
@@ -145,6 +146,29 @@ de = {
  "Lion": "Löwe", "Elephant": "Elefant", "Giraffe": "Giraffe", "Zebra": "Zebra", "Leopard": "Leopard",
  "Cheetah": "Gepard", "Rhino": "Nashorn", "Tiger": "Tiger", "Gorilla": "Gorilla",
  "Lilac-breasted Roller": "Gabelracke", "Meerkat": "Erdmännchen", "Hippo": "Flusspferd",
+ # Offline download
+ "Download for Offline Use": "Für offline laden", "%@ downloaded": "%@ geladen",
+ "Save photos and descriptions of the animals in %@, so they show without a connection on safari. Animal lists, range maps and characteristics always work offline.":
+   "Speichere Fotos und Beschreibungen der Tiere in %@, damit sie auf Safari auch ohne Verbindung angezeigt werden. Tierlisten, Verbreitungskarten und Merkmale funktionieren immer offline.",
+ "Download %lld Animals": "%lld Tiere laden",
+ "Keep Animal Guide open while it downloads; the screen stays on until it is done. Downloaded photos can be deleted in Settings.":
+   "Lass Animal Guide während des Ladens geöffnet; der Bildschirm bleibt bis zum Ende an. Geladene Fotos kannst du in den Einstellungen löschen.",
+ "%lld most observed": "Die %lld am häufigsten beobachteten", "All %lld animals": "Alle %lld Tiere",
+ "Large photos for animal pages": "Große Fotos für Tierseiten", "Estimated size": "Geschätzte Größe",
+ "Already saved": "Bereits gespeichert", "%lld of %lld": "%1$lld von %2$lld",
+ "Saved %lld animals of %@.": "%1$lld Tiere aus %2$@ gespeichert.",
+ "%lld could not be loaded. Try again with a better connection.": "%lld konnten nicht geladen werden. Versuche es mit einer besseren Verbindung erneut.",
+ "Download stopped. Animals saved so far stay on the device.": "Download gestoppt. Bereits gespeicherte Tiere bleiben auf dem Gerät.",
+ "Downloading %@…": "%@ wird geladen …", "%lld of %lld animals": "%1$lld von %2$lld Tieren",
+ "Stop Download": "Download stoppen",
+ "You can close this screen; the download continues while Animal Guide is open.":
+   "Du kannst diese Ansicht schließen; der Download läuft weiter, solange Animal Guide geöffnet ist.",
+ # Widget
+ "Life List Progress": "Fortschritt deiner Liste",
+ "How many animals of your region you have seen, and the latest ones.": "Wie viele Tiere deiner Region du gesehen hast, und die neuesten.",
+ "of %lld seen": "von %lld gesehen", "%lld of %lld seen": "%1$lld von %2$lld gesehen",
+ "%lld animal seen": "%lld Tier gesehen", "%lld animals seen": "%lld Tiere gesehen",
+ "Animals you mark as seen appear here.": "Tiere, die du als gesehen markierst, erscheinen hier.",
  # Natural Earth subregions and continents
  "Africa": "Afrika", "Asia": "Asien", "Europe": "Europa", "North America": "Nordamerika",
  "South America": "Südamerika", "Oceania": "Ozeanien", "Antarctica": "Antarktis",
@@ -195,3 +219,12 @@ for k, forms in plurals.items():
 json.dump({"sourceLanguage": "en", "strings": dict(sorted(strings.items())), "version": "1.0"},
           open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 print(len(strings), "strings")
+
+# The widget extension has its own catalog with just its strings.
+widget_keys = ["Life List Progress", "How many animals of your region you have seen, and the latest ones.",
+               "of %lld seen", "%lld of %lld seen", "animal seen", "animals seen", "%lld animal seen",
+               "%lld animals seen", "Animals you mark as seen appear here.", "Life List"]
+if len(sys.argv) > 2:
+    json.dump({"sourceLanguage": "en", "strings": {k: strings[k] for k in sorted(widget_keys)}, "version": "1.0"},
+              open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print(len(widget_keys), "widget strings")

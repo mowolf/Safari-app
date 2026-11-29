@@ -128,7 +128,7 @@ struct AnimalDetailView: View {
                     .font(.headline)
                     Spacer()
                     Button("Remove", role: .destructive) {
-                        if seenRecord.sightings.isEmpty {
+                        if seenRecord.allSightings.isEmpty {
                             withAnimation { modelContext.toggleSeen(animal) }
                         } else {
                             isConfirmingRemove = true
@@ -155,7 +155,7 @@ struct AnimalDetailView: View {
                 }
 
                 Button { isAddingSighting = true } label: {
-                    Label(seenRecord.sightings.isEmpty ? LocalizedStringKey("Add Date & Location") : "Add Another Sighting",
+                    Label(seenRecord.allSightings.isEmpty ? LocalizedStringKey("Add Date & Location") : "Add Another Sighting",
                           systemImage: "plus")
                         .frame(maxWidth: .infinity)
                 }

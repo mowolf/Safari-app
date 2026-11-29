@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ downloaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ geladen"
+          }
+        }
+      }
+    },
+    "%lld animal seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tier gesehen"
+          }
+        }
+      }
+    },
     "%lld animals": {
       "localizations": {
         "en": {
@@ -77,6 +97,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld animals seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tiere gesehen"
           }
         }
       }
@@ -161,6 +191,16 @@
         }
       }
     },
+    "%lld could not be loaded. Try again with a better connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld konnten nicht geladen werden. Versuche es mit einer besseren Verbindung erneut."
+          }
+        }
+      }
+    },
     "%lld countries": {
       "localizations": {
         "en": {
@@ -197,6 +237,46 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld most observed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die %lld am häufigsten beobachteten"
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld animals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Tieren"
+          }
+        }
+      }
+    },
+    "%lld of %lld seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld gesehen"
           }
         }
       }
@@ -402,6 +482,16 @@
         }
       }
     },
+    "All %lld animals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld Tiere"
+          }
+        }
+      }
+    },
     "All %lld species": {
       "localizations": {
         "de": {
@@ -448,6 +538,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle gesehen"
+          }
+        }
+      }
+    },
+    "Already saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereits gespeichert"
           }
         }
       }
@@ -558,6 +658,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiere"
+          }
+        }
+      }
+    },
+    "Animals you mark as seen appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiere, die du als gesehen markierst, erscheinen hier."
           }
         }
       }
@@ -1158,6 +1268,46 @@
         }
       }
     },
+    "Download %lld Animals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tiere laden"
+          }
+        }
+      }
+    },
+    "Download for Offline Use": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für offline laden"
+          }
+        }
+      }
+    },
+    "Download stopped. Animals saved so far stay on the device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download gestoppt. Bereits gespeicherte Tiere bleiben auf dem Gerät."
+          }
+        }
+      }
+    },
+    "Downloading %@…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird geladen …"
+          }
+        }
+      }
+    },
     "Duck to eagle": {
       "localizations": {
         "de": {
@@ -1271,6 +1421,16 @@
         }
       }
     },
+    "Estimated size": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätzte Größe"
+          }
+        }
+      }
+    },
     "Europe": {
       "localizations": {
         "de": {
@@ -1308,16 +1468,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Liste exportieren"
-          }
-        }
-      }
-    },
-    "Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportiert alle Tiere deiner Liste mit ihren Sichtungen als JSON-Datei. Beim Import werden die Tiere und Sichtungen aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben."
           }
         }
       }
@@ -1602,6 +1752,16 @@
         }
       }
     },
+    "How many animals of your region you have seen, and the latest ones.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie viele Tiere deiner Region du gesehen hast, und die neuesten."
+          }
+        }
+      }
+    },
     "Icon photos from iNaturalist, dedicated to the public domain (CC0) by %@.": {
       "localizations": {
         "de": {
@@ -1702,6 +1862,16 @@
         }
       }
     },
+    "Keep Animal Guide open while it downloads; the screen stays on until it is done. Downloaded photos can be deleted in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass Animal Guide während des Ladens geöffnet; der Bildschirm bleibt bis zum Ende an. Geladene Fotos kannst du in den Einstellungen löschen."
+          }
+        }
+      }
+    },
     "Landscape": {
       "localizations": {
         "de": {
@@ -1718,6 +1888,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Groß"
+          }
+        }
+      }
+    },
+    "Large photos for animal pages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Große Fotos für Tierseiten"
           }
         }
       }
@@ -1788,6 +1968,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Liste importiert"
+          }
+        }
+      }
+    },
+    "Life List Progress": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortschritt deiner Liste"
           }
         }
       }
@@ -2901,6 +3091,26 @@
         }
       }
     },
+    "Save photos and descriptions of the animals in %@, so they show without a connection on safari. Animal lists, range maps and characteristics always work offline.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichere Fotos und Beschreibungen der Tiere in %@, damit sie auf Safari auch ohne Verbindung angezeigt werden. Tierlisten, Verbreitungskarten und Merkmale funktionieren immer offline."
+          }
+        }
+      }
+    },
+    "Saved %lld animals of %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Tiere aus %2$@ gespeichert."
+          }
+        }
+      }
+    },
     "Saved Photos": {
       "localizations": {
         "de": {
@@ -3367,6 +3577,16 @@
         }
       }
     },
+    "Stop Download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download stoppen"
+          }
+        }
+      }
+    },
     "Stripes": {
       "localizations": {
         "de": {
@@ -3780,6 +4000,26 @@
         }
       }
     },
+    "You can close this screen; the download continues while Animal Guide is open.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst diese Ansicht schließen; der Download läuft weiter, solange Animal Guide geöffnet ist."
+          }
+        }
+      }
+    },
+    "Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Liste wird über iCloud mit deinen anderen Geräten abgeglichen. Exportiert alle Tiere deiner Liste mit ihren Sichtungen als JSON-Datei. Beim Import werden die Tiere und Sichtungen aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben."
+          }
+        }
+      }
+    },
     "Zebra": {
       "localizations": {
         "de": {
@@ -3836,6 +4076,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "von %lld %@"
+          }
+        }
+      }
+    },
+    "of %lld seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "von %lld gesehen"
           }
         }
       }

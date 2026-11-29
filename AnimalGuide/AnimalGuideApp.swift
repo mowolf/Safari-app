@@ -4,12 +4,36 @@ import SwiftData
 @main
 struct AnimalGuideApp: App {
     @State private var library = AnimalLibrary()
+    @State private var offlineDownloader = OfflineDownloader()
+    private let container = Self.makeContainer()
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(library)
+                .environment(offlineDownloader)
         }
-        .modelContainer(for: [SeenAnimal.self, Sighting.self])
+        .modelContainer(container)
+    }
+
+    /// The life list, synced through the iCloud container in the entitlements.
+    ///
+    /// `groupContainer: .none` keeps the store at its original place in Application
+    /// Support: with the App Group entitlement, the default would move it into the
+    /// group container and the existing life list would no longer be found.
+    private static func makeContainer() -> ModelContainer {
+        let schema = Schema([SeenAnimal.self, Sighting.self])
+        do {
+            return try ModelContainer(for: schema, configurations: ModelConfiguration(
+                schema: schema, groupContainer: .none, cloudKitDatabase: .automatic))
+        } catch {
+            // CloudKit could not be set up (e.g. missing container): keep working locally.
+            do {
+                return try ModelContainer(for: schema, configurations: ModelConfiguration(
+                    schema: schema, groupContainer: .none, cloudKitDatabase: .none))
+            } catch {
+                fatalError("Could not open the life list: \(error)")
+            }
+        }
     }
 }

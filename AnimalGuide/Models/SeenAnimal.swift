@@ -1,20 +1,23 @@
 import Foundation
 import SwiftData
 
-/// An entry on the user's lifetime list. There is exactly one record per
-/// taxon. Marking an animal as seen records nothing else; dated and located
-/// sightings are optional and added separately.
+/// An entry on the user's lifetime list: one record per taxon. Marking an animal as
+/// seen records nothing else; dated and located sightings are optional and added separately.
+///
+/// The list syncs through iCloud (CloudKit), which allows no unique constraints and needs
+/// a default for every attribute and optional relationships. Two devices can therefore
+/// both add the same animal; `ModelContext.mergeDuplicateRecords()` folds such copies together.
 @Model
 final class SeenAnimal {
-    @Attribute(.unique) var taxonID: Int
-    var scientificName: String
+    var taxonID: Int = 0
+    var scientificName: String = ""
     var commonName: String?
-    var groupRawValue: String
+    var groupRawValue: String = ""
     /// When the animal was put on the list. Only used for ordering, never
     /// shown as a sighting date.
-    var seenAt: Date
+    var seenAt: Date = Date.now
     @Relationship(deleteRule: .cascade, inverse: \Sighting.animal)
-    var sightings: [Sighting] = []
+    var sightings: [Sighting]? = []
 
     init(animal: Animal, seenAt: Date = .now) {
         self.taxonID = animal.id
@@ -34,11 +37,13 @@ final class SeenAnimal {
     }
 
     var group: AnimalGroup { AnimalGroup(iconicGroup: groupRawValue) }
+    /// The recorded sightings (CloudKit needs the relationship to be optional).
+    var allSightings: [Sighting] { sightings ?? [] }
     var displayName: String { commonName ?? scientificName }
 
     /// Newest first; sightings without a date go last, in the order they were added.
     var sortedSightings: [Sighting] {
-        sightings.sorted { lhs, rhs in
+        allSightings.sorted { lhs, rhs in
             switch (lhs.date, rhs.date) {
             case let (l?, r?): l > r
             case (_?, nil): true
@@ -48,10 +53,11 @@ final class SeenAnimal {
         }
     }
 
-    var earliestSightingDate: Date? { sightings.compactMap(\.date).min() }
+    var earliestSightingDate: Date? { allSightings.compactMap(\.date).min() }
 
     /// Short line for the life list, e.g. "🇰🇪🇹🇿 · 12 Mar 2026 · 3 sightings".
     var sightingSummary: String? {
+        let sightings = allSightings
         guard !sightings.isEmpty else { return nil }
         var parts: [String] = []
         if sightings.count == 1, let place = sightings[0].placeDescription {
@@ -136,7 +142,35 @@ extension ModelContext {
 
     func seenRecord(for animal: Animal) -> SeenAnimal? {
         let id = animal.id
-        let descriptor = FetchDescriptor<SeenAnimal>(predicate: #Predicate { $0.taxonID == id })
+        var descriptor = FetchDescriptor<SeenAnimal>(predicate: #Predicate { $0.taxonID == id },
+                                                     sortBy: [SortDescriptor(\.seenAt)])
+        descriptor.fetchLimit = 1
         return (try? fetch(descriptor))?.first
+    }
+
+    /// Folds records of the same animal into the earliest one, moving their sightings
+    /// over. Such duplicates appear when two devices mark the same animal before syncing.
+    /// Returns whether anything was merged.
+    @discardableResult
+    func mergeDuplicateRecords() -> Bool {
+        guard let records = try? fetch(FetchDescriptor<SeenAnimal>(sortBy: [SortDescriptor(\.seenAt)])) else {
+            return false
+        }
+        var kept: [Int: SeenAnimal] = [:]
+        var merged = false
+        for record in records {
+            guard let keeper = kept[record.taxonID] else {
+                kept[record.taxonID] = record
+                continue
+            }
+            for sighting in record.allSightings {
+                sighting.animal = keeper
+            }
+            if keeper.commonName == nil { keeper.commonName = record.commonName }
+            delete(record)
+            merged = true
+        }
+        if merged { try? save() }
+        return merged
     }
 }

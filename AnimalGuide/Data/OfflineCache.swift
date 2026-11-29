@@ -33,6 +33,14 @@ enum OfflineCache {
         try? Data(contentsOf: imageFile(for: url))
     }
 
+    static func hasImage(for url: URL) -> Bool {
+        FileManager.default.fileExists(atPath: imageFile(for: url).path())
+    }
+
+    static func hasMedia(taxonID: Int, language: String) -> Bool {
+        FileManager.default.fileExists(atPath: mediaFile(taxonID: taxonID, language: language).path())
+    }
+
     static func storeImage(_ data: Data, for url: URL) {
         try? data.write(to: imageFile(for: url), options: .atomic)
     }
@@ -116,6 +124,20 @@ enum PhotoLoader {
         let image = await decoded.byPreparingForDisplay() ?? decoded
         memory.setObject(image, forKey: url as NSURL)
         return image
+    }
+
+    /// Saves a photo on the device without decoding it (for the offline download).
+    /// Returns false if it could not be downloaded.
+    static func save(_ url: URL) async -> Bool {
+        if OfflineCache.hasImage(for: url) { return true }
+        do {
+            let (data, response) = try await session.data(from: url)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return false }
+            OfflineCache.storeImage(data, for: url)
+            return true
+        } catch {
+            return false
+        }
     }
 
     static func clearMemory() {

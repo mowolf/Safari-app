@@ -52,12 +52,16 @@ actor TaxonMediaService {
         }
     }
 
+    /// Waits for the next free request slot. Slots are reserved before sleeping, so
+    /// row requests and offline downloads together stay within the rate limit.
+    private func waitForRequestSlot() async {
+        let slot = max(ContinuousClock.now, lastRequest + minimumInterval)
+        lastRequest = slot
+        try? await Task.sleep(until: slot, clock: .continuous)
+    }
+
     private func flush() async {
-        // Respect the minimum spacing between API calls.
-        let elapsed = ContinuousClock.now - lastRequest
-        if elapsed < minimumInterval {
-            try? await Task.sleep(for: minimumInterval - elapsed)
-        }
+        await waitForRequestSlot()
         flushTask = nil
         // Newest requests first: those are the rows currently on screen.
         let batch = Array(queue.suffix(batchSize))
@@ -65,7 +69,6 @@ actor TaxonMediaService {
         guard !batch.isEmpty else { return }
         if !queue.isEmpty { scheduleFlush() }
 
-        lastRequest = .now
         let language = ContentLanguage.preferred
         let results = await fetch(batch, language: language)
         for id in batch {
@@ -82,6 +85,34 @@ actor TaxonMediaService {
                 waiter.resume(returning: cache[id])
             }
         }
+    }
+
+    /// Details for up to `batchSize` taxa at once, for the offline download: saved ones
+    /// come from the device, the rest from one API call. Nil if that call failed.
+    func media(forBatch ids: [Int]) async -> [Int: TaxonMedia]? {
+        let language = ContentLanguage.preferred
+        var result: [Int: TaxonMedia] = [:]
+        var missing: [Int] = []
+        for id in ids {
+            if let cached = cache[id] ?? OfflineCache.media(taxonID: id, language: language) {
+                result[id] = cached
+            } else {
+                missing.append(id)
+            }
+        }
+        guard !missing.isEmpty else { return result }
+        for chunk in stride(from: 0, to: missing.count, by: batchSize).map({ Array(missing[$0..<min($0 + batchSize, missing.count)]) }) {
+            await waitForRequestSlot()
+            guard let fetched = await fetch(chunk, language: language) else { return nil }
+            for id in chunk {
+                let media = fetched[id] ?? TaxonMedia(photoURL: nil, thumbnailURL: nil, photoAttribution: nil,
+                                                       summary: nil, wikipediaURL: nil)
+                cache[id] = media
+                OfflineCache.storeMedia(media, taxonID: id, language: language)
+                result[id] = media
+            }
+        }
+        return result
     }
 
     /// Forgets the details loaded so far (the saved copies are cleared by `OfflineCache`).

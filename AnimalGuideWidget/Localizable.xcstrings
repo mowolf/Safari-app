@@ -1,0 +1,106 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld animal seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tier gesehen"
+          }
+        }
+      }
+    },
+    "%lld animals seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tiere gesehen"
+          }
+        }
+      }
+    },
+    "%lld of %lld seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld gesehen"
+          }
+        }
+      }
+    },
+    "Animals you mark as seen appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiere, die du als gesehen markierst, erscheinen hier."
+          }
+        }
+      }
+    },
+    "How many animals of your region you have seen, and the latest ones.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie viele Tiere deiner Region du gesehen hast, und die neuesten."
+          }
+        }
+      }
+    },
+    "Life List": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Liste"
+          }
+        }
+      }
+    },
+    "Life List Progress": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortschritt deiner Liste"
+          }
+        }
+      }
+    },
+    "animal seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tier gesehen"
+          }
+        }
+      }
+    },
+    "animals seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiere gesehen"
+          }
+        }
+      }
+    },
+    "of %lld seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "von %lld gesehen"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

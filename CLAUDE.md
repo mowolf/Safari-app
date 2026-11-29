@@ -6,4 +6,5 @@
   builds from `main`). No Swift toolchain in cloud sessions: pushes to `main` run the `Build`
   workflow (`build.yml`); check its result afterwards and fix any failure directly on `main`.
 - UI strings are localized to German through `Tools/make_xcstrings.py`; add new strings there and
-  regenerate `AnimalGuide/Localizable.xcstrings`.
+  regenerate `AnimalGuide/Localizable.xcstrings` and `AnimalGuideWidget/Localizable.xcstrings`
+  (`python3 Tools/make_xcstrings.py AnimalGuide/Localizable.xcstrings AnimalGuideWidget/Localizable.xcstrings`).

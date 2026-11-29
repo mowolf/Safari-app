@@ -116,6 +116,8 @@ struct RegionFilterMenu: View {
     @Binding var isPickingLocation: Bool
     var changeRegion: (() -> Void)?
     @Environment(RegionCatalog.self) private var catalog
+    @Environment(OfflineDownloader.self) private var downloader
+    @State private var isShowingOfflinePack = false
 
     private var isFiltering: Bool { catalog.endemicOnly || catalog.locationFilter != nil }
 
@@ -126,10 +128,21 @@ struct RegionFilterMenu: View {
                 Divider()
             }
             RegionFilterMenuItems(isPickingLocation: $isPickingLocation)
+            Divider()
+            Button { isShowingOfflinePack = true } label: {
+                Label("Download for Offline Use", systemImage: "arrow.down.circle")
+                if downloader.isRunning {
+                    Text("\(downloader.fraction.formatted(.percent.precision(.fractionLength(0)))) downloaded")
+                }
+            }
+            .disabled(catalog.animals.isEmpty)
         } label: {
             Label("Filter", systemImage: isFiltering ? "line.3.horizontal.decrease.circle.fill"
                                                      : "line.3.horizontal.decrease")
         }
         .tint(isFiltering ? .orange : nil)
+        .sheet(isPresented: $isShowingOfflinePack) {
+            OfflinePackView()
+        }
     }
 }

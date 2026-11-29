@@ -74,6 +74,22 @@ jobs:
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             -quiet
 
+      # The unsigned archive carries no entitlements, but the export re-signs with the
+      # entitlements found on the binaries. Ad-hoc sign the widget and the app with their
+      # entitlement files (App Group, iCloud/CloudKit, push for sync) so they are kept.
+      - name: Add entitlements to the archive
+        run: |
+          APP="$RUNNER_TEMP/AnimalGuide.xcarchive/Products/Applications/AnimalGuide.app"
+          codesign --force --sign - --timestamp=none \
+            --entitlements AnimalGuideWidget/AnimalGuideWidget.entitlements \
+            "$APP/PlugIns/AnimalGuideWidget.appex"
+          codesign --force --sign - --timestamp=none \
+            --entitlements AnimalGuide/AnimalGuide.entitlements "$APP"
+          for bundle in "$APP" "$APP/PlugIns/AnimalGuideWidget.appex"; do
+            echo "Entitlements of $(basename "$bundle"):"
+            codesign -d --entitlements - "$bundle"
+          done
+
       - name: Export and upload to App Store Connect
         env:
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
