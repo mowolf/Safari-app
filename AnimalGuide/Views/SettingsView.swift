@@ -12,6 +12,8 @@ struct SettingsView: View {
     @State private var exportDocument: LifeListDocument?
     @State private var isImporting = false
     @State private var alert: AlertMessage?
+    @State private var savedPhotosSize: Int64?
+    @State private var isClearingPhotos = false
 
     private struct AlertMessage: Identifiable {
         let id = UUID()
@@ -32,6 +34,7 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 lifeListSection
+                savedPhotosSection
                 catalogSection
                 sourcesSection
             }
@@ -76,6 +79,34 @@ struct SettingsView: View {
             Text("Life List")
         } footer: {
             Text("Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.")
+        }
+    }
+
+    private var savedPhotosSection: some View {
+        Section {
+            LabeledContent("Saved Photos") {
+                if let savedPhotosSize {
+                    Text(savedPhotosSize.formatted(.byteCount(style: .file)))
+                } else {
+                    ProgressView()
+                }
+            }
+            Button("Delete Saved Photos", systemImage: "trash", role: .destructive) {
+                isClearingPhotos = true
+                Task {
+                    await Task.detached { await OfflineCache.clear() }.value
+                    savedPhotosSize = await Task.detached { OfflineCache.size() }.value
+                    isClearingPhotos = false
+                }
+            }
+            .disabled(isClearingPhotos || savedPhotosSize == 0)
+        } header: {
+            Text("Photos")
+        } footer: {
+            Text("Photos and descriptions are saved on this device once they have loaded, so they show again without a connection.")
+        }
+        .task {
+            savedPhotosSize = await Task.detached { OfflineCache.size() }.value
         }
     }
 

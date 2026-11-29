@@ -70,6 +70,9 @@ de = {
  "Use your location or pick a spot on the map": "Nutze deinen Standort oder wähle einen Punkt auf der Karte",
  "Only animals living near %@": "Nur Tiere, die bei %@ leben", "No Animals Here": "Keine Tiere hier",
  "None of these animals live at this place.": "Keines dieser Tiere lebt an diesem Ort.",
+ "Photos": "Fotos", "Saved Photos": "Gespeicherte Fotos", "Delete Saved Photos": "Gespeicherte Fotos löschen",
+ "Photos and descriptions are saved on this device once they have loaded, so they show again without a connection.":
+   "Fotos und Beschreibungen werden nach dem ersten Laden auf diesem Gerät gespeichert, damit sie auch ohne Verbindung angezeigt werden.",
  # Natural Earth subregions and continents
  "Africa": "Afrika", "Asia": "Asien", "Europe": "Europa", "North America": "Nordamerika",
  "South America": "Südamerika", "Oceania": "Ozeanien", "Antarctica": "Antarktis",

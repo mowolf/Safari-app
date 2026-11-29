@@ -36,11 +36,8 @@ struct AnimalDetailView: View {
                     if !countries.isEmpty {
                         distribution
                     }
-                    if let summary = media?.summary, !summary.isEmpty {
-                        about(summary)
-                    }
+                    about
                     taxonomy
-                    links
                 }
                 .padding(.horizontal)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -181,15 +178,26 @@ struct AnimalDetailView: View {
         }
     }
 
-    private func about(_ summary: String) -> some View {
+    private var about: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("About").font(.title2.bold())
-            Text(summary)
-            if let url = media?.wikipediaURL {
-                Link("Read more on Wikipedia", destination: url)
-                    .font(.subheadline)
+            if let summary = media?.summary, !summary.isEmpty {
+                Text(summary)
             }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 20) { links }
+                VStack(alignment: .leading, spacing: 8) { links }
+            }
+            .font(.subheadline)
         }
+    }
+
+    @ViewBuilder
+    private var links: some View {
+        if let url = media?.wikipediaURL {
+            Link("Read more on Wikipedia", destination: url)
+        }
+        Link("View on iNaturalist", destination: animal.iNaturalistURL)
     }
 
     private var taxonomy: some View {
@@ -239,14 +247,6 @@ struct AnimalDetailView: View {
                 Text("Found in \(countries.count) countries")
             }
         }
-    }
-
-    private var links: some View {
-        Link(destination: animal.iNaturalistURL) {
-            Label("View on iNaturalist", systemImage: "safari")
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.glass)
     }
 }
 

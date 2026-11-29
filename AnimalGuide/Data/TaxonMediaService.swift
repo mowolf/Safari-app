@@ -1,7 +1,7 @@
 import Foundation
 
 /// Photo and short description for a taxon, fetched from the iNaturalist API.
-struct TaxonMedia: Sendable, Hashable {
+struct TaxonMedia: Sendable, Hashable, Codable {
     let photoURL: URL?
     let thumbnailURL: URL?
     let photoAttribution: String?
@@ -31,6 +31,10 @@ actor TaxonMediaService {
 
     func media(for taxonID: Int) async -> TaxonMedia? {
         if let cached = cache[taxonID] { return cached }
+        if let saved = OfflineCache.media(taxonID: taxonID, language: ContentLanguage.preferred) {
+            cache[taxonID] = saved
+            return saved
+        }
         return await withCheckedContinuation { continuation in
             waiters[taxonID, default: []].append(continuation)
             if waiters[taxonID]?.count == 1 {
@@ -62,10 +66,14 @@ actor TaxonMediaService {
         if !queue.isEmpty { scheduleFlush() }
 
         lastRequest = .now
-        let results = await fetch(batch)
+        let language = ContentLanguage.preferred
+        let results = await fetch(batch, language: language)
         for id in batch {
             let media = results?[id]
-            if let media { cache[id] = media }
+            if let media {
+                cache[id] = media
+                OfflineCache.storeMedia(media, taxonID: id, language: language)
+            }
             if results != nil, media == nil {
                 // Known to have no media; remember so we don't ask again.
                 cache[id] = TaxonMedia(photoURL: nil, thumbnailURL: nil, photoAttribution: nil, summary: nil, wikipediaURL: nil)
@@ -76,11 +84,15 @@ actor TaxonMediaService {
         }
     }
 
+    /// Forgets the details loaded so far (the saved copies are cleared by `OfflineCache`).
+    func clearCache() {
+        cache.removeAll()
+    }
+
     /// Returns nil on network failure so that a later request can retry.
-    private func fetch(_ ids: [Int]) async -> [Int: TaxonMedia]? {
+    private func fetch(_ ids: [Int], language: String) async -> [Int: TaxonMedia]? {
         let list = ids.map(String.init).joined(separator: ",")
         // The locale makes iNaturalist return the Wikipedia summary in the user's language.
-        let language = ContentLanguage.preferred
         guard let url = URL(string: "https://api.inaturalist.org/v1/taxa/\(list)?locale=\(language)") else { return nil }
         var request = URLRequest(url: url)
         request.setValue("AnimalGuide/1.0 (iOS)", forHTTPHeaderField: "User-Agent")

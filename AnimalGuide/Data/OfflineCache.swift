@@ -1,0 +1,124 @@
+import Foundation
+import CryptoKit
+import UIKit
+
+/// Photos and their iNaturalist details (photo URLs, attribution, description) are
+/// saved on the device after loading once, so they show again later, also offline.
+/// They live in Application Support rather than Caches so iOS does not purge them;
+/// Settings shows their size and can clear them.
+enum OfflineCache {
+    static let directory: URL = {
+        var url = URL.applicationSupportDirectory.appending(path: "OfflineCache", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+        return url
+    }()
+
+    private static func subdirectory(_ name: String) -> URL {
+        let url = directory.appending(path: name, directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    // MARK: Photos
+
+    private static func imageFile(for url: URL) -> URL {
+        let hash = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+        return subdirectory("Photos").appending(path: hash)
+    }
+
+    static func imageData(for url: URL) -> Data? {
+        try? Data(contentsOf: imageFile(for: url))
+    }
+
+    static func storeImage(_ data: Data, for url: URL) {
+        try? data.write(to: imageFile(for: url), options: .atomic)
+    }
+
+    // MARK: Photo details
+
+    private static func mediaFile(taxonID: Int, language: String) -> URL {
+        subdirectory("Media").appending(path: "\(taxonID)-\(language).json")
+    }
+
+    static func media(taxonID: Int, language: String) -> TaxonMedia? {
+        guard let data = try? Data(contentsOf: mediaFile(taxonID: taxonID, language: language)) else { return nil }
+        return try? JSONDecoder().decode(TaxonMedia.self, from: data)
+    }
+
+    static func storeMedia(_ media: TaxonMedia, taxonID: Int, language: String) {
+        guard let data = try? JSONEncoder().encode(media) else { return }
+        try? data.write(to: mediaFile(taxonID: taxonID, language: language), options: .atomic)
+    }
+
+    // MARK: Size / clearing
+
+    /// Bytes used on disk.
+    static func size() -> Int64 {
+        guard let files = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.fileSizeKey]) else {
+            return 0
+        }
+        var total: Int64 = 0
+        for case let file as URL in files {
+            total += Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+        return total
+    }
+
+    /// Deletes everything saved, including the in-memory copies.
+    static func clear() async {
+        let contents = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        for url in contents {
+            try? FileManager.default.removeItem(at: url)
+        }
+        PhotoLoader.clearMemory()
+        URLCache.shared.removeAllCachedResponses()
+        await TaxonMediaService.shared.clearCache()
+    }
+}
+
+/// Loads photos from memory, then the offline cache, then the network (saving the result).
+enum PhotoLoader {
+    nonisolated(unsafe) private static let memory: NSCache<NSURL, UIImage> = {
+        let cache = NSCache<NSURL, UIImage>()
+        cache.countLimit = 400
+        return cache
+    }()
+
+    private static let session: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.urlCache = nil // saved by OfflineCache instead
+        return URLSession(configuration: configuration)
+    }()
+
+    static func cachedImage(for url: URL) -> UIImage? {
+        memory.object(forKey: url as NSURL)
+    }
+
+    static func image(for url: URL) async -> UIImage? {
+        if let image = cachedImage(for: url) { return image }
+        var data = OfflineCache.imageData(for: url)
+        var isNew = false
+        if data == nil {
+            do {
+                let (downloaded, response) = try await session.data(from: url)
+                guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+                data = downloaded
+            } catch {
+                return nil
+            }
+            isNew = true
+        }
+        guard let data, let decoded = UIImage(data: data) else { return nil }
+        if isNew { OfflineCache.storeImage(data, for: url) }
+        let image = await decoded.byPreparingForDisplay() ?? decoded
+        memory.setObject(image, forKey: url as NSURL)
+        return image
+    }
+
+    static func clearMemory() {
+        memory.removeAllObjects()
+    }
+}

@@ -127,11 +127,7 @@ struct TaxonPhotoView: View {
     let group: AnimalGroup
     var style: Style = .thumbnail
 
-    @State private var media: TaxonMedia?
-
-    private var url: URL? {
-        style == .thumbnail ? (media?.thumbnailURL ?? media?.photoURL) : (media?.photoURL ?? media?.thumbnailURL)
-    }
+    @State private var image: UIImage?
 
     var body: some View {
         // The rectangle defines the size; the photo only fills it. A scaledToFill
@@ -139,20 +135,30 @@ struct TaxonPhotoView: View {
         Rectangle()
             .fill(group.color.gradient.opacity(0.25))
             .overlay {
-                AsyncImage(url: url, transaction: Transaction(animation: .easeIn(duration: 0.2))) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        Image(systemName: group.symbol)
-                            .font(style == .thumbnail ? .title2 : .system(size: 64))
-                            .foregroundStyle(group.color)
-                    }
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .transition(.opacity)
+                } else {
+                    Image(systemName: group.symbol)
+                        .font(style == .thumbnail ? .title2 : .system(size: 64))
+                        .foregroundStyle(group.color)
                 }
             }
             .clipShape(.rect(cornerRadius: style == .thumbnail ? 12 : 0))
             .contentShape(.rect)
         .task(id: taxonID) {
-            media = await TaxonMediaService.shared.media(for: taxonID)
+            image = nil
+            let media = await TaxonMediaService.shared.media(for: taxonID)
+            let url = style == .thumbnail ? (media?.thumbnailURL ?? media?.photoURL)
+                                          : (media?.photoURL ?? media?.thumbnailURL)
+            guard let url else { return }
+            if let cached = PhotoLoader.cachedImage(for: url) {
+                image = cached
+                return
+            }
+            let loaded = await PhotoLoader.image(for: url)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.2)) { image = loaded }
         }
     }
 }

@@ -738,6 +738,16 @@
         }
       }
     },
+    "Delete Saved Photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Fotos löschen"
+          }
+        }
+      }
+    },
     "Delete Sighting": {
       "localizations": {
         "de": {
@@ -1510,6 +1520,26 @@
         }
       }
     },
+    "Photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos"
+          }
+        }
+      }
+    },
+    "Photos and descriptions are saved on this device once they have loaded, so they show again without a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos und Beschreibungen werden nach dem ersten Laden auf diesem Gerät gespeichert, damit sie auch ohne Verbindung angezeigt werden."
+          }
+        }
+      }
+    },
     "Phylum": {
       "localizations": {
         "de": {
@@ -1697,6 +1727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sichern"
+          }
+        }
+      }
+    },
+    "Saved Photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Fotos"
           }
         }
       }

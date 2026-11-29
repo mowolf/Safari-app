@@ -66,6 +66,7 @@ struct LocationFilterRow: View {
                         .font(.caption)
                         .foregroundStyle(catalog.locationError == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
                 }
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .trailing) {
                     if catalog.isUpdatingLocation {
