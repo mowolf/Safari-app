@@ -37,7 +37,7 @@ de = {
  "Show All Animals": "Alle Tiere zeigen", "Show All": "Alle zeigen", "Show range map": "Verbreitungskarte zeigen",
  "Sort By": "Sortieren nach", "Sort": "Sortieren", "Taxonomy": "Taxonomie",
  "This animal is no longer in the catalog.": "Dieses Tier ist nicht mehr im Katalog.",
- "Unclassified": "Nicht zugeordnet", "Unmark Seen": "Nicht mehr als gesehen markieren",
+ "Unclassified": "Nicht zugeordnet", "Unmark Seen": "Nicht gesehen",
  "View on iNaturalist": "Auf iNaturalist ansehen",
  "Where %@ is expected to occur, from the iNaturalist Open Range Map.": "Wo %@ laut der iNaturalist Open Range Map vorkommt.",
  "Where are you exploring?": "Wo bist du unterwegs?", "iNaturalist Open Range Maps": "iNaturalist Open Range Maps",
