@@ -74,10 +74,21 @@ jobs:
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             -quiet
 
+      # The widget and iCloud sync need the App Group, the iCloud container and the widget's
+      # App ID set up in the developer portal (see README → CI and TestFlight). Until the
+      # repository variable APP_CAPABILITIES is set to "enabled", ship without them: the app
+      # then keeps the life list on the device and has no widget.
+      - name: Remove the widget (capabilities not set up yet)
+        if: vars.APP_CAPABILITIES != 'enabled'
+        run: |
+          rm -rf "$RUNNER_TEMP/AnimalGuide.xcarchive/Products/Applications/AnimalGuide.app/PlugIns/AnimalGuideWidget.appex"
+          echo "Built without widget and iCloud sync (APP_CAPABILITIES is not 'enabled')." >> "$GITHUB_STEP_SUMMARY"
+
       # The unsigned archive carries no entitlements, but the export re-signs with the
       # entitlements found on the binaries. Ad-hoc sign the widget and the app with their
       # entitlement files (App Group, iCloud/CloudKit, push for sync) so they are kept.
       - name: Add entitlements to the archive
+        if: vars.APP_CAPABILITIES == 'enabled'
         run: |
           APP="$RUNNER_TEMP/AnimalGuide.xcarchive/Products/Applications/AnimalGuide.app"
           codesign --force --sign - --timestamp=none \

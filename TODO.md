@@ -18,6 +18,10 @@ home screen widget, iCloud sync, offline download.
 
 ## Before App Store submission
 
+- **Set up the widget and iCloud capabilities** in the developer portal and set the GitHub
+  variable `APP_CAPABILITIES` = `enabled` (steps in README → CI and TestFlight). Until then
+  TestFlight builds have no widget and no sync.
+
 - **Privacy policy URL** for App Store Connect (required even though no data is collected;
   "Data Not Collected" is the honest privacy label).
 - **CloudKit schema in production.** TestFlight and App Store builds use the production

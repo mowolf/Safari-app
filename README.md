@@ -125,13 +125,24 @@ Repository secrets needed for TestFlight:
 The app record for `com.mowolf.AnimalGuide` must exist in App Store Connect before the
 first upload.
 
-The app uses an App Group (`group.com.mowolf.AnimalGuide`, shared with the widget
-`com.mowolf.AnimalGuide.Widget`) and iCloud with CloudKit (`iCloud.com.mowolf.AnimalGuide`).
-Automatic signing normally registers them; if the export complains about missing capabilities,
-create the App Group and the iCloud container in the developer portal and enable them for both
-App IDs. The archive is built unsigned, so the workflow ad-hoc signs it with the entitlement files
-before exporting (otherwise the entitlements would be lost). Before the first TestFlight build
-with sync, deploy the CloudKit schema to production (see [TODO.md](TODO.md)).
+### Widget and iCloud sync (one-time setup)
+
+The widget and iCloud sync need capabilities that the CI's API key cannot register. Until they
+are set up, TestFlight builds leave out the widget and sync (the life list then stays on the
+device). In the [developer portal](https://developer.apple.com/account/resources/identifiers/list):
+
+1. **Identifiers → App Groups → +**: `group.com.mowolf.AnimalGuide`.
+2. **Identifiers → iCloud Containers → +**: `iCloud.com.mowolf.AnimalGuide`.
+3. **App ID `com.mowolf.AnimalGuide`**: enable *App Groups* (assign the group), *iCloud*
+   (CloudKit, assign the container) and *Push Notifications*.
+4. **App IDs → +**: `com.mowolf.AnimalGuide.Widget` with *App Groups* (assign the group).
+5. In GitHub, *Settings → Secrets and variables → Actions → Variables*: add
+   `APP_CAPABILITIES` = `enabled`, then re-run the TestFlight workflow.
+6. Deploy the CloudKit schema to production (see [TODO.md](TODO.md)), otherwise TestFlight
+   builds cannot sync.
+
+The archive is built unsigned, so the workflow ad-hoc signs it with the entitlement files before
+exporting; otherwise the export would drop the entitlements.
 
 ## Future ideas
 
