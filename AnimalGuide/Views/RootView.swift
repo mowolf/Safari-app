@@ -34,6 +34,8 @@ struct RootView: View {
                 }
                 .tabBarMinimizeBehavior(.onScrollDown)
                 .updatesWidgetSnapshot()
+                .maintainsTags()
+                .showsOnboardingOnFirstLaunch()
             }
         }
         .task { await library.load() }

@@ -1,7 +1,8 @@
 # TODO
 
 Ideas and open points to review later. Done so far: photo app icons with a picker,
-home screen widget, iCloud sync, offline download.
+home screen widget, iCloud sync, offline download, introduction, tags and wishlist,
+sighting notes and photos.
 
 ## Feature ideas
 
@@ -16,6 +17,11 @@ home screen widget, iCloud sync, offline download.
 - **Checklists and badges.** Lists such as the Big Five, the "Ugly Five" or the endemic birds
   of a country, with progress and a badge when complete.
 
+- **Camera in the sighting editor.** Photos come from the photo library; a "Take Photo"
+  button (needs a camera usage description) would save a step in the field.
+- **Photos in the export.** The JSON export leaves out sighting photos; a zip with the images
+  would make it a complete backup.
+
 ## Before App Store submission
 
 - **Set up the widget and iCloud capabilities** in the developer portal and set the GitHub
@@ -28,6 +34,7 @@ home screen widget, iCloud sync, offline download.
   CloudKit environment, which only accepts record types that were deployed there. Run a debug
   build once from Xcode on a device signed in to iCloud (creates the schema in development),
   then deploy it in the CloudKit Console (iCloud.com.mowolf.AnimalGuide → Deploy Schema Changes).
+  Do this again after model changes (tags and sighting photos added new record types).
 - **Screenshots** (iPhone only), including the widget and the icon picker.
 - **Photo licences.** Animal photos are loaded from iNaturalist with the photographer's licence;
   some are CC BY-NC. Keep the app free (or switch to commercially licensed photos) and credit

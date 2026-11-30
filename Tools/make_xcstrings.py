@@ -54,11 +54,11 @@ de = {
  "Add Date & Location": "Datum & Ort hinzufügen", "Add Another Sighting": "Weitere Sichtung hinzufügen",
  "Settings": "Einstellungen", "Cancel": "Abbrechen", "Sightings": "Sichtungen", "Version": "Version", "OK": "OK",
  "Export Life List": "Liste exportieren", "Import Life List": "Liste importieren",
- "Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.":
-   "Deine Liste wird über iCloud mit deinen anderen Geräten abgeglichen. Exportiert alle Tiere deiner Liste mit ihren Sichtungen als JSON-Datei. Beim Import werden die Tiere und Sichtungen aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben.",
+ "Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings, notes and tags as a JSON file (without photos). Importing adds the animals, sightings and tags from such a file; nothing on your list is removed or overwritten.":
+   "Deine Liste wird über iCloud mit deinen anderen Geräten abgeglichen. Exportiert alle Tiere deiner Liste mit ihren Sichtungen, Notizen und Tags als JSON-Datei (ohne Fotos). Beim Import werden die Tiere, Sichtungen und Tags aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben.",
  "Export Failed": "Export fehlgeschlagen", "Import Failed": "Import fehlgeschlagen",
  "Life List Imported": "Liste importiert",
- "New animals: %lld\nNew sightings: %lld": "Neue Tiere: %1$lld\nNeue Sichtungen: %2$lld",
+ "New animals: %lld\nNew sightings: %lld\nNew tagged animals: %lld": "Neue Tiere: %1$lld\nNeue Sichtungen: %2$lld\nNeu getaggte Tiere: %3$lld",
  "This file is not an Animal Guide life list.": "Diese Datei ist keine Liste aus Animal Guide.",
  "This life list was exported by a newer version of Animal Guide.": "Diese Liste wurde mit einer neueren Version von Animal Guide exportiert.",
  "Location access is turned off. Allow it for Animal Guide in Settings.": "Der Standortzugriff ist ausgeschaltet. Erlaube ihn für Animal Guide in den Einstellungen.",
@@ -169,6 +169,52 @@ de = {
  "of %lld seen": "von %lld gesehen", "%lld of %lld seen": "%1$lld von %2$lld gesehen",
  "%lld animal seen": "%lld Tier gesehen", "%lld animals seen": "%lld Tiere gesehen",
  "Animals you mark as seen appear here.": "Tiere, die du als gesehen markierst, erscheinen hier.",
+ # Tags
+ "Tags": "Tags", "Wishlist": "Wunschliste", "No tags": "Keine Tags", "Add Tag": "Tag hinzufügen",
+ "Add to Wishlist": "Auf die Wunschliste", "Remove from Wishlist": "Von der Wunschliste entfernen",
+ "Tags group any animals, seen or not: plan a trip, collect favourites or keep a list for a friend.":
+   "Tags fassen beliebige Tiere zusammen, gesehen oder nicht: plane eine Reise, sammle Lieblinge oder führe eine Liste für Freunde.",
+ "New Tag": "Neuer Tag", "Edit Tag": "Tag bearbeiten", "Tag Name": "Name des Tags", "Colour": "Farbe",
+ "Symbol": "Symbol", "Delete Tag": "Tag löschen", "Delete this tag?": "Diesen Tag löschen?", "Delete": "Löschen",
+ "The animals stay on your life list; only the tag is removed.": "Die Tiere bleiben auf deiner Liste; nur der Tag wird entfernt.",
+ "Add animals from their page with the Tags button, or with a long press on an animal in a list.":
+   "Füge Tiere auf ihrer Seite über „Tags“ hinzu oder mit langem Drücken auf ein Tier in einer Liste.",
+ "All Seen": "Alle gesehen", "You have seen every animal with this tag.": "Du hast jedes Tier mit diesem Tag gesehen.",
+ "Options": "Optionen", "Mint": "Mint", "Teal": "Petrol", "Indigo": "Indigo",
+ # Sighting notes and photos
+ "Notes": "Notizen", "What did you see? e.g. two cubs crossing the road at dawn":
+   "Was hast du gesehen? z. B. zwei Junge, die im Morgengrauen die Straße überqueren",
+ "Photo": "Foto", "Add Photos": "Fotos hinzufügen", "Adding Photos…": "Fotos werden hinzugefügt …",
+ "Remove Photo": "Foto entfernen", "+%lld": "+%lld",
+ "Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.":
+   "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Datum und Position eines Fotos füllen ein leeres Datum oder einen leeren Ort aus.",
+ # Introduction
+ "Show Introduction": "Einführung zeigen", "Continue": "Weiter", "Get Started": "Los geht’s", "Skip": "Überspringen",
+ "Welcome to Animal Guide": "Willkommen bei Animal Guide",
+ "Your companion on safari and wherever you look for wildlife: which animals live where, which ones you have seen, and what you just saw.":
+   "Dein Begleiter auf Safari und überall, wo du Tiere suchst: welche Tiere wo leben, welche du schon gesehen hast und was du gerade gesehen hast.",
+ "Explore Any Region": "Entdecke jede Region",
+ "Choose one or more countries or regions, e.g. Kenya and Tanzania for one trip.":
+   "Wähle ein oder mehrere Länder oder Regionen, z. B. Kenia und Tansania für eine Reise.",
+ "Browse mammals, birds, reptiles and more, the most observed first":
+   "Stöbere durch Säugetiere, Vögel, Reptilien und mehr, die am häufigsten beobachteten zuerst",
+ "Find endemic animals that live nowhere else": "Finde endemische Tiere, die nirgendwo sonst leben",
+ "Show only the animals living where you are": "Zeige nur die Tiere, die dort leben, wo du bist",
+ "What Was That?": "Was war das?",
+ "Identify an Animal narrows the region's animals down by what you remember.":
+   "„Tier bestimmen“ grenzt die Tiere der Region nach dem ein, woran du dich erinnerst.",
+ "Where you saw it": "Wo du es gesehen hast", "Size, colours and pattern": "Größe, Farben und Muster",
+ "Landscape and time of day": "Landschaft und Tageszeit",
+ "Your Life List": "Deine Liste", "One list of every animal you have ever seen.": "Eine Liste aller Tiere, die du je gesehen hast.",
+ "Tap the circle next to an animal to mark it as seen": "Tippe auf den Kreis neben einem Tier, um es als gesehen zu markieren",
+ "Add date, place, notes and photos to each sighting": "Ergänze jede Sichtung um Datum, Ort, Notizen und Fotos",
+ "Group animals with tags, like your wishlist": "Gruppiere Tiere mit Tags, etwa auf deiner Wunschliste",
+ "Ready for the Trip": "Bereit für die Reise",
+ "Animal lists, range maps and characteristics are on your phone and work without a connection.":
+   "Tierlisten, Verbreitungskarten und Merkmale sind auf deinem iPhone und funktionieren ohne Verbindung.",
+ "Download photos for offline use before you leave": "Lade Fotos vor der Abreise für die Offline-Nutzung",
+ "Your life list syncs through iCloud": "Deine Liste wird über iCloud abgeglichen",
+ "Add the widget to follow your progress": "Füge das Widget hinzu, um deinen Fortschritt zu sehen",
  # Natural Earth subregions and continents
  "Africa": "Afrika", "Asia": "Asien", "Europe": "Europa", "North America": "Nordamerika",
  "South America": "Südamerika", "Oceania": "Ozeanien", "Antarctica": "Antarktis",

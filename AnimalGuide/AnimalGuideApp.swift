@@ -22,7 +22,7 @@ struct AnimalGuideApp: App {
     /// Support: with the App Group entitlement, the default would move it into the
     /// group container and the existing life list would no longer be found.
     private static func makeContainer() -> ModelContainer {
-        let schema = Schema([SeenAnimal.self, Sighting.self])
+        let schema = Schema([SeenAnimal.self, Sighting.self, SightingPhoto.self, AnimalTag.self, TagMembership.self])
         do {
             return try ModelContainer(for: schema, configurations: ModelConfiguration(
                 schema: schema, groupContainer: .none, cloudKitDatabase: .automatic))

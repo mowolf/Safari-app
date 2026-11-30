@@ -8,12 +8,14 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query private var records: [SeenAnimal]
+    @Query private var tags: [AnimalTag]
 
     @State private var exportDocument: LifeListDocument?
     @State private var isImporting = false
     @State private var alert: AlertMessage?
     @State private var savedPhotosSize: Int64?
     @State private var isClearingPhotos = false
+    @State private var isShowingIntroduction = false
 
     private struct AlertMessage: Identifiable {
         let id = UUID()
@@ -35,6 +37,7 @@ struct SettingsView: View {
             List {
                 Section {
                     AppIconRow()
+                    Button("Show Introduction", systemImage: "sparkles") { isShowingIntroduction = true }
                 }
                 lifeListSection
                 savedPhotosSection
@@ -56,6 +59,9 @@ struct SettingsView: View {
                 if case .failure(let error) = result {
                     alert = AlertMessage(title: String(localized: "Export Failed"), message: error.localizedDescription)
                 }
+            }
+            .fullScreenCover(isPresented: $isShowingIntroduction) {
+                OnboardingView()
             }
             .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
                 importFile(result)
@@ -81,7 +87,7 @@ struct SettingsView: View {
         } header: {
             Text("Life List")
         } footer: {
-            Text("Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.")
+            Text("Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings, notes and tags as a JSON file (without photos). Importing adds the animals, sightings and tags from such a file; nothing on your list is removed or overwritten.")
         }
     }
 
@@ -162,7 +168,7 @@ struct SettingsView: View {
 
     private func export() {
         do {
-            exportDocument = LifeListDocument(data: try LifeListArchive(records: records).encoded())
+            exportDocument = LifeListDocument(data: try LifeListArchive(records: records, tags: tags).encoded())
         } catch {
             alert = AlertMessage(title: String(localized: "Export Failed"), message: error.localizedDescription)
         }
@@ -177,7 +183,7 @@ struct SettingsView: View {
             let imported = try modelContext.importLifeList(archive)
             alert = AlertMessage(
                 title: String(localized: "Life List Imported"),
-                message: String(localized: "New animals: \(imported.newAnimals)\nNew sightings: \(imported.newSightings)"))
+                message: String(localized: "New animals: \(imported.newAnimals)\nNew sightings: \(imported.newSightings)\nNew tagged animals: \(imported.newTaggedAnimals)"))
         } catch {
             alert = AlertMessage(title: String(localized: "Import Failed"), message: error.localizedDescription)
         }

@@ -1,0 +1,232 @@
+import SwiftUI
+import SwiftData
+import PhotosUI
+
+/// A square thumbnail of a sighting photo, from its small inline copy.
+struct SightingPhotoThumbnail: View {
+    let photo: SightingPhoto
+    var size: CGFloat = 64
+    var cornerRadius: CGFloat = 10
+
+    @State private var image: UIImage?
+
+    private var cacheKey: String { "thumb-\(photo.persistentModelID.hashValue)" }
+
+    var body: some View {
+        Rectangle()
+            .fill(.fill.tertiary)
+            .overlay {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    Image(systemName: "photo").foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: size, height: size)
+            .clipShape(.rect(cornerRadius: cornerRadius))
+            .task(id: photo.persistentModelID) {
+                if let cached = SightingPhotoCache.image(for: cacheKey) {
+                    image = cached
+                    return
+                }
+                // Photos synced from another device may arrive without a thumbnail at first.
+                guard let data = photo.thumbnailData ?? photo.imageData else { return }
+                let pixels = Int(size * 3)
+                let decoded = await Task.detached {
+                    SightingPhotoProcessing.image(from: data, maxPixelSize: pixels)
+                }.value
+                guard let decoded else { return }
+                SightingPhotoCache.store(decoded, for: cacheKey)
+                image = decoded
+            }
+            .accessibilityLabel(Text("Photo"))
+    }
+}
+
+/// Horizontal row of thumbnails; tapping one opens the full-screen viewer.
+struct SightingPhotoStrip: View {
+    let photos: [SightingPhoto]
+    var size: CGFloat = 72
+
+    @State private var viewerIndex: Int?
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(Array(photos.enumerated()), id: \.element.persistentModelID) { index, photo in
+                    Button { viewerIndex = index } label: {
+                        SightingPhotoThumbnail(photo: photo, size: size)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .fullScreenCover(item: Binding(get: { viewerIndex.map(ViewerStart.init) },
+                                       set: { viewerIndex = $0?.index })) { start in
+            SightingPhotoViewer(photos: photos, startIndex: start.index)
+        }
+    }
+
+    private struct ViewerStart: Identifiable {
+        let index: Int
+        var id: Int { index }
+    }
+}
+
+/// Full-screen, swipeable view of sighting photos.
+struct SightingPhotoViewer: View {
+    let photos: [SightingPhoto]
+    @State private var selection: Int
+    @Environment(\.dismiss) private var dismiss
+
+    init(photos: [SightingPhoto], startIndex: Int) {
+        self.photos = photos
+        _selection = State(initialValue: startIndex)
+    }
+
+    var body: some View {
+        NavigationStack {
+            TabView(selection: $selection) {
+                ForEach(Array(photos.enumerated()), id: \.element.persistentModelID) { index, photo in
+                    FullPhoto(photo: photo).tag(index)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: photos.count > 1 ? .automatic : .never))
+            .background(.black)
+            .ignoresSafeArea(edges: .bottom)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                }
+            }
+            .toolbarBackground(.hidden, for: .navigationBar)
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private struct FullPhoto: View {
+        let photo: SightingPhoto
+        @State private var image: UIImage?
+
+        var body: some View {
+            Group {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFit()
+                } else {
+                    ProgressView()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .task {
+                guard let data = photo.imageData else { return }
+                image = await Task.detached {
+                    SightingPhotoProcessing.image(from: data, maxPixelSize: SightingPhotoProcessing.maxPixelSize)
+                }.value
+            }
+        }
+    }
+}
+
+/// A photo in the sighting editor: already saved, or picked and not saved yet.
+struct EditorPhoto: Identifiable {
+    enum Source {
+        case saved(SightingPhoto)
+        case new(SightingPhotoProcessing.Processed)
+    }
+
+    let id = UUID()
+    let source: Source
+    var thumbnail: UIImage?
+}
+
+/// The editor's photo section: thumbnails with a remove button, and a photo picker.
+struct SightingPhotosSection: View {
+    @Binding var photos: [EditorPhoto]
+    /// Called with the metadata of newly picked photos, to fill in an empty date or place.
+    var onPicked: @MainActor (SightingPhotoProcessing.Processed) -> Void = { _ in }
+
+    @State private var pickerItems: [PhotosPickerItem] = []
+    @State private var isLoading = false
+
+    static let maxPhotos = 10
+
+    var body: some View {
+        Section {
+            if !photos.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) {
+                        ForEach(photos) { photo in
+                            thumbnail(photo)
+                        }
+                    }
+                    .padding(.vertical, 6)
+                }
+                .scrollIndicators(.hidden)
+            }
+            PhotosPicker(selection: $pickerItems,
+                         maxSelectionCount: max(1, Self.maxPhotos - photos.count),
+                         matching: .images) {
+                Label {
+                    Text(isLoading ? LocalizedStringKey("Adding Photos…") : "Add Photos")
+                } icon: {
+                    if isLoading { ProgressView() } else { Image(systemName: "photo.on.rectangle.angled") }
+                }
+            }
+            .disabled(isLoading || photos.count >= Self.maxPhotos)
+        } header: {
+            Text("Photos")
+        } footer: {
+            Text("Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.")
+        }
+        .onChange(of: pickerItems) { _, items in
+            guard !items.isEmpty else { return }
+            pickerItems = []
+            Task { await load(items) }
+        }
+    }
+
+    private func thumbnail(_ photo: EditorPhoto) -> some View {
+        ZStack(alignment: .topTrailing) {
+            Group {
+                switch photo.source {
+                case .saved(let saved):
+                    SightingPhotoThumbnail(photo: saved, size: 80)
+                case .new:
+                    Rectangle().fill(.fill.tertiary)
+                        .overlay {
+                            if let image = photo.thumbnail {
+                                Image(uiImage: image).resizable().scaledToFill()
+                            }
+                        }
+                        .frame(width: 80, height: 80)
+                        .clipShape(.rect(cornerRadius: 10))
+                }
+            }
+            Button {
+                withAnimation { photos.removeAll { $0.id == photo.id } }
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.title3)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, .black.opacity(0.6))
+            }
+            .buttonStyle(.borderless)
+            .padding(4)
+            .accessibilityLabel(Text("Remove Photo"))
+        }
+    }
+
+    private func load(_ items: [PhotosPickerItem]) async {
+        isLoading = true
+        defer { isLoading = false }
+        for item in items {
+            guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
+            let processed = await Task.detached { SightingPhotoProcessing.process(data) }.value
+            guard let processed else { continue }
+            let thumbnail = processed.thumbnailData.flatMap(UIImage.init(data:))
+            withAnimation { photos.append(EditorPhoto(source: .new(processed), thumbnail: thumbnail)) }
+            onPicked(processed)
+        }
+    }
+}

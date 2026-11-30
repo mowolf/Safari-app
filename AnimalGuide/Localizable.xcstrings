@@ -401,6 +401,16 @@
         }
       }
     },
+    "+%lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld"
+          }
+        }
+      }
+    },
     "A bit of everything": {
       "localizations": {
         "de": {
@@ -457,6 +467,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datum & Ort hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Tag": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag hinzufügen"
+          }
+        }
+      }
+    },
+    "Add animals from their page with the Tags button, or with a long press on an animal in a list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge Tiere auf ihrer Seite über „Tags“ hinzu oder mit langem Drücken auf ein Tier in einer Liste."
+          }
+        }
+      }
+    },
+    "Add date, place, notes and photos to each sighting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergänze jede Sichtung um Datum, Ort, Notizen und Fotos"
+          }
+        }
+      }
+    },
+    "Add the widget to follow your progress": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge das Widget hinzu, um deinen Fortschritt zu sehen"
+          }
+        }
+      }
+    },
+    "Add to Wishlist": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf die Wunschliste"
+          }
+        }
+      }
+    },
+    "Adding Photos…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos werden hinzugefügt …"
           }
         }
       }
@@ -518,6 +598,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Länder"
+          }
+        }
+      }
+    },
+    "All Seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle gesehen"
           }
         }
       }
@@ -628,6 +718,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tier nicht gefunden"
+          }
+        }
+      }
+    },
+    "Animal lists, range maps and characteristics are on your phone and work without a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tierlisten, Verbreitungskarten und Merkmale sind auf deinem iPhone und funktionieren ohne Verbindung."
           }
         }
       }
@@ -845,6 +945,16 @@
         }
       }
     },
+    "Browse mammals, birds, reptiles and more, the most observed first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stöbere durch Säugetiere, Vögel, Reptilien und mehr, die am häufigsten beobachteten zuerst"
+          }
+        }
+      }
+    },
     "Buffalo or bigger": {
       "localizations": {
         "de": {
@@ -1018,6 +1128,16 @@
         }
       }
     },
+    "Choose one or more countries or regions, e.g. Kenya and Tanzania for one trip.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle ein oder mehrere Länder oder Regionen, z. B. Kenia und Tansania für eine Reise."
+          }
+        }
+      }
+    },
     "Choose what you remember about the animal. Animals that live in %@ are ranked by how well they match; you can skip anything you're unsure about.": {
       "localizations": {
         "de": {
@@ -1078,6 +1198,16 @@
         }
       }
     },
+    "Colour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farbe"
+          }
+        }
+      }
+    },
     "Colours": {
       "localizations": {
         "de": {
@@ -1124,6 +1254,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kontinente"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
           }
         }
       }
@@ -1218,6 +1358,16 @@
         }
       }
     },
+    "Delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
     "Delete Saved Photos": {
       "localizations": {
         "de": {
@@ -1234,6 +1384,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sichtung löschen"
+          }
+        }
+      }
+    },
+    "Delete Tag": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag löschen"
+          }
+        }
+      }
+    },
+    "Delete this tag?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Tag löschen?"
           }
         }
       }
@@ -1284,6 +1454,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Für offline laden"
+          }
+        }
+      }
+    },
+    "Download photos for offline use before you leave": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade Fotos vor der Abreise für die Offline-Nutzung"
           }
         }
       }
@@ -1381,6 +1561,16 @@
         }
       }
     },
+    "Edit Tag": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag bearbeiten"
+          }
+        }
+      }
+    },
     "Elephant": {
       "localizations": {
         "de": {
@@ -1452,6 +1642,16 @@
         }
       }
     },
+    "Explore Any Region": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entdecke jede Region"
+          }
+        }
+      }
+    },
     "Export Failed": {
       "localizations": {
         "de": {
@@ -1508,6 +1708,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filter"
+          }
+        }
+      }
+    },
+    "Find endemic animals that live nowhere else": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finde endemische Tiere, die nirgendwo sonst leben"
           }
         }
       }
@@ -1642,6 +1852,16 @@
         }
       }
     },
+    "Get Started": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los geht’s"
+          }
+        }
+      }
+    },
     "Giraffe": {
       "localizations": {
         "de": {
@@ -1698,6 +1918,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grau"
+          }
+        }
+      }
+    },
+    "Group animals with tags, like your wishlist": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruppiere Tiere mit Tags, etwa auf deiner Wunschliste"
           }
         }
       }
@@ -1782,6 +2012,16 @@
         }
       }
     },
+    "Identify an Animal narrows the region's animals down by what you remember.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Tier bestimmen“ grenzt die Tiere der Region nach dem ein, woran du dich erinnerst."
+          }
+        }
+      }
+    },
     "Import Failed": {
       "localizations": {
         "de": {
@@ -1832,6 +2072,16 @@
         }
       }
     },
+    "Indigo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indigo"
+          }
+        }
+      }
+    },
     "Insects": {
       "localizations": {
         "de": {
@@ -1878,6 +2128,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Landschaft"
+          }
+        }
+      }
+    },
+    "Landscape and time of day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landschaft und Tageszeit"
           }
         }
       }
@@ -2245,6 +2505,16 @@
         }
       }
     },
+    "Mint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mint"
+          }
+        }
+      }
+    },
     "Molluscs": {
       "localizations": {
         "de": {
@@ -2355,12 +2625,22 @@
         }
       }
     },
-    "New animals: %lld\nNew sightings: %lld": {
+    "New Tag": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neue Tiere: %1$lld\nNeue Sichtungen: %2$lld"
+            "value": "Neuer Tag"
+          }
+        }
+      }
+    },
+    "New animals: %lld\nNew sightings: %lld\nNew tagged animals: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Tiere: %1$lld\nNeue Sichtungen: %2$lld\nNeu getaggte Tiere: %3$lld"
           }
         }
       }
@@ -2431,6 +2711,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kein Datum"
+          }
+        }
+      }
+    },
+    "No tags": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Tags"
           }
         }
       }
@@ -2509,6 +2799,16 @@
       },
       "extractionState": "manual"
     },
+    "Notes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notizen"
+          }
+        }
+      }
+    },
     "Nothing Seen Yet": {
       "localizations": {
         "de": {
@@ -2546,6 +2846,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Am Boden"
+          }
+        }
+      }
+    },
+    "One list of every animal you have ever seen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Liste aller Tiere, die du je gesehen hast."
           }
         }
       }
@@ -2630,6 +2940,16 @@
         }
       }
     },
+    "Options": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionen"
+          }
+        }
+      }
+    },
     "Orange": {
       "localizations": {
         "de": {
@@ -2690,6 +3010,16 @@
         }
       }
     },
+    "Photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto"
+          }
+        }
+      }
+    },
     "Photos": {
       "localizations": {
         "de": {
@@ -2706,6 +3036,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotos und Beschreibungen werden nach dem ersten Laden auf diesem Gerät gespeichert, damit sie auch ohne Verbindung angezeigt werden."
+          }
+        }
+      }
+    },
+    "Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Datum und Position eines Fotos füllen ein leeres Datum oder einen leeren Ort aus."
           }
         }
       }
@@ -2881,6 +3221,16 @@
         }
       }
     },
+    "Ready for the Trip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereit für die Reise"
+          }
+        }
+      }
+    },
     "Recently Added": {
       "localizations": {
         "de": {
@@ -2961,12 +3311,32 @@
         }
       }
     },
+    "Remove Photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto entfernen"
+          }
+        }
+      }
+    },
     "Remove Pin": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Markierung entfernen"
+          }
+        }
+      }
+    },
+    "Remove from Wishlist": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von der Wunschliste entfernen"
           }
         }
       }
@@ -3332,6 +3702,26 @@
         }
       }
     },
+    "Show Introduction": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einführung zeigen"
+          }
+        }
+      }
+    },
+    "Show only the animals living where you are": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeige nur die Tiere, die dort leben, wo du bist"
+          }
+        }
+      }
+    },
     "Show range map": {
       "localizations": {
         "de": {
@@ -3402,6 +3792,16 @@
         }
       }
     },
+    "Size, colours and pattern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe, Farben und Muster"
+          }
+        }
+      }
+    },
     "Size, sex differences, habitat, activity and diet come from these open trait datasets, matched by scientific name. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates.": {
       "localizations": {
         "de": {
@@ -3418,6 +3818,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Größen beziehen sich auf die Tiergruppe: Ein großer Vogel ist so groß wie eine Ente, ein großes Insekt wie ein großer Käfer."
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überspringen"
           }
         }
       }
@@ -3597,12 +4007,62 @@
         }
       }
     },
+    "Symbol": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbol"
+          }
+        }
+      }
+    },
+    "Tag Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name des Tags"
+          }
+        }
+      }
+    },
+    "Tags": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags"
+          }
+        }
+      }
+    },
+    "Tags group any animals, seen or not: plan a trip, collect favourites or keep a list for a friend.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags fassen beliebige Tiere zusammen, gesehen oder nicht: plane eine Reise, sammle Lieblinge oder führe eine Liste für Freunde."
+          }
+        }
+      }
+    },
     "Taiga": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Taiga"
+          }
+        }
+      }
+    },
+    "Tap the circle next to an animal to mark it as seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf den Kreis neben einem Tier, um es als gesehen zu markieren"
           }
         }
       }
@@ -3617,12 +4077,32 @@
         }
       }
     },
+    "Teal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Petrol"
+          }
+        }
+      }
+    },
     "Temperate forest": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Laub- und Mischwald"
+          }
+        }
+      }
+    },
+    "The animals stay on your life list; only the tag is removed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Tiere bleiben auf deiner Liste; nur der Tag wird entfernt."
           }
         }
       }
@@ -3857,6 +4337,16 @@
         }
       }
     },
+    "Welcome to Animal Guide": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willkommen bei Animal Guide"
+          }
+        }
+      }
+    },
     "Western Africa": {
       "localizations": {
         "de": {
@@ -3900,12 +4390,32 @@
         }
       }
     },
+    "What Was That?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was war das?"
+          }
+        }
+      }
+    },
     "What did you see? Size, colour, place …": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Was hast du gesehen? Größe, Farbe, Ort …"
+          }
+        }
+      }
+    },
+    "What did you see? e.g. two cubs crossing the road at dawn": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hast du gesehen? z. B. zwei Junge, die im Morgengrauen die Straße überqueren"
           }
         }
       }
@@ -3950,6 +4460,16 @@
         }
       }
     },
+    "Where you saw it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo du es gesehen hast"
+          }
+        }
+      }
+    },
     "White": {
       "localizations": {
         "de": {
@@ -3976,6 +4496,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spannweite %@"
+          }
+        }
+      }
+    },
+    "Wishlist": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wunschliste"
           }
         }
       }
@@ -4010,12 +4540,52 @@
         }
       }
     },
-    "Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings as a JSON file. Importing adds the animals and sightings from such a file; nothing on your list is removed or overwritten.": {
+    "You have seen every animal with this tag.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Liste wird über iCloud mit deinen anderen Geräten abgeglichen. Exportiert alle Tiere deiner Liste mit ihren Sichtungen als JSON-Datei. Beim Import werden die Tiere und Sichtungen aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben."
+            "value": "Du hast jedes Tier mit diesem Tag gesehen."
+          }
+        }
+      }
+    },
+    "Your Life List": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Liste"
+          }
+        }
+      }
+    },
+    "Your companion on safari and wherever you look for wildlife: which animals live where, which ones you have seen, and what you just saw.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Begleiter auf Safari und überall, wo du Tiere suchst: welche Tiere wo leben, welche du schon gesehen hast und was du gerade gesehen hast."
+          }
+        }
+      }
+    },
+    "Your life list syncs through iCloud": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Liste wird über iCloud abgeglichen"
+          }
+        }
+      }
+    },
+    "Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings, notes and tags as a JSON file (without photos). Importing adds the animals, sightings and tags from such a file; nothing on your list is removed or overwritten.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Liste wird über iCloud mit deinen anderen Geräten abgeglichen. Exportiert alle Tiere deiner Liste mit ihren Sichtungen, Notizen und Tags als JSON-Datei (ohne Fotos). Beim Import werden die Tiere, Sichtungen und Tags aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben."
           }
         }
       }

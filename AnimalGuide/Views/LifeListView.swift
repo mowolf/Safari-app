@@ -20,6 +20,12 @@ struct LifeListView: View {
     @State private var groupFilter: AnimalGroup?
     @AppStorage("lifeListSort") private var sortOrder = SortOrder.recent
     @State private var pendingDeletion: [SeenAnimal] = []
+    @Query(sort: \AnimalTag.createdAt) private var tags: [AnimalTag]
+
+    /// The wishlist first, then the other tags in the order they were made.
+    private var sortedTags: [AnimalTag] {
+        Array(tags.filter(\.isWishlist).prefix(1)) + tags.filter { !$0.isWishlist }
+    }
 
     private var visibleRecords: [SeenAnimal] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
@@ -45,6 +51,22 @@ struct LifeListView: View {
                     Section {
                         LifeListSummary(records: records)
                     }
+                }
+                if searchText.isEmpty {
+                    Section("Tags") {
+                        TagsOverview(tags: sortedTags, seen: Set(records.map(\.taxonID)))
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                }
+                if records.isEmpty {
+                    ContentUnavailableView {
+                        Label("Nothing Seen Yet", systemImage: "binoculars")
+                    } description: {
+                        Text("Mark animals as seen in Explore and they will appear on your lifetime list.")
+                    }
+                    .listRowBackground(Color.clear)
+                } else {
                     Section {
                         GroupFilterBar(selection: $groupFilter,
                                        counts: records.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
@@ -71,13 +93,7 @@ struct LifeListView: View {
                 }
             }
             .overlay {
-                if records.isEmpty {
-                    ContentUnavailableView {
-                        Label("Nothing Seen Yet", systemImage: "binoculars")
-                    } description: {
-                        Text("Mark animals as seen in Explore and they will appear on your lifetime list.")
-                    }
-                } else if visible.isEmpty {
+                if !records.isEmpty && visible.isEmpty {
                     ContentUnavailableView.search(text: searchText)
                 }
             }
@@ -92,6 +108,9 @@ struct LifeListView: View {
             .navigationTitle("Life List")
             .navigationDestination(for: Int.self) { taxonID in
                 AnimalLoaderView(taxonID: taxonID)
+            }
+            .navigationDestination(for: AnimalTag.self) { tag in
+                TagDetailView(tag: tag)
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -144,8 +163,13 @@ private struct LifeListRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            TaxonPhotoView(taxonID: record.taxonID, group: record.group, style: .thumbnail)
-                .frame(width: 56, height: 56)
+            // The user's own photo of the animal, if there is one.
+            if let photo = record.allPhotos.first {
+                SightingPhotoThumbnail(photo: photo, size: 56, cornerRadius: 12)
+            } else {
+                TaxonPhotoView(taxonID: record.taxonID, group: record.group, style: .thumbnail)
+                    .frame(width: 56, height: 56)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.displayName)
                     .font(.headline)

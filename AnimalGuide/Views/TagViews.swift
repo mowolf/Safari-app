@@ -1,0 +1,431 @@
+import SwiftUI
+import SwiftData
+
+/// A tag's symbol and name in a coloured capsule.
+struct TagChip: View {
+    let tag: AnimalTag
+
+    var body: some View {
+        CompactLabel(tag.name, systemImage: tag.symbol)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(tag.color.color)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(tag.color.color.opacity(0.15), in: .capsule)
+    }
+}
+
+/// The tag's symbol on a coloured rounded square, like a list icon in Reminders.
+struct TagIcon: View {
+    let symbol: String
+    let color: Color
+    var size: CGFloat = 36
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.45, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(color.gradient, in: .rect(cornerRadius: size * 0.28))
+            .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Animal page
+
+/// The animal's tags on its page, with a button to change them.
+struct AnimalTagsRow: View {
+    let animal: Animal
+
+    @Query(sort: \AnimalTag.createdAt) private var tags: [AnimalTag]
+    @State private var isPicking = false
+
+    var body: some View {
+        let mine = tags.filter { $0.contains(animal.id) }
+        HStack(alignment: .firstTextBaseline) {
+            if mine.isEmpty {
+                Text("No tags")
+                    .foregroundStyle(.secondary)
+            } else {
+                FlowLayout(spacing: 6) {
+                    ForEach(mine) { TagChip(tag: $0) }
+                }
+            }
+            Spacer(minLength: 8)
+            Button(mine.isEmpty ? LocalizedStringKey("Add Tag") : "Edit", systemImage: "tag") { isPicking = true }
+                .labelStyle(.titleAndIcon)
+                .font(.subheadline.weight(.semibold))
+                .buttonStyle(.borderless)
+        }
+        .sheet(isPresented: $isPicking) {
+            TagPickerView(animal: animal)
+        }
+    }
+}
+
+/// Toolbar / menu button that puts the animal on the wishlist or takes it off.
+struct WishlistToggleButton: View {
+    let animal: Animal
+
+    @Environment(\.modelContext) private var modelContext
+    @Query(filter: #Predicate<AnimalTag> { $0.isWishlist }, sort: \AnimalTag.createdAt)
+    private var wishlists: [AnimalTag]
+
+    private var isOnWishlist: Bool { wishlists.first?.contains(animal.id) ?? false }
+
+    var body: some View {
+        Button {
+            withAnimation { modelContext.toggle(animal, in: wishlists.first ?? modelContext.wishlist()) }
+        } label: {
+            if isOnWishlist {
+                Label("Remove from Wishlist", systemImage: "star.fill")
+            } else {
+                Label("Add to Wishlist", systemImage: "star")
+            }
+        }
+        .sensoryFeedback(.selection, trigger: isOnWishlist)
+    }
+}
+
+/// Checklist of all tags for one animal, with a button to create a new tag.
+struct TagPickerView: View {
+    let animal: Animal
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \AnimalTag.createdAt) private var tags: [AnimalTag]
+    @State private var isCreating = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(sortedTags) { tag in
+                        Button {
+                            withAnimation { modelContext.toggle(animal, in: tag) }
+                        } label: {
+                            HStack(spacing: 12) {
+                                TagIcon(symbol: tag.symbol, color: tag.color.color, size: 30)
+                                Text(tag.name).foregroundStyle(.primary)
+                                Spacer()
+                                Image(systemName: tag.contains(animal.id) ? "checkmark.circle.fill" : "circle")
+                                    .font(.title3)
+                                    .foregroundStyle(tag.contains(animal.id) ? AnyShapeStyle(tag.color.color)
+                                                                              : AnyShapeStyle(.tertiary))
+                                    .contentTransition(.symbolEffect(.replace))
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(tag.contains(animal.id) ? .isSelected : [])
+                    }
+                } footer: {
+                    Text("Tags group any animals, seen or not: plan a trip, collect favourites or keep a list for a friend.")
+                }
+                Section {
+                    Button("New Tag", systemImage: "plus") { isCreating = true }
+                }
+            }
+            .navigationTitle(animal.displayName)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .sheet(isPresented: $isCreating) {
+                TagEditorView(tag: nil, addingAnimal: animal)
+            }
+            .onAppear { modelContext.wishlist() }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    /// The wishlist first, then the other tags in the order they were made.
+    private var sortedTags: [AnimalTag] {
+        Array(tags.filter(\.isWishlist).prefix(1)) + tags.filter { !$0.isWishlist }
+    }
+}
+
+/// Creates a tag, or renames and recolours an existing one.
+struct TagEditorView: View {
+    let tag: AnimalTag?
+    /// Put into the new tag right away (when creating it from an animal page).
+    var addingAnimal: Animal?
+    var onDelete: @MainActor () -> Void = {}
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var color = TagColor.blue
+    @State private var symbol = "tag.fill"
+    @State private var isConfirmingDelete = false
+
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    VStack(spacing: 14) {
+                        TagIcon(symbol: symbol, color: color.color, size: 72)
+                        TextField("Tag Name", text: $name)
+                            .font(.title3.weight(.semibold))
+                            .multilineTextAlignment(.center)
+                            .padding(10)
+                            .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+                    }
+                    .padding(.vertical, 8)
+                }
+                Section("Colour") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
+                        ForEach(TagColor.allCases) { option in
+                            Button { color = option } label: {
+                                Circle()
+                                    .fill(option.color.gradient)
+                                    .frame(width: 34, height: 34)
+                                    .padding(3)
+                                    .overlay(Circle().strokeBorder(color == option ? Color.primary.opacity(0.5) : .clear,
+                                                                   lineWidth: 2.5))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(option.title))
+                            .accessibilityAddTraits(color == option ? .isSelected : [])
+                        }
+                    }
+                    .padding(.vertical, 6)
+                }
+                Section("Symbol") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
+                        ForEach(TagSymbol.all, id: \.self) { option in
+                            Button { symbol = option } label: {
+                                Image(systemName: option)
+                                    .font(.title3)
+                                    .foregroundStyle(symbol == option ? .white : .secondary)
+                                    .frame(width: 40, height: 40)
+                                    .background(symbol == option ? AnyShapeStyle(color.color) : AnyShapeStyle(.fill.tertiary),
+                                                in: .circle)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(symbol == option ? .isSelected : [])
+                        }
+                    }
+                    .padding(.vertical, 6)
+                }
+                if let tag, !tag.isWishlist {
+                    Section {
+                        Button("Delete Tag", role: .destructive) { isConfirmingDelete = true }
+                    }
+                }
+            }
+            .navigationTitle(tag == nil ? Text("New Tag") : Text("Edit Tag"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save)
+                        .disabled(trimmedName.isEmpty)
+                }
+            }
+            .alert("Delete this tag?", isPresented: $isConfirmingDelete) {
+                Button("Delete", role: .destructive) {
+                    if let tag {
+                        modelContext.delete(tag)
+                        try? modelContext.save()
+                    }
+                    dismiss()
+                    onDelete()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The animals stay on your life list; only the tag is removed.")
+            }
+            .onAppear {
+                guard let tag else { return }
+                name = tag.name
+                color = tag.color
+                symbol = tag.symbol
+            }
+        }
+    }
+
+    private func save() {
+        let target: AnimalTag
+        if let tag {
+            target = tag
+            target.name = trimmedName
+            target.color = color
+            target.symbol = symbol
+        } else {
+            target = AnimalTag(name: trimmedName, symbol: symbol, color: color)
+            modelContext.insert(target)
+        }
+        if let addingAnimal, !target.contains(addingAnimal.id) {
+            modelContext.toggle(addingAnimal, in: target)
+        }
+        try? modelContext.save()
+        dismiss()
+    }
+}
+
+// MARK: - Life list
+
+/// Tag cards at the top of the life list.
+struct TagsOverview: View {
+    let tags: [AnimalTag]
+    let seen: Set<Int>
+    @State private var isCreating = false
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 10) {
+                ForEach(tags) { tag in
+                    NavigationLink(value: tag) {
+                        card(tag)
+                    }
+                    .buttonStyle(.plain)
+                }
+                Button { isCreating = true } label: {
+                    VStack(alignment: .leading, spacing: 8) {
+                        TagIcon(symbol: "plus", color: .gray, size: 30)
+                        Spacer(minLength: 0)
+                        Text("New Tag")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .padding(12)
+                    .frame(width: 120, height: 96, alignment: .leading)
+                    .background(.fill.quaternary, in: .rect(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 4)
+        }
+        .scrollIndicators(.hidden)
+        .sheet(isPresented: $isCreating) {
+            TagEditorView(tag: nil)
+        }
+    }
+
+    private func card(_ tag: AnimalTag) -> some View {
+        let ids = tag.taxonIDs
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top) {
+                TagIcon(symbol: tag.symbol, color: tag.color.color, size: 30)
+                Spacer()
+                Text("\(ids.count)")
+                    .font(.title2.bold())
+                    .monospacedDigit()
+            }
+            Spacer(minLength: 0)
+            Text(tag.name)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+            if !ids.isEmpty {
+                Text("\(ids.intersection(seen).count) seen")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(12)
+        .frame(width: 140, height: 96, alignment: .leading)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The animals of one tag.
+struct TagDetailView: View {
+    let tag: AnimalTag
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @Query private var seenRecords: [SeenAnimal]
+    @State private var isEditing = false
+    @AppStorage("tagHideSeen") private var hideSeen = false
+
+    var body: some View {
+        let seen = Set(seenRecords.map(\.taxonID))
+        let all = tag.sortedMemberships
+        let visible = hideSeen ? all.filter { !seen.contains($0.taxonID) } : all
+        List {
+            if !all.isEmpty {
+                Section {
+                    RegionProgressView(seen: all.lazy.filter { seen.contains($0.taxonID) }.count,
+                                       total: all.count, label: String(localized: "seen"))
+                }
+            }
+            Section {
+                ForEach(visible) { membership in
+                    NavigationLink(value: membership.taxonID) {
+                        TagMemberRow(membership: membership, isSeen: seen.contains(membership.taxonID))
+                    }
+                }
+                .onDelete { offsets in
+                    withAnimation {
+                        for index in offsets { modelContext.delete(visible[index]) }
+                        try? modelContext.save()
+                    }
+                }
+            }
+        }
+        .overlay {
+            if all.isEmpty {
+                ContentUnavailableView {
+                    Label("No Animals", systemImage: tag.symbol)
+                } description: {
+                    Text("Add animals from their page with the Tags button, or with a long press on an animal in a list.")
+                }
+            } else if visible.isEmpty {
+                ContentUnavailableView("All Seen", systemImage: "checkmark.seal.fill",
+                                       description: Text("You have seen every animal with this tag."))
+            }
+        }
+        .navigationTitle(tag.name)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("Options", systemImage: "ellipsis") {
+                    Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)
+                    Button("Edit Tag", systemImage: "pencil") { isEditing = true }
+                }
+            }
+        }
+        .sheet(isPresented: $isEditing) {
+            TagEditorView(tag: tag, onDelete: { dismiss() })
+        }
+    }
+}
+
+private struct TagMemberRow: View {
+    let membership: TagMembership
+    let isSeen: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            TaxonPhotoView(taxonID: membership.taxonID, group: membership.group, style: .thumbnail)
+                .frame(width: 56, height: 56)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(membership.displayName)
+                    .font(.headline)
+                    .lineLimit(2)
+                if membership.commonName != nil {
+                    Text(membership.scientificName)
+                        .font(.subheadline)
+                        .italic()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if isSeen {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(.green)
+                    .accessibilityLabel(Text("Seen"))
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}

@@ -89,7 +89,11 @@ final class Sighting {
     var latitude: Double?
     var longitude: Double?
     var createdAt: Date = Date.now
+    /// Free text, e.g. "Two cubs crossing the road at dawn".
+    var notes: String?
     var animal: SeenAnimal?
+    @Relationship(deleteRule: .cascade, inverse: \SightingPhoto.sighting)
+    var photos: [SightingPhoto]? = []
 
     init(date: Date? = nil, countryCode: String? = nil, location: String? = nil,
          latitude: Double? = nil, longitude: Double? = nil) {
@@ -107,11 +111,40 @@ final class Sighting {
 
     var flag: String? { countryCode.flatMap(Region.flag(forISOCode:)) }
 
+    /// Photos in the order they were added (CloudKit needs the relationship to be optional).
+    var sortedPhotos: [SightingPhoto] { (photos ?? []).sorted { $0.createdAt < $1.createdAt } }
+
+    var trimmedNotes: String? {
+        let text = notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return text.isEmpty ? nil : text
+    }
+
     /// "Masai Mara, Kenya", "Kenya" or "Masai Mara".
     var placeDescription: String? {
         let parts = [location, countryName].compactMap { $0 }.filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
+}
+
+/// A photo the user took of a sighting. The full image is stored outside the database
+/// (and synced as a CloudKit asset); a small thumbnail is kept inline for lists.
+@Model
+final class SightingPhoto {
+    @Attribute(.externalStorage) var imageData: Data?
+    var thumbnailData: Data?
+    var createdAt: Date = Date.now
+    var sighting: Sighting?
+
+    init(imageData: Data, thumbnailData: Data?) {
+        self.imageData = imageData
+        self.thumbnailData = thumbnailData
+        self.createdAt = .now
+    }
+}
+
+extension SeenAnimal {
+    /// The user's own photos of the animal, newest sighting first.
+    var allPhotos: [SightingPhoto] { sortedSightings.flatMap(\.sortedPhotos) }
 }
 
 extension ModelContext {

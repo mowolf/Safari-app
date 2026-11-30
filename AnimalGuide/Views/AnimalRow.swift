@@ -83,6 +83,7 @@ extension View {
         }
         .contextMenu {
             SeenToggleButton(isSeen: isSeen, action: toggle)
+            WishlistToggleButton(animal: animal)
             Link(destination: animal.iNaturalistURL) {
                 Label("Open in iNaturalist", systemImage: "safari")
             }

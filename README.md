@@ -50,11 +50,21 @@ base for a safari and wildlife app.
   observed on iNaturalist in the selected country or region, so elephants, zebras and lions
   come before rarely seen species in Kenya. Species lists can also be sorted by name,
   scientific name or taxonomy.
+- **Introduction.** On first launch, a few cards explain the app (regions, identifying an
+  animal, the life list, offline use). *Settings → Show Introduction* opens them again.
+- **Tags and wishlist.** Any animal, seen or not, can be tagged from its page (*Tags*) or with
+  a long press in a list. A *Wishlist* tag always exists (star button on the animal page); more
+  tags get their own name, colour and symbol. The life list shows the tags as cards on top, each
+  opening its animals with a seen/total progress.
+- **Sighting notes and photos.** Each sighting can have notes and up to ten photos from the
+  photo library. Photos are scaled to 2048 px and stored with the life list (synced through
+  iCloud as CloudKit assets); a photo's date and GPS position fill in an empty date or location.
+  The animal page shows your photos, and the life list uses your own photo as the thumbnail.
 - **Home screen widget.** Shows how many animals of the selected region you have seen
   (small, medium and lock screen sizes); the medium size adds photos of the latest animals.
   The app writes the widget's data into a shared App Group container.
 - **iCloud sync.** The life list and sightings sync between devices through CloudKit (SwiftData).
-  Records that two devices both added are merged into one.
+  Records, wishlists and tag entries that two devices both added are merged into one.
 - **Offline download.** *Download for Offline Use* in the region's filter menu saves photos and
   descriptions of the region's animals (the 500 most observed or all, with or without large
   photos) before a trip. The catalog, range maps and characteristics are always offline.

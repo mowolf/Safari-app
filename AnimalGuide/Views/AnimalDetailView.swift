@@ -31,6 +31,7 @@ struct AnimalDetailView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     header
                     seenButton
+                    tagsCard
                     if let range {
                         RangeMapCard(animal: animal, range: range, countryCount: countries.count)
                     }
@@ -50,6 +51,11 @@ struct AnimalDetailView: View {
         }
         .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                WishlistToggleButton(animal: animal)
+            }
+        }
         .sensoryFeedback(.success, trigger: seenRecord != nil) { _, isSeen in isSeen }
         .sheet(isPresented: $isAddingSighting) {
             SightingEditorView(animal: animal, suggestedCountries: countries)
@@ -137,6 +143,11 @@ struct AnimalDetailView: View {
                     .buttonStyle(.glass)
                 }
 
+                let photos = seenRecord.allPhotos
+                if !photos.isEmpty {
+                    SightingPhotoStrip(photos: photos)
+                }
+
                 ForEach(seenRecord.sortedSightings) { sighting in
                     Divider()
                     Button { editingSighting = sighting } label: {
@@ -182,6 +193,16 @@ struct AnimalDetailView: View {
             }
             .buttonStyle(.glassProminent)
             .tint(.green)
+        }
+    }
+
+    private var tagsCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Tags").font(.title2.bold())
+            AnimalTagsRow(animal: animal)
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.fill.quinary, in: .rect(cornerRadius: 16))
         }
     }
 

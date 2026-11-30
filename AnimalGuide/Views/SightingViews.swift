@@ -20,6 +20,9 @@ struct SightingEditorView: View {
     @State private var locationError: String?
     /// Place name last filled in from the pin, so a new pin may replace it.
     @State private var autoFilledPlace: String?
+    @State private var notes = ""
+    @State private var photos: [EditorPhoto] = []
+    @State private var didUsePhotoMetadata = false
 
     var body: some View {
         NavigationStack {
@@ -83,6 +86,12 @@ struct SightingEditorView: View {
                         Text(locationError)
                     }
                 }
+                Section("Notes") {
+                    TextField("What did you see? e.g. two cubs crossing the road at dawn",
+                              text: $notes, axis: .vertical)
+                        .lineLimit(3...10)
+                }
+                SightingPhotosSection(photos: $photos, onPicked: usePhotoMetadata)
                 if let sighting {
                     Section {
                         Button("Delete Sighting", role: .destructive) {
@@ -118,6 +127,39 @@ struct SightingEditorView: View {
         countryCode = sighting.countryCode
         location = sighting.location ?? ""
         point = sighting.point
+        notes = sighting.notes ?? ""
+        photos = sighting.sortedPhotos.map { EditorPhoto(source: .saved($0)) }
+    }
+
+    /// Fills in the date and position of a new sighting from the first photo that has them,
+    /// unless the user already chose them.
+    private func usePhotoMetadata(_ photo: SightingPhotoProcessing.Processed) {
+        guard sighting == nil, !didUsePhotoMetadata,
+              photo.takenAt != nil || photo.location != nil else { return }
+        didUsePhotoMetadata = true
+        if let takenAt = photo.takenAt, Calendar.current.isDateInToday(date), takenAt <= .now {
+            hasDate = true
+            date = takenAt
+        }
+        if point == nil, let location = photo.location {
+            withAnimation { point = location }
+        }
+    }
+
+    /// Deletes removed photos and adds newly picked ones.
+    private func savePhotos(to target: Sighting) {
+        let kept = Set(photos.compactMap { photo -> PersistentIdentifier? in
+            if case .saved(let saved) = photo.source { saved.persistentModelID } else { nil }
+        })
+        for saved in target.photos ?? [] where !kept.contains(saved.persistentModelID) {
+            modelContext.delete(saved)
+        }
+        for photo in photos {
+            guard case .new(let processed) = photo.source else { continue }
+            let new = SightingPhoto(imageData: processed.imageData, thumbnailData: processed.thumbnailData)
+            modelContext.insert(new)
+            new.sighting = target
+        }
     }
 
     private func useCurrentLocation() {
@@ -155,11 +197,13 @@ struct SightingEditorView: View {
         target.location = place.isEmpty ? nil : place
         target.latitude = point?.latitude
         target.longitude = point?.longitude
+        let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        target.notes = trimmedNotes.isEmpty ? nil : trimmedNotes
         if sighting == nil {
             modelContext.addSighting(target, to: animal)
-        } else {
-            try? modelContext.save()
         }
+        savePhotos(to: target)
+        try? modelContext.save()
         dismiss()
     }
 }
@@ -266,6 +310,26 @@ struct SightingRow: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                if let notes = sighting.trimmedNotes {
+                    Text(notes)
+                        .font(.caption)
+                        .lineLimit(2)
+                        .padding(.top, 2)
+                }
+                let photos = sighting.sortedPhotos
+                if !photos.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(photos.prefix(4)) { photo in
+                            SightingPhotoThumbnail(photo: photo, size: 44, cornerRadius: 8)
+                        }
+                        if photos.count > 4 {
+                            Text("+\(photos.count - 4)")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.top, 4)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
