@@ -26,6 +26,7 @@ struct AnimalListView: View {
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
     @State private var groupFilter: AnimalGroup?
+    @State private var habitatFilter: HabitatFilter?
     @State private var isPickingLocation = false
 
     @AppStorage("hideSeen") private var hideSeen = false
@@ -33,7 +34,11 @@ struct AnimalListView: View {
     @AppStorage("listSortOrder") private var sortOrder = SortOrder.mostObserved
 
     private var title: String { node == .root ? catalog.displayName : library.title(for: node) }
-    private var hasActiveFilter: Bool { catalog.endemicOnly || catalog.locationFilter != nil || hideSeen || onlyNamed }
+    private var hasActiveFilter: Bool { catalog.endemicOnly || catalog.locationFilter != nil || hideSeen || onlyNamed
+        || habitatFilter != nil }
+
+    /// The habitat filter needs the traits, which are loaded on first use.
+    private var isLoadingHabitats: Bool { habitatFilter != nil && !catalog.traitsLoaded }
 
     private func visibleAnimals(_ animals: [Animal], seen: Set<Int>) -> [Animal] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
@@ -41,6 +46,7 @@ struct AnimalListView: View {
             (groupFilter == nil || animal.group == groupFilter)
                 && (!hideSeen || !seen.contains(animal.id))
                 && (!onlyNamed || animal.hasCommonName)
+                && (habitatFilter?.matches(catalog.traits[animal.id]) ?? true)
                 && (query.isEmpty || animal.searchKey.localizedStandardContains(query))
         }
         switch sortOrder {
@@ -61,7 +67,7 @@ struct AnimalListView: View {
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
         let animals = catalog.animals(in: node)
-        let visible = visibleAnimals(animals, seen: seen)
+        let visible = isLoadingHabitats ? [] : visibleAnimals(animals, seen: seen)
 
         List {
             if !animals.isEmpty {
@@ -71,6 +77,19 @@ struct AnimalListView: View {
                                        label: String(localized: "seen"))
                     if catalog.showsLocationStatus {
                         LocationFilterBanner()
+                    }
+                    if let habitatFilter {
+                        HStack {
+                            CompactLabel(String(localized: "Habitat: \(habitatFilter.title)"),
+                                         systemImage: habitatFilter.symbol)
+                                .font(.subheadline)
+                                .foregroundStyle(.tint)
+                                .lineLimit(2)
+                            Spacer()
+                            Button("Show All") { self.habitatFilter = nil }
+                                .font(.subheadline.weight(.semibold))
+                                .buttonStyle(.borderless)
+                        }
                     }
                 }
                 // Own section: sharing one with the progress card cut off the
@@ -105,10 +124,18 @@ struct AnimalListView: View {
             }
         }
         .overlay {
-            if catalog.isLoading {
+            if catalog.isLoading || isLoadingHabitats {
                 ProgressView()
             } else if visible.isEmpty {
-                if catalog.locationFilter != nil && searchText.isEmpty {
+                if let habitatFilter, searchText.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Animals in This Habitat", systemImage: habitatFilter.symbol)
+                    } description: {
+                        Text("None of these animals are known to live in this habitat.")
+                    } actions: {
+                        Button("Show All Habitats") { self.habitatFilter = nil }
+                    }
+                } else if catalog.locationFilter != nil && searchText.isEmpty {
                     ContentUnavailableView {
                         Label("No Animals Here", systemImage: "mappin.slash")
                     } description: {
@@ -132,6 +159,9 @@ struct AnimalListView: View {
                 }
             }
         }
+        .task(id: habitatFilter) {
+            if habitatFilter != nil { await catalog.loadTraits() }
+        }
         .unmarkSeenConfirmation($pendingUnmark)
         .locationFilterMapSheet(isPresented: $isPickingLocation)
         .searchable(text: $searchText, prompt: "Search \(title)")
@@ -141,6 +171,16 @@ struct AnimalListView: View {
                 Menu("Filter", systemImage: hasActiveFilter
                      ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") {
                     RegionFilterMenuItems(isPickingLocation: $isPickingLocation)
+                    Picker(selection: $habitatFilter) {
+                        Label("Any Habitat", systemImage: "globe.europe.africa").tag(HabitatFilter?.none)
+                        ForEach(HabitatFilter.allCases) { habitat in
+                            Label(habitat.title, systemImage: habitat.symbol).tag(Optional(habitat))
+                        }
+                    } label: {
+                        Label("Habitat", systemImage: "mountain.2")
+                        if let habitatFilter { Text(habitatFilter.title) }
+                    }
+                    .pickerStyle(.menu)
                     Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)
                     Toggle("Only With Common Names", systemImage: "character.bubble", isOn: $onlyNamed)
                     Picker("Sort By", systemImage: "arrow.up.arrow.down", selection: $sortOrder) {

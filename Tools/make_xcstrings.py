@@ -108,6 +108,10 @@ de = {
  "Stays all year": "Bleibt das ganze Jahr", "Some populations migrate": "Teilzieher", "Migratory": "Zugvogel",
  "Savanna and grassland": "Savanne und Grasland", "Rivers, lakes and wetlands": "Flüsse, Seen und Feuchtgebiete",
  "Coast and sea": "Küste und Meer", "Mountains and rocks": "Berge und Felsen", "Tundra and ice": "Tundra und Eis",
+ "Sea and reefs": "Meer und Riffe", "Coasts and mangroves": "Küsten und Mangroven",
+ "Any Habitat": "Alle Lebensräume", "Habitat: %@": "Lebensraum: %@", "Show All Habitats": "Alle Lebensräume zeigen",
+ "No Animals in This Habitat": "Keine Tiere in diesem Lebensraum",
+ "None of these animals are known to live in this habitat.": "Von keinem dieser Tiere ist bekannt, dass es in diesem Lebensraum lebt.",
  "Choose what you remember about the animal. Animals that live in %@ are ranked by how well they match; you can skip anything you're unsure about.":
    "Wähle, woran du dich bei dem Tier erinnerst. Die Tiere, die in %@ leben, werden danach sortiert, wie gut sie passen; was du nicht sicher weißt, kannst du auslassen.",
  "Animal Group": "Tiergruppe", "Size": "Größe",

@@ -833,6 +833,16 @@
         }
       }
     },
+    "Any Habitat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Lebensräume"
+          }
+        }
+      }
+    },
     "Any Size": {
       "localizations": {
         "de": {
@@ -1244,6 +1254,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Küsten"
+          }
+        }
+      }
+    },
+    "Coasts and mangroves": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küsten und Mangroven"
           }
         }
       }
@@ -2042,6 +2062,16 @@
         }
       }
     },
+    "Habitat: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebensraum: %@"
+          }
+        }
+      }
+    },
     "Head and body": {
       "localizations": {
         "de": {
@@ -2755,6 +2785,16 @@
         }
       }
     },
+    "No Animals in This Habitat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Tiere in diesem Lebensraum"
+          }
+        }
+      }
+    },
     "No Endemic Animals": {
       "localizations": {
         "de": {
@@ -2821,6 +2861,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Angabe"
+          }
+        }
+      }
+    },
+    "None of these animals are known to live in this habitat.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von keinem dieser Tiere ist bekannt, dass es in diesem Lebensraum lebt."
           }
         }
       }
@@ -3631,6 +3681,16 @@
         }
       }
     },
+    "Sea and reefs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meer und Riffe"
+          }
+        }
+      }
+    },
     "Search %@": {
       "localizations": {
         "de": {
@@ -3818,6 +3878,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Tiere zeigen"
+          }
+        }
+      }
+    },
+    "Show All Habitats": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Lebensräume zeigen"
           }
         }
       }
