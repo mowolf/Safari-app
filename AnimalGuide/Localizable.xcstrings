@@ -4072,6 +4072,26 @@
         }
       }
     },
+    "Show as Cards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Karten zeigen"
+          }
+        }
+      }
+    },
+    "Show as List": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Liste zeigen"
+          }
+        }
+      }
+    },
     "Show only the animals living where you are": {
       "localizations": {
         "de": {

@@ -16,6 +16,11 @@ struct AnimalListView: View {
         }
     }
 
+    /// Compact rows, or full-width photo cards that make visual identification easier.
+    enum Layout: String {
+        case list, cards
+    }
+
     let node: BrowseNode
 
     @Environment(AnimalLibrary.self) private var library
@@ -31,6 +36,7 @@ struct AnimalListView: View {
     @AppStorage("hideSeen") private var hideSeen = false
     @AppStorage("onlyNamed") private var onlyNamed = false
     @AppStorage("listSortOrder") private var sortOrder = SortOrder.mostObserved
+    @AppStorage("listLayout") private var layout = Layout.list
 
     /// Lists this long get an A–Z index when sorted by name.
     private static let indexThreshold = 40
@@ -244,6 +250,12 @@ struct AnimalListView: View {
         .navigationTitle(title)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button(layout == .list ? LocalizedStringKey("Show as Cards") : LocalizedStringKey("Show as List"),
+                       systemImage: layout == .list ? "rectangle.grid.1x2" : "list.bullet") {
+                    withAnimation { layout = layout == .list ? .cards : .list }
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu("Filter", systemImage: activeFilters.isEmpty
                      ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill") {
                     RegionFilterMenuItems(isPickingLocation: $isPickingLocation)
@@ -277,15 +289,36 @@ struct AnimalListView: View {
                       sequence: AnimalSequence) -> some View {
         ForEach(animals) { animal in
             let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
-            NavigationLink(value: AnimalPage(sequence: sequence, taxonID: animal.id)) {
-                AnimalRow(animal: animal,
-                          isSeen: seen.contains(animal.id),
-                          showsGroup: node.group == nil,
-                          isEndemic: catalog.isEndemic(animal),
-                          tags: tagsByTaxon[animal.id] ?? [],
-                          onToggleSeen: toggle)
+            let page = AnimalPage(sequence: sequence, taxonID: animal.id)
+            let isSeen = seen.contains(animal.id)
+            let animalTags = tagsByTaxon[animal.id] ?? []
+            if layout == .cards {
+                AnimalCard(animal: animal,
+                           isSeen: isSeen,
+                           showsGroup: node.group == nil,
+                           isEndemic: catalog.isEndemic(animal),
+                           tags: animalTags,
+                           onToggleSeen: toggle)
+                    // A hidden link: a visible one would add a chevron beside the card.
+                    .background {
+                        NavigationLink(value: page) { EmptyView() }
+                            .opacity(0)
+                    }
+                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
+            } else {
+                NavigationLink(value: page) {
+                    AnimalRow(animal: animal,
+                              isSeen: isSeen,
+                              showsGroup: node.group == nil,
+                              isEndemic: catalog.isEndemic(animal),
+                              tags: animalTags,
+                              onToggleSeen: toggle)
+                }
+                .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
             }
-            .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
         }
     }
 }
