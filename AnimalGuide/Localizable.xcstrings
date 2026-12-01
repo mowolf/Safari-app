@@ -913,6 +913,16 @@
         }
       }
     },
+    "Anywhere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überall"
+          }
+        }
+      }
+    },
     "Anywhere in %@. Choose a place, e.g. your lodge or a national park, to download only the animals living around it.": {
       "localizations": {
         "de": {
@@ -1893,6 +1903,16 @@
       }
     },
     "Filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
+          }
+        }
+      }
+    },
+    "Filters": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -3651,6 +3671,16 @@
         }
       }
     },
+    "Remove filter %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter %@ entfernen"
+          }
+        }
+      }
+    },
     "Remove from Wishlist": {
       "localizations": {
         "de": {
@@ -3948,6 +3978,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Glänzend oder metallisch"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeigen"
+          }
+        }
+      }
+    },
+    "Show %lld Animals": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld Animal"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld Animals"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tier zeigen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tiere zeigen"
+                }
+              }
+            }
           }
         }
       }
@@ -4846,6 +4926,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Was hast du gesehen? z. B. zwei Junge, die im Morgengrauen die Straße überqueren"
+          }
+        }
+      }
+    },
+    "Where": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo"
           }
         }
       }

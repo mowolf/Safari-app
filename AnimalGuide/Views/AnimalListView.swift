@@ -26,7 +26,7 @@ struct AnimalListView: View {
 
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
-    @State private var isPickingLocation = false
+    @State private var isShowingFilters = false
 
     @AppStorage("hideSeen") private var hideSeen = false
     @AppStorage("onlyNamed") private var onlyNamed = false
@@ -42,17 +42,43 @@ struct AnimalListView: View {
     private var groupFilter: AnimalGroup? { node.group == nil ? catalog.listGroupFilter : nil }
     private var habitatFilter: HabitatFilter? { catalog.habitatFilter }
 
-    /// Names of the filters that are on, for the summary row.
-    private var activeFilters: [String] {
-        var names: [String] = []
-        if let groupFilter { names.append(groupFilter.title) }
-        if let habitatFilter { names.append(habitatFilter.title) }
-        if catalog.endemicOnly { names.append(String(localized: "Endemic")) }
-        if catalog.locationFilter != nil { names.append(String(localized: "Location")) }
-        if hideSeen { names.append(String(localized: "Not seen")) }
-        if onlyNamed { names.append(String(localized: "With common name")) }
-        return names
+    /// A filter that is on, shown as a removable chip above the list.
+    private struct ActiveFilter: Identifiable {
+        let id: String
+        let title: String
+        let symbol: String
+        var color: Color = .accentColor
+        let remove: () -> Void
     }
+
+    /// The filters that are on, except the group (its chips are always visible).
+    private var activeFilters: [ActiveFilter] {
+        var filters: [ActiveFilter] = []
+        if let habitatFilter {
+            filters.append(ActiveFilter(id: "habitat", title: habitatFilter.title, symbol: habitatFilter.symbol,
+                                        color: .teal) { catalog.habitatFilter = nil })
+        }
+        if catalog.endemicOnly {
+            filters.append(ActiveFilter(id: "endemic", title: String(localized: "Endemic"), symbol: "star.fill",
+                                        color: .orange) { catalog.endemicOnly = false })
+        }
+        if let location = catalog.locationFilter {
+            filters.append(ActiveFilter(id: "location", title: location.title, symbol: "mappin.and.ellipse",
+                                        color: .red) { catalog.clearLocationFilter() })
+        }
+        if hideSeen {
+            filters.append(ActiveFilter(id: "seen", title: String(localized: "Not seen"), symbol: "eye.slash") {
+                hideSeen = false
+            })
+        }
+        if onlyNamed {
+            filters.append(ActiveFilter(id: "named", title: String(localized: "With common name"),
+                                        symbol: "character.bubble") { onlyNamed = false })
+        }
+        return filters
+    }
+
+    private var isFiltering: Bool { groupFilter != nil || !activeFilters.isEmpty }
 
     private func clearFilters() {
         withAnimation {
@@ -139,23 +165,13 @@ struct AnimalListView: View {
                     RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
                                        total: animals.count,
                                        label: String(localized: "seen"))
-                    if catalog.showsLocationStatus {
+                    // The location filter itself shows as a chip; this is for looking it up.
+                    if catalog.isUpdatingLocation || catalog.locationError != nil {
                         LocationFilterBanner()
                     }
-                    if !activeFilters.isEmpty {
-                        HStack {
-                            CompactLabel(activeFilters.joined(separator: " · "),
-                                         systemImage: "line.3.horizontal.decrease.circle.fill")
-                                .font(.subheadline)
-                                .foregroundStyle(.tint)
-                                .lineLimit(2)
-                            Spacer()
-                            Button("Clear All", action: clearFilters)
-                                .font(.subheadline.weight(.semibold))
-                                .buttonStyle(.borderless)
-                        }
-                    }
                 }
+            }
+            if !animals.isEmpty && (node.group == nil || !activeFilters.isEmpty) {
                 // Own section: sharing one with the progress card cut off the
                 // card's rounded bottom and left a separator above the chips.
                 Section {
@@ -164,9 +180,27 @@ struct AnimalListView: View {
                             GroupFilterBar(selection: Bindable(catalog).listGroupFilter,
                                            counts: base.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
                         }
-                        if catalog.traitsLoaded {
-                            HabitatFilterBar(selection: Bindable(catalog).habitatFilter,
-                                             counts: habitatCounts(inGroup))
+                        let filters = activeFilters
+                        if !filters.isEmpty {
+                            ScrollView(.horizontal) {
+                                HStack(spacing: 8) {
+                                    ForEach(filters) { filter in
+                                        ActiveFilterChip(title: filter.title, symbol: filter.symbol,
+                                                         color: filter.color) {
+                                            withAnimation { filter.remove() }
+                                        }
+                                    }
+                                    if filters.count > 1 || groupFilter != nil {
+                                        Button("Clear All", action: clearFilters)
+                                            .font(.subheadline.weight(.semibold))
+                                            .buttonStyle(.borderless)
+                                    }
+                                }
+                                .padding(.horizontal)
+                                .padding(.top, node.group == nil ? 0 : 8)
+                                .padding(.bottom, 8)
+                            }
+                            .scrollIndicators(.hidden)
                         }
                     }
                     .listRowInsets(EdgeInsets())
@@ -240,7 +274,6 @@ struct AnimalListView: View {
             await catalog.loadTraits()
         }
         .unmarkSeenConfirmation($pendingUnmark)
-        .locationFilterMapSheet(isPresented: $isPickingLocation)
         .searchable(text: $searchText, prompt: "Search \(title)")
         .navigationTitle(title)
         .toolbar {
@@ -248,21 +281,30 @@ struct AnimalListView: View {
                 ListLayoutButton()
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("Filter", systemImage: activeFilters.isEmpty
-                     ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill") {
-                    RegionFilterMenuItems(isPickingLocation: $isPickingLocation)
-                    Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)
-                    Toggle("Only With Common Names", systemImage: "character.bubble", isOn: $onlyNamed)
-                    Picker("Sort By", systemImage: "arrow.up.arrow.down", selection: $sortOrder) {
+                Menu("Sort", systemImage: "arrow.up.arrow.down") {
+                    Picker("Sort By", selection: $sortOrder) {
                         ForEach(SortOrder.allCases) { Text($0.title).tag($0) }
                     }
-                    .pickerStyle(.menu)
-                    if !activeFilters.isEmpty {
-                        Divider()
-                        Button("Clear All Filters", systemImage: "xmark.circle", role: .destructive, action: clearFilters)
-                    }
+                    .pickerStyle(.inline)
                 }
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Filter", systemImage: isFiltering ? "line.3.horizontal.decrease.circle.fill"
+                                                            : "line.3.horizontal.decrease") {
+                    isShowingFilters = true
+                }
+                .tint(isFiltering ? .orange : nil)
+            }
+        }
+        .sheet(isPresented: $isShowingFilters) {
+            AnimalFilterSheet(showsGroups: node.group == nil,
+                              groupCounts: base.reduce(into: [:]) { $0[$1.group, default: 0] += 1 },
+                              habitatCounts: habitatCounts(inGroup),
+                              resultCount: visible.count,
+                              hideSeen: $hideSeen,
+                              onlyNamed: $onlyNamed,
+                              isFiltering: isFiltering,
+                              clearAll: clearFilters)
         }
     }
 
@@ -378,31 +420,6 @@ struct GroupFilterBar: View {
     private func chip(title: String, symbol: String, count: Int, color: Color,
                       isSelected: Bool, action: @escaping () -> Void) -> some View {
         FilterChip(title: title, symbol: symbol, count: count, color: color, isSelected: isSelected, action: action)
-    }
-}
-
-/// Horizontally scrolling chips to restrict a list to one habitat; tap again to clear.
-struct HabitatFilterBar: View {
-    @Binding var selection: HabitatFilter?
-    let counts: [HabitatFilter: Int]
-
-    var body: some View {
-        let shown = HabitatFilter.allCases.filter { counts[$0, default: 0] > 0 || selection == $0 }
-        if !shown.isEmpty {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(shown) { habitat in
-                        FilterChip(title: habitat.title, symbol: habitat.symbol, count: counts[habitat, default: 0],
-                                   color: .teal, isSelected: selection == habitat) {
-                            selection = selection == habitat ? nil : habitat
-                        }
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-            }
-            .scrollIndicators(.hidden)
-        }
     }
 }
 

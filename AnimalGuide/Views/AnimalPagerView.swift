@@ -119,7 +119,8 @@ struct AnimalActionBar: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.bottom, 4)
+        // Sit close to the home indicator, like a tab bar.
+        .padding(.bottom, -14)
         .id(animal.id)
     }
 }
