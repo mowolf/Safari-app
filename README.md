@@ -67,7 +67,9 @@ base for a safari and wildlife app.
   Records, wishlists and tag entries that two devices both added are merged into one.
 - **Offline download.** *Download for Offline Use* on the region overview saves the photos
   and descriptions of all the region's animals (or only the 500 most observed, with or without
-  large photos) before a trip. *Settings → Download a Region* does the same for any country,
+  large photos) before a trip. Filters narrow it down to some animal groups (e.g. only fish)
+  and/or to the animals whose range map includes a place (current position or a point on the
+  map, within about 30 km). *Settings → Download a Region* does the same for any country,
   subregion or continent without changing the region in Explore. Photos already saved are
   skipped, so a stopped download continues where it left off. The catalog, range maps and
   characteristics are always offline.

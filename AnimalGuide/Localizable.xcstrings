@@ -582,6 +582,16 @@
         }
       }
     },
+    "All %lld matching animals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld passenden Tiere"
+          }
+        }
+      }
+    },
     "All %lld species": {
       "localizations": {
         "de": {
@@ -618,6 +628,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle gesehen"
+          }
+        }
+      }
+    },
+    "All groups. Tap groups to download only those, e.g. only fish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Gruppen. Tippe auf Gruppen, um nur diese zu laden, z. B. nur Fische."
           }
         }
       }
@@ -809,6 +829,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beliebige Größe"
+          }
+        }
+      }
+    },
+    "Anywhere in %@. Choose a place, e.g. your lodge or a national park, to download only the animals living around it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überall in %@. Wähle einen Ort, z. B. deine Lodge oder einen Nationalpark, um nur die Tiere zu laden, die dort leben."
           }
         }
       }
@@ -2930,12 +2960,32 @@
         }
       }
     },
+    "Only animals whose range map includes this place (within about 30 km).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Tiere, deren Verbreitungskarte diesen Ort enthält (im Umkreis von etwa 30 km)."
+          }
+        }
+      }
+    },
     "Only animals whose range map includes this place are matched. Animals without a range map stay in the list as possible matches.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Es passen nur Tiere, deren Verbreitungskarte diesen Ort enthält. Tiere ohne Verbreitungskarte bleiben als mögliche Treffer in der Liste."
+          }
+        }
+      }
+    },
+    "Only the selected groups.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur die ausgewählten Gruppen."
           }
         }
       }

@@ -7,7 +7,8 @@ struct OfflinePackView: View {
 
     var body: some View {
         NavigationStack {
-            OfflinePackForm(regionName: catalog.displayName, animals: catalog.animals)
+            OfflinePackForm(regionName: catalog.displayName, animals: catalog.animals,
+                            initialLocation: catalog.locationFilter)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { dismiss() }
@@ -24,17 +25,47 @@ struct OfflinePackForm: View {
     let regionName: String
     let animals: [Animal]
 
+    @Environment(AnimalLibrary.self) private var library
     @Environment(OfflineDownloader.self) private var downloader
     @State private var scope = Scope.all
     @AppStorage("offlineLargePhotos") private var includeLargePhotos = true
     @State private var savedCount: Int?
+    /// Only these groups; empty means all.
+    @State private var groups: Set<AnimalGroup> = []
+    /// Only animals whose range map includes this place.
+    @State private var location: LocationMatch?
+    @State private var isLocating = false
+    @State private var locationError: String?
+    @State private var locationTask: Task<Void, Never>?
+    @State private var isPickingOnMap = false
 
     /// "Most observed" covers the animals a visitor is likely to meet.
     static let commonCount = 500
+    /// Range maps are coarse, so a lodge or park counts within ~30 km of a range.
+    static let locationTolerance = 0.3
+
+    init(regionName: String, animals: [Animal], initialLocation: LocationMatch? = nil) {
+        self.regionName = regionName
+        self.animals = animals
+        _location = State(initialValue: initialLocation)
+    }
+
+    private var isFiltered: Bool { !groups.isEmpty || location != nil }
+
+    /// The animals left after the group and location filters, most observed first.
+    private var filteredAnimals: [Animal] {
+        animals.filter { animal in
+            (groups.isEmpty || groups.contains(animal.group))
+                && (location?.taxonIDs.contains(animal.id) ?? true)
+        }
+    }
 
     private var selectedAnimals: [Animal] {
-        scope == .all ? animals : Array(animals.prefix(Self.commonCount))
+        let filtered = filteredAnimals
+        return scope == .all ? filtered : Array(filtered.prefix(Self.commonCount))
     }
+
+    private var savedCountKey: [Int] { selectedAnimals.map(\.id) }
 
     private var estimatedBytes: Int64 {
         let perAnimal = OfflineDownloader.detailsBytes + OfflineDownloader.thumbnailBytes
@@ -56,6 +87,8 @@ struct OfflinePackForm: View {
             if downloader.isRunning && !isBusyElsewhere {
                 progressSection
             } else {
+                groupSection
+                locationSection
                 optionsSection
                 resultSection
                 Section {
@@ -63,7 +96,8 @@ struct OfflinePackForm: View {
                         downloader.start(animals: selectedAnimals, includeLargePhotos: includeLargePhotos,
                                          regionName: regionName)
                     } label: {
-                        Label(scope == .all ? LocalizedStringKey("Download All Photos") : "Download \(selectedAnimals.count) Animals",
+                        Label(scope == .all && !isFiltered ? LocalizedStringKey("Download All Photos")
+                                                           : "Download \(selectedAnimals.count) Animals",
                               systemImage: "arrow.down.circle.fill")
                             .frame(maxWidth: .infinity)
                     }
@@ -79,7 +113,20 @@ struct OfflinePackForm: View {
         }
         .navigationTitle("Download for Offline Use")
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: scope) { await refreshSavedCount() }
+        .task(id: savedCountKey) { await refreshSavedCount() }
+        .sheet(isPresented: $isPickingOnMap) {
+            NavigationStack {
+                MapLocationPicker(point: Binding(
+                    get: { location?.point },
+                    set: { point in if let point { setLocation { point } } }
+                ))
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close", systemImage: "xmark") { isPickingOnMap = false }
+                    }
+                }
+            }
+        }
         .onChange(of: downloader.phase) {
             guard !downloader.isRunning else { return }
             Task { await refreshSavedCount() }
@@ -92,11 +139,105 @@ struct OfflinePackForm: View {
         savedCount = await Task.detached { OfflineDownloader.savedCount(of: ids) }.value
     }
 
-    private var optionsSection: some View {
+    // MARK: Filters
+
+    private var groupSection: some View {
+        let counts = Dictionary(grouping: animals, by: \.group).mapValues(\.count)
+        return Section {
+            GroupFilterChips(selection: $groups, counts: counts)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+        } header: {
+            Text("Animal Groups")
+        } footer: {
+            Text(groups.isEmpty ? LocalizedStringKey("All groups. Tap groups to download only those, e.g. only fish.")
+                                : "Only the selected groups.")
+        }
+    }
+
+    private var locationSection: some View {
         Section {
+            if let location {
+                HStack(spacing: 12) {
+                    SightingMapPreview(point: location.point)
+                        .frame(width: 60, height: 60)
+                        .clipShape(.rect(cornerRadius: 10))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(location.title)
+                            .font(.headline)
+                            .lineLimit(2)
+                        Text("\(location.taxonIDs.count) animals with a range map here")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Remove Location", systemImage: "xmark.circle.fill") {
+                        withAnimation { self.location = nil }
+                    }
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .buttonStyle(.borderless)
+                }
+            }
+            if isLocating {
+                HStack {
+                    Text("Finding animals…").foregroundStyle(.secondary)
+                    Spacer()
+                    ProgressView()
+                }
+            } else {
+                Button("Current Location", systemImage: "location.fill") {
+                    setLocation { try await LocationLookup.currentPosition() }
+                }
+                Button(location == nil ? LocalizedStringKey("Choose on Map") : "Change on Map", systemImage: "map") {
+                    isPickingOnMap = true
+                }
+            }
+            if let locationError {
+                Text(locationError)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+        } header: {
+            Text("Location")
+        } footer: {
+            Text(location == nil
+                 ? LocalizedStringKey("Anywhere in \(regionName). Choose a place, e.g. your lodge or a national park, to download only the animals living around it.")
+                 : "Only animals whose range map includes this place (within about 30 km).")
+        }
+    }
+
+    private func setLocation(_ position: @escaping @MainActor () async throws -> GeoPoint) {
+        locationTask?.cancel()
+        isLocating = true
+        locationError = nil
+        let candidates = Set(animals.map(\.id))
+        locationTask = Task {
+            do {
+                let point = try await position()
+                let match = try await library.locationMatch(at: point, among: candidates,
+                                                            tolerance: Self.locationTolerance)
+                try Task.checkCancellation()
+                withAnimation { location = match }
+            } catch is CancellationError {
+                return
+            } catch {
+                locationError = error.localizedDescription
+            }
+            isLocating = false
+        }
+    }
+
+    // MARK: Options
+
+    private var optionsSection: some View {
+        let filteredCount = filteredAnimals.count
+        return Section {
             Picker("Animals", selection: $scope) {
-                Text("All \(animals.count) animals").tag(Scope.all)
-                if animals.count > Self.commonCount {
+                Text(isFiltered ? LocalizedStringKey("All \(filteredCount) matching animals") : "All \(filteredCount) animals")
+                    .tag(Scope.all)
+                if filteredCount > Self.commonCount {
                     Text("\(Self.commonCount) most observed").tag(Scope.common)
                 }
             }
@@ -113,6 +254,10 @@ struct OfflinePackForm: View {
             }
         } header: {
             Text("Animals")
+        }
+        .onChange(of: filteredCount) { _, count in
+            // The "most observed" choice disappears for short lists.
+            if count <= Self.commonCount { scope = .all }
         }
     }
 
@@ -146,6 +291,34 @@ struct OfflinePackForm: View {
         } footer: {
             Text("You can close this screen; the download continues while Animal Guide is open.")
         }
+    }
+}
+
+/// Group chips that can be combined (several groups at once); none selected means all.
+private struct GroupFilterChips: View {
+    @Binding var selection: Set<AnimalGroup>
+    let counts: [AnimalGroup: Int]
+
+    var body: some View {
+        FlowLayout(spacing: 8) {
+            ForEach(AnimalGroup.allCases.filter { counts[$0, default: 0] > 0 }) { group in
+                let isSelected = selection.contains(group)
+                Button {
+                    withAnimation(.snappy) { selection.formSymmetricDifference([group]) }
+                } label: {
+                    CompactLabel(Text("\(group.title) \(Text("\(counts[group, default: 0])").foregroundStyle(isSelected ? Color.white.opacity(0.8) : Color.secondary))"),
+                                 systemImage: group.symbol, spacing: 6)
+                        .font(.subheadline.weight(.medium))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .foregroundStyle(isSelected ? .white : .primary)
+                        .background(isSelected ? AnyShapeStyle(group.color) : AnyShapeStyle(.fill.tertiary), in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
 

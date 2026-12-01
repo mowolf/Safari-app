@@ -166,6 +166,12 @@ de = {
  "Download All Photos": "Alle Fotos laden", "Download a Region": "Region laden",
  "Photos of all %lld animals for the trip": "Fotos aller %lld Tiere für die Reise",
  "%@ is downloading. Wait until it is done or stop it there.": "%@ wird gerade geladen. Warte, bis es fertig ist, oder stoppe den Download dort.",
+ "All groups. Tap groups to download only those, e.g. only fish.": "Alle Gruppen. Tippe auf Gruppen, um nur diese zu laden, z. B. nur Fische.",
+ "Only the selected groups.": "Nur die ausgewählten Gruppen.",
+ "All %lld matching animals": "Alle %lld passenden Tiere",
+ "Anywhere in %@. Choose a place, e.g. your lodge or a national park, to download only the animals living around it.":
+   "Überall in %@. Wähle einen Ort, z. B. deine Lodge oder einen Nationalpark, um nur die Tiere zu laden, die dort leben.",
+ "Only animals whose range map includes this place (within about 30 km).": "Nur Tiere, deren Verbreitungskarte diesen Ort enthält (im Umkreis von etwa 30 km).",
  # Widget
  "Life List Progress": "Fortschritt deiner Liste",
  "How many animals of your region you have seen, and the latest ones.": "Wie viele Tiere deiner Region du gesehen hast, und die neuesten.",
