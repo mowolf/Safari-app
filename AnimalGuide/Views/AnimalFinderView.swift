@@ -336,8 +336,10 @@ struct AnimalFinderResultsView: View {
         let tagsByTaxon = tags.byTaxon()
         let results = catalog.traitsLoaded
             ? AnimalFinder(criteria: criteria).results(for: catalog.animals, traits: catalog.traits) : []
-        let confirmed = results.filter(\.isConfirmed)
-        let possible = results.filter { !$0.isConfirmed }
+        // A similar-animals search is one ranking, without a split into best and possible.
+        let isSimilar = criteria.relatedTo != nil
+        let confirmed = isSimilar ? results : results.filter(\.isConfirmed)
+        let possible = isSimilar ? [] : results.filter { !$0.isConfirmed }
         let shownPossible = possible.prefix(max(0, Self.limit - confirmed.count))
         let sequence = AnimalSequence((confirmed.prefix(Self.limit) + shownPossible).map(\.animal))
 
@@ -346,7 +348,12 @@ struct AnimalFinderResultsView: View {
                 Section {
                     rows(confirmed.prefix(Self.limit), seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 } header: {
-                    Text(criteria.featureCount == 0 ? LocalizedStringKey("Animals") : "Best Matches")
+                    Text(isSimilar ? LocalizedStringKey("Most Similar")
+                         : criteria.featureCount == 0 ? "Animals" : "Best Matches")
+                } footer: {
+                    if isSimilar && results.count > Self.limit {
+                        Text("Showing \(Self.limit) of \(results.count) animals. Choose more features to narrow the list.")
+                    }
                 }
             }
             if !shownPossible.isEmpty {

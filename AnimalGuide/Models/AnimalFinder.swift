@@ -133,16 +133,22 @@ struct AnimalFinder {
         min(maxCommonnessBonus, log10(1 + Double(animal.regionObservationCount)) / 2)
     }
 
-    /// Points for sharing the genus, family, order or class with the animal searched from:
-    /// a relative that matches as well comes first, but not ahead of a clearly better match.
+    /// Points for sharing the genus, family, order or class with the animal searched from.
+    /// Relatives come first: for an African elephant, the forest and Asian elephants lead,
+    /// ahead of zebras that match the features just as well.
     static func relatedness(_ animal: Animal, to other: Animal) -> Double {
         func same(_ a: String?, _ b: String?) -> Bool { a != nil && a == b }
-        if same(animal.genus, other.genus) { return 3 }
-        if same(animal.family, other.family) { return 2 }
-        if same(animal.order, other.order) { return 1 }
+        if same(animal.genus, other.genus) { return 5 }
+        if same(animal.family, other.family) { return 4 }
+        if same(animal.order, other.order) { return 2 }
         if same(animal.className, other.className) { return 0.5 }
         return 0
     }
+
+    /// In a similar-animals search a feature without data, or with differing typical
+    /// behaviour (a day-active vs a twilight-active elephant), costs this much instead of
+    /// moving the animal below every complete match.
+    static let similarUnknownPenalty = 0.5
 
     /// Biomes need this share of the range to count.
     static let biomeShare = 5
@@ -162,8 +168,18 @@ struct AnimalFinder {
             if let group = criteria.group, animal.group != group { continue }
             if animal.id == criteria.relatedTo?.id { continue }
             guard var result = evaluate(animal, traits[animal.id]) else { continue }
-            if let related = criteria.relatedTo { result.relatedness = Self.relatedness(animal, to: related) }
+            if let related = criteria.relatedTo {
+                result.relatedness = Self.relatedness(animal, to: related)
+                    - Self.similarUnknownPenalty * Double(result.unknown)
+            }
             results.append((offset, result))
+        }
+        if criteria.relatedTo != nil {
+            // One ranking: closeness counts, not whether every feature is confirmed.
+            results.sort {
+                $0.result.rank != $1.result.rank ? $0.result.rank > $1.result.rank : $0.offset < $1.offset
+            }
+            return results.map(\.result)
         }
         results.sort {
             if $0.result.isConfirmed != $1.result.isConfirmed { return $0.result.isConfirmed }

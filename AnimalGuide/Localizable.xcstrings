@@ -2735,6 +2735,16 @@
         }
       }
     },
+    "Most Similar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am ähnlichsten"
+          }
+        }
+      }
+    },
     "Mottled": {
       "localizations": {
         "de": {

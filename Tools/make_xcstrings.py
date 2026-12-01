@@ -209,7 +209,7 @@ de = {
  "Shows the photo full screen": "Zeigt das Foto im Vollbild", "Edit Tags": "Tags bearbeiten", "Removes the animal from your life list": "Entfernt das Tier aus deiner Liste", "Add a sighting?": "Sichtung hinzufügen?", "Add Current Date & Location": "Heutiges Datum & aktuellen Ort hinzufügen",
  "Set Date & Location…": "Datum & Ort festlegen …", "Keep Empty": "Leer lassen",
  "Clear All": "Zurücksetzen", "Clear All Filters": "Alle Filter zurücksetzen", "Not seen": "Nicht gesehen",
- "With common name": "Mit Trivialnamen", "Recently Seen": "Zuletzt gesehen", "%lld new": "%lld neu", "Adjust Features": "Merkmale anpassen", "Similar to %@": "Ähnlich wie %@", "Remove Photo": "Foto entfernen", "+%lld": "+%lld",
+ "With common name": "Mit Trivialnamen", "Recently Seen": "Zuletzt gesehen", "%lld new": "%lld neu", "Adjust Features": "Merkmale anpassen", "Similar to %@": "Ähnlich wie %@", "Most Similar": "Am ähnlichsten", "Remove Photo": "Foto entfernen", "+%lld": "+%lld",
  "Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.":
    "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Datum und Position eines Fotos füllen ein leeres Datum oder einen leeren Ort aus.",
  # Introduction
