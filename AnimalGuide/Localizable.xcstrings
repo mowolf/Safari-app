@@ -3952,6 +3952,16 @@
         }
       }
     },
+    "Shows the photo full screen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt das Foto im Vollbild"
+          }
+        }
+      }
+    },
     "Shrubland": {
       "localizations": {
         "de": {

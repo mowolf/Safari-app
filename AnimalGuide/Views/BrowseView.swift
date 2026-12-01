@@ -164,6 +164,7 @@ struct BrowseView: View {
                                tagsByTaxon: [Int: [AnimalTag]]) -> some View {
         let groups = matchingGroups(query: query, animals: animals)
         let matches = animals.filter { $0.searchKey.localizedStandardContains(query) }
+        let sequence = AnimalSequence(Array(matches.prefix(Self.searchLimit)))
 
         if !groups.isEmpty {
             Section("Groups") {
@@ -181,7 +182,7 @@ struct BrowseView: View {
         Section {
             ForEach(matches.prefix(Self.searchLimit)) { animal in
                 let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
-                NavigationLink(value: animal) {
+                NavigationLink(value: AnimalPage(sequence: sequence, taxonID: animal.id)) {
                     AnimalRow(animal: animal,
                               isSeen: seen.contains(animal.id),
                               showsGroup: node.group == nil,

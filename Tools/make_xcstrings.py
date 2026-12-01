@@ -206,7 +206,7 @@ de = {
  "Notes": "Notizen", "What did you see? e.g. two cubs crossing the road at dawn":
    "Was hast du gesehen? z. B. zwei Junge, die im Morgengrauen die Straße überqueren",
  "Photo": "Foto", "Add Photos": "Fotos hinzufügen", "Adding Photos…": "Fotos werden hinzugefügt …",
- "Remove Photo": "Foto entfernen", "+%lld": "+%lld",
+ "Shows the photo full screen": "Zeigt das Foto im Vollbild", "Remove Photo": "Foto entfernen", "+%lld": "+%lld",
  "Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.":
    "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Datum und Position eines Fotos füllen ein leeres Datum oder einen leeren Ort aus.",
  # Introduction

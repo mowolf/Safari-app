@@ -338,18 +338,19 @@ struct AnimalFinderResultsView: View {
         let confirmed = results.filter(\.isConfirmed)
         let possible = results.filter { !$0.isConfirmed }
         let shownPossible = possible.prefix(max(0, Self.limit - confirmed.count))
+        let sequence = AnimalSequence((confirmed.prefix(Self.limit) + shownPossible).map(\.animal))
 
         List {
             if !confirmed.isEmpty {
                 Section {
-                    rows(confirmed.prefix(Self.limit), seen: seen, tagsByTaxon: tagsByTaxon)
+                    rows(confirmed.prefix(Self.limit), seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 } header: {
                     Text(criteria.featureCount == 0 ? LocalizedStringKey("Animals") : "Best Matches")
                 }
             }
             if !shownPossible.isEmpty {
                 Section {
-                    rows(shownPossible, seen: seen, tagsByTaxon: tagsByTaxon)
+                    rows(shownPossible, seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 } header: {
                     Text("Possible Matches")
                 } footer: {
@@ -374,11 +375,11 @@ struct AnimalFinderResultsView: View {
     }
 
     private func rows(_ results: ArraySlice<AnimalFinder.Result>, seen: Set<Int>,
-                      tagsByTaxon: [Int: [AnimalTag]]) -> some View {
+                      tagsByTaxon: [Int: [AnimalTag]], sequence: AnimalSequence) -> some View {
         ForEach(results) { result in
             let animal = result.animal
             let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
-            NavigationLink(value: animal) {
+            NavigationLink(value: AnimalPage(sequence: sequence, taxonID: animal.id)) {
                 VStack(alignment: .leading, spacing: 6) {
                     AnimalRow(animal: animal,
                               isSeen: seen.contains(animal.id),

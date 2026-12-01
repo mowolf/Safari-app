@@ -3,6 +3,8 @@ import SwiftData
 
 struct AnimalDetailView: View {
     let animal: Animal
+    /// Off inside the pager, which shows the toolbar of the page on screen.
+    var showsToolbar = true
 
     @Environment(AnimalLibrary.self) private var library
     /// The selected regions' animals, for links to related and similar animals (nil before
@@ -17,9 +19,11 @@ struct AnimalDetailView: View {
     @State private var isAddingSighting = false
     @State private var editingSighting: Sighting?
     @State private var isConfirmingRemove = false
+    @State private var isShowingPhoto = false
 
-    init(animal: Animal) {
+    init(animal: Animal, showsToolbar: Bool = true) {
         self.animal = animal
+        self.showsToolbar = showsToolbar
         let id = animal.id
         _seenRecords = Query(filter: #Predicate<SeenAnimal> { $0.taxonID == id })
     }
@@ -56,8 +60,15 @@ struct AnimalDetailView: View {
         .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                WishlistToggleButton(animal: animal)
+            if showsToolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    WishlistToggleButton(animal: animal)
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $isShowingPhoto) {
+            if let media {
+                TaxonPhotoViewer(media: media, group: animal.group)
             }
         }
         .sensoryFeedback(.success, trigger: seenRecord != nil) { _, isSeen in isSeen }
@@ -84,6 +95,13 @@ struct AnimalDetailView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 340)
             .clipped()
+            .contentShape(.rect)
+            .onTapGesture {
+                if media?.photoURL != nil { isShowingPhoto = true }
+            }
+            .accessibilityAddTraits(media?.photoURL != nil ? .isButton : [])
+            .accessibilityLabel(Text("Photo"))
+            .accessibilityHint(Text("Shows the photo full screen"))
             .overlay(alignment: .bottomTrailing) {
                 if let attribution = media?.photoAttribution {
                     Text(attribution)
@@ -367,6 +385,7 @@ struct AnimalDetailView: View {
 /// Loads an animal by taxon id (used from the life list).
 struct AnimalLoaderView: View {
     let taxonID: Int
+    var showsToolbar = true
     @Environment(AnimalLibrary.self) private var library
     @State private var animal: Animal?
     @State private var failed = false
@@ -374,7 +393,7 @@ struct AnimalLoaderView: View {
     var body: some View {
         Group {
             if let animal {
-                AnimalDetailView(animal: animal)
+                AnimalDetailView(animal: animal, showsToolbar: showsToolbar)
             } else if failed {
                 ContentUnavailableView("Animal Not Found", systemImage: "questionmark.circle",
                                        description: Text("This animal is no longer in the catalog."))

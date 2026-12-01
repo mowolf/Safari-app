@@ -47,6 +47,7 @@ struct LifeListView: View {
         NavigationStack {
             let visible = visibleRecords
             let tagsByTaxon = tags.byTaxon()
+            let sequence = AnimalSequence(taxonIDs: visible.map(\.taxonID))
             List {
                 if !records.isEmpty {
                     Section {
@@ -78,7 +79,7 @@ struct LifeListView: View {
                 }
                 Section {
                     ForEach(visible) { record in
-                        NavigationLink(value: record.taxonID) {
+                        NavigationLink(value: AnimalPage(sequence: sequence, taxonID: record.taxonID)) {
                             LifeListRow(record: record, tags: tagsByTaxon[record.taxonID] ?? [])
                         }
                     }

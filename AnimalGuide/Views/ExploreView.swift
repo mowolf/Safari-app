@@ -83,6 +83,9 @@ extension View {
         .navigationDestination(for: Animal.self) { animal in
             AnimalDetailView(animal: animal)
         }
+        .navigationDestination(for: AnimalPage.self) { page in
+            AnimalPagerView(page: page)
+        }
         .navigationDestination(for: FinderDestination.self) { destination in
             AnimalFinderView(initialCriteria: destination.initialCriteria, similarTo: destination.similarTo)
         }

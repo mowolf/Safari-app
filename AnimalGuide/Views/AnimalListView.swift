@@ -68,6 +68,7 @@ struct AnimalListView: View {
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
         let tagsByTaxon = tags.byTaxon()
+        let sequence = AnimalSequence(visible)
         let animals = catalog.animals(in: node)
         let visible = isLoadingHabitats ? [] : visibleAnimals(animals, seen: seen)
 
@@ -110,7 +111,7 @@ struct AnimalListView: View {
             Section {
                 ForEach(visible) { animal in
                     let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
-                    NavigationLink(value: animal) {
+                    NavigationLink(value: AnimalPage(sequence: sequence, taxonID: animal.id)) {
                         AnimalRow(animal: animal,
                                   isSeen: seen.contains(animal.id),
                                   showsGroup: node.group == nil,
