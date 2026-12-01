@@ -340,6 +340,7 @@ struct TagDetailView: View {
     @Query private var seenRecords: [SeenAnimal]
     @State private var isEditing = false
     @AppStorage("tagHideSeen") private var hideSeen = false
+    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
 
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
@@ -354,8 +355,18 @@ struct TagDetailView: View {
             }
             Section {
                 ForEach(visible) { membership in
-                    NavigationLink(value: membership.taxonID) {
-                        TagMemberRow(membership: membership, isSeen: seen.contains(membership.taxonID))
+                    if layout == .cards {
+                        AnimalCard(taxonID: membership.taxonID, group: membership.group,
+                                   title: membership.displayName,
+                                   subtitle: membership.commonName != nil ? membership.scientificName : nil,
+                                   isSeen: seen.contains(membership.taxonID)) {
+                            EmptyView()
+                        }
+                        .animalCardRow(value: membership.taxonID)
+                    } else {
+                        NavigationLink(value: membership.taxonID) {
+                            TagMemberRow(membership: membership, isSeen: seen.contains(membership.taxonID))
+                        }
                     }
                 }
                 .onDelete { offsets in
@@ -380,6 +391,9 @@ struct TagDetailView: View {
         }
         .navigationTitle(tag.name)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ListLayoutButton()
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Options", systemImage: "ellipsis") {
                     Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)

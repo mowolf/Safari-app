@@ -328,6 +328,7 @@ struct AnimalFinderResultsView: View {
     @Query private var seenRecords: [SeenAnimal]
     @Query private var tags: [AnimalTag]
     @State private var pendingUnmark: Animal?
+    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
 
     private static let limit = 300
 
@@ -379,6 +380,9 @@ struct AnimalFinderResultsView: View {
         .navigationTitle(title(results: results, confirmed: confirmed))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ListLayoutButton()
+            }
             if let related = criteria.relatedTo {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink(value: FinderDestination(initialCriteria: criteria, similarTo: related.displayName)) {
@@ -404,21 +408,36 @@ struct AnimalFinderResultsView: View {
         ForEach(results) { result in
             let animal = result.animal
             let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
-            NavigationLink(value: AnimalPage(sequence: sequence, taxonID: animal.id)) {
-                VStack(alignment: .leading, spacing: 6) {
-                    AnimalRow(animal: animal,
-                              isSeen: seen.contains(animal.id),
-                              showsGroup: criteria.group == nil,
-                              isEndemic: catalog.isEndemic(animal),
-                              tags: tagsByTaxon[animal.id] ?? [],
-                              onToggleSeen: toggle)
+            let page = AnimalPage(sequence: sequence, taxonID: animal.id)
+            if layout == .cards {
+                AnimalCard(taxonID: animal.id, group: animal.group, title: animal.displayName,
+                           subtitle: animal.hasCommonName ? animal.scientificName : nil,
+                           isSeen: seen.contains(animal.id), animal: animal) {
+                    AnimalCardDetails(animal: animal, showsGroup: criteria.group == nil,
+                                      isEndemic: catalog.isEndemic(animal), tags: tagsByTaxon[animal.id] ?? [])
                     if let traits = catalog.traits[animal.id] {
                         TraitSummaryLine(animal: animal, traits: traits)
-                            .padding(.leading, 68)
                     }
                 }
+                .animalCardRow(value: page)
+                .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
+            } else {
+                NavigationLink(value: page) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        AnimalRow(animal: animal,
+                                  isSeen: seen.contains(animal.id),
+                                  showsGroup: criteria.group == nil,
+                                  isEndemic: catalog.isEndemic(animal),
+                                  tags: tagsByTaxon[animal.id] ?? [],
+                                  onToggleSeen: toggle)
+                        if let traits = catalog.traits[animal.id] {
+                            TraitSummaryLine(animal: animal, traits: traits)
+                                .padding(.leading, 68)
+                        }
+                    }
+                }
+                .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
             }
-            .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
         }
     }
 }

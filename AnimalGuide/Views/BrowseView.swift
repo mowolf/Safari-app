@@ -16,6 +16,7 @@ struct BrowseView: View {
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
     @State private var isPickingLocation = false
+    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
 
     private static let searchLimit = 150
 
@@ -88,6 +89,11 @@ struct BrowseView: View {
             if changeRegion != nil {
                 ToolbarItem(placement: .topBarLeading) {
                     SettingsButton()
+                }
+            }
+            if !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ListLayoutButton()
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -182,15 +188,26 @@ struct BrowseView: View {
         Section {
             ForEach(matches.prefix(Self.searchLimit)) { animal in
                 let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
-                NavigationLink(value: AnimalPage(sequence: sequence, taxonID: animal.id)) {
-                    AnimalRow(animal: animal,
-                              isSeen: seen.contains(animal.id),
-                              showsGroup: node.group == nil,
-                              isEndemic: catalog.isEndemic(animal),
-                              tags: tagsByTaxon[animal.id] ?? [],
-                              onToggleSeen: toggle)
+                let page = AnimalPage(sequence: sequence, taxonID: animal.id)
+                if layout == .cards {
+                    AnimalCard(animal: animal,
+                               isSeen: seen.contains(animal.id),
+                               showsGroup: node.group == nil,
+                               isEndemic: catalog.isEndemic(animal),
+                               tags: tagsByTaxon[animal.id] ?? [])
+                        .animalCardRow(value: page)
+                        .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
+                } else {
+                    NavigationLink(value: page) {
+                        AnimalRow(animal: animal,
+                                  isSeen: seen.contains(animal.id),
+                                  showsGroup: node.group == nil,
+                                  isEndemic: catalog.isEndemic(animal),
+                                  tags: tagsByTaxon[animal.id] ?? [],
+                                  onToggleSeen: toggle)
+                    }
+                    .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
                 }
-                .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
             }
         } header: {
             if !matches.isEmpty { Text("Animals") }

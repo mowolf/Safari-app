@@ -20,6 +20,7 @@ struct LifeListView: View {
     @State private var groupFilter: AnimalGroup?
     @State private var tagFilter: AnimalTag?
     @AppStorage("lifeListSort") private var sortOrder = SortOrder.recent
+    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
     @State private var pendingDeletion: [SeenAnimal] = []
     @Query(sort: \AnimalTag.createdAt) private var tags: [AnimalTag]
 
@@ -86,8 +87,19 @@ struct LifeListView: View {
                 ForEach(sections(visible), id: \.title) { section in
                     Section {
                         ForEach(section.records) { record in
-                            NavigationLink(value: AnimalPage(sequence: sequence, taxonID: record.taxonID)) {
-                                LifeListRow(record: record, tags: tagsByTaxon[record.taxonID] ?? [])
+                            let page = AnimalPage(sequence: sequence, taxonID: record.taxonID)
+                            let recordTags = tagsByTaxon[record.taxonID] ?? []
+                            if layout == .cards {
+                                AnimalCard(taxonID: record.taxonID, group: record.group, title: record.displayName,
+                                           subtitle: record.commonName != nil ? record.scientificName : nil,
+                                           isSeen: true) {
+                                    LifeListRowDetails(record: record, tags: recordTags)
+                                }
+                                .animalCardRow(value: page)
+                            } else {
+                                NavigationLink(value: page) {
+                                    LifeListRow(record: record, tags: recordTags)
+                                }
                             }
                         }
                         .onDelete { offsets in
@@ -135,6 +147,9 @@ struct LifeListView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     SettingsButton()
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    ListLayoutButton()
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Sort", systemImage: "arrow.up.arrow.down") {
@@ -249,15 +264,25 @@ private struct LifeListRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                if let summary = record.sightingSummary {
-                    Text(summary)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                TagBadges(tags: tags)
+                LifeListRowDetails(record: record, tags: tags)
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// The sighting summary and tags under a life list entry's names.
+private struct LifeListRowDetails: View {
+    let record: SeenAnimal
+    let tags: [AnimalTag]
+
+    var body: some View {
+        if let summary = record.sightingSummary {
+            Text(summary)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        TagBadges(tags: tags)
     }
 }

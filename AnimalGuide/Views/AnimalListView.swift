@@ -16,11 +16,6 @@ struct AnimalListView: View {
         }
     }
 
-    /// Compact rows, or full-width photo cards that make visual identification easier.
-    enum Layout: String {
-        case list, cards
-    }
-
     let node: BrowseNode
 
     @Environment(AnimalLibrary.self) private var library
@@ -36,7 +31,7 @@ struct AnimalListView: View {
     @AppStorage("hideSeen") private var hideSeen = false
     @AppStorage("onlyNamed") private var onlyNamed = false
     @AppStorage("listSortOrder") private var sortOrder = SortOrder.mostObserved
-    @AppStorage("listLayout") private var layout = Layout.list
+    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
 
     /// Lists this long get an A–Z index when sorted by name.
     private static let indexThreshold = 40
@@ -250,10 +245,7 @@ struct AnimalListView: View {
         .navigationTitle(title)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(layout == .list ? LocalizedStringKey("Show as Cards") : LocalizedStringKey("Show as List"),
-                       systemImage: layout == .list ? "rectangle.grid.1x2" : "list.bullet") {
-                    withAnimation { layout = layout == .list ? .cards : .list }
-                }
+                ListLayoutButton()
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Filter", systemImage: activeFilters.isEmpty
@@ -297,16 +289,8 @@ struct AnimalListView: View {
                            isSeen: isSeen,
                            showsGroup: node.group == nil,
                            isEndemic: catalog.isEndemic(animal),
-                           tags: animalTags,
-                           onToggleSeen: toggle)
-                    // A hidden link: a visible one would add a chevron beside the card.
-                    .background {
-                        NavigationLink(value: page) { EmptyView() }
-                            .opacity(0)
-                    }
-                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                           tags: animalTags)
+                    .animalCardRow(value: page)
                     .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
             } else {
                 NavigationLink(value: page) {

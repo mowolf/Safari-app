@@ -104,13 +104,13 @@ struct AnimalPagerView: View {
 // MARK: - Bottom bar
 
 /// The animal page's bottom bar: tags on the left, seen (bigger) in the middle, similar
-/// animals on the right, each with a small label under its icon.
+/// animals on the right. Icons only; their names are accessibility labels.
 struct AnimalActionBar: View {
     let animal: Animal
 
     var body: some View {
         GlassEffectContainer {
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .bottom, spacing: 12) {
                 TagBarButton(animal: animal)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 SeenBarButton(animal: animal)
@@ -124,21 +124,16 @@ struct AnimalActionBar: View {
     }
 }
 
-/// An icon with a small caption under it, for the side buttons of the bottom bar.
+/// An icon for the side buttons of the bottom bar; the title is read by VoiceOver.
 struct BarButtonLabel: View {
     let title: LocalizedStringKey
     let systemImage: String
 
     var body: some View {
-        VStack(spacing: 3) {
-            Image(systemName: systemImage)
-                .font(.title3)
-            Text(title)
-                .font(.caption2.weight(.medium))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(width: 58, height: 44)
+        Image(systemName: systemImage)
+            .font(.title3)
+            .frame(width: 44, height: 44)
+            .accessibilityLabel(Text(title))
     }
 }
 
@@ -191,17 +186,19 @@ struct SimilarBarButton: View {
 
 // MARK: - Seen button
 
-/// The bottom bar's main button. Puts the animal on the life list and offers to record the
-/// sighting; once seen, each tap records another sighting. (Taking the animal off the list
-/// is in the sightings card, while it has no sightings.)
+/// The bottom bar's main button. A tap puts the animal on the life list (if needed) and
+/// expands the button: tapped again it records a sighting now and here, while a second
+/// button above it opens the sighting editor. So a double tap marks an animal seen and
+/// records where and when. (Taking the animal off the list is in the sightings card,
+/// while it has no sightings.)
 struct SeenBarButton: View {
     let animal: Animal
 
     @Environment(\.modelContext) private var modelContext
     @Query private var seenRecords: [SeenAnimal]
-    @State private var isOfferingSighting = false
-    @State private var justMarkedSeen = false
+    @State private var isExpanded = false
     @State private var isEditingSighting = false
+    @State private var addedSightings = 0
 
     init(animal: Animal) {
         self.animal = animal
@@ -212,59 +209,72 @@ struct SeenBarButton: View {
     private var isSeen: Bool { !seenRecords.isEmpty }
 
     var body: some View {
-        Button {
-            if isSeen {
-                justMarkedSeen = false
-            } else {
-                withAnimation { modelContext.toggleSeen(animal) }
-                justMarkedSeen = true
+        VStack(spacing: 10) {
+            if isExpanded {
+                Button {
+                    collapse()
+                    isEditingSighting = true
+                } label: {
+                    Label("Set Date & Location…", systemImage: "calendar.badge.plus")
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                }
+                .buttonStyle(.glass)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            isOfferingSighting = true
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: isSeen ? "checkmark.circle.fill" : "binoculars.fill")
-                    .font(.title)
-                Text(isSeen ? LocalizedStringKey("Add Sighting") : "Mark as Seen")
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+            Button(action: tap) {
+                Group {
+                    if isExpanded {
+                        Label("Add Current Date & Location", systemImage: "location.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.7)
+                    } else {
+                        Image(systemName: isSeen ? "checkmark.circle.fill" : "binoculars.fill")
+                            .font(.title)
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 54)
             }
-            .frame(width: 112, height: 54)
+            .buttonStyle(.glassProminent)
+            .tint(isSeen ? .green : nil)
+            .accessibilityLabel(isExpanded ? Text("Add Current Date & Location")
+                                : isSeen ? Text("Add Sighting") : Text("Mark as Seen"))
+            .accessibilityHint(isSeen ? Text("Records another sighting") : Text("Adds the animal to your life list"))
         }
-        .buttonStyle(.glassProminent)
-        .tint(isSeen ? .green : nil)
-        .accessibilityHint(isSeen ? Text("Records another sighting") : Text("Adds the animal to your life list"))
+        .frame(width: isExpanded ? 210 : 88)
         .sensoryFeedback(.success, trigger: isSeen) { _, isSeen in isSeen }
-        .confirmationDialog("Add a sighting?", isPresented: $isOfferingSighting, titleVisibility: .visible) {
-            Button("Add Current Date & Location") { addCurrentSighting() }
-            Button("Set Date & Location…") { isEditingSighting = true }
-            if justMarkedSeen {
-                Button("Keep Empty", role: .cancel) {}
-            } else {
-                Button("Cancel", role: .cancel) {}
-            }
+        .sensoryFeedback(.success, trigger: addedSightings)
+        .task(id: isExpanded) {
+            // Fold back if the offer is not taken up.
+            guard isExpanded else { return }
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { collapse() }
         }
         .sheet(isPresented: $isEditingSighting) {
             SightingEditorView(animal: animal)
         }
     }
 
-    /// Records today's date at once, then the position and place once they are known
-    /// (left empty if location access is off).
-    private func addCurrentSighting() {
-        let sighting = Sighting(date: Calendar.current.startOfDay(for: .now))
-        modelContext.addSighting(sighting, to: animal)
-        let context = modelContext
-        Task {
-            guard let point = try? await LocationLookup.currentPosition() else { return }
-            sighting.latitude = point.latitude
-            sighting.longitude = point.longitude
-            if let place = await LocationLookup.place(at: point) {
-                if let code = place.countryCode, code.count == 2 { sighting.countryCode = code.uppercased() }
-                sighting.location = place.name
-            }
-            try? context.save()
+    private func tap() {
+        if isExpanded {
+            modelContext.addCurrentSighting(to: animal)
+            addedSightings += 1
+            collapse()
+            return
         }
+        withAnimation(.snappy) {
+            if !isSeen { modelContext.toggleSeen(animal) }
+            isExpanded = true
+        }
+    }
+
+    private func collapse() {
+        withAnimation(.snappy) { isExpanded = false }
     }
 }
 
