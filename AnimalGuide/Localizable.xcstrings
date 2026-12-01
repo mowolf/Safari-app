@@ -2242,6 +2242,16 @@
         }
       }
     },
+    "Identify": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestimmen"
+          }
+        }
+      }
+    },
     "Identify an Animal": {
       "localizations": {
         "de": {
@@ -2352,12 +2362,12 @@
         }
       }
     },
-    "Keep Animal Guide open while it downloads; the screen stays on until it is done. Photos already saved are skipped, so you can stop and continue later. Downloaded photos can be deleted in Settings.": {
+    "Keep Animal Guide open while it downloads; the screen stays on until it is done. Photos already saved are skipped, so you can stop and continue later.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lass Animal Guide während des Ladens geöffnet; der Bildschirm bleibt bis zum Ende an. Bereits gespeicherte Fotos werden übersprungen, du kannst also anhalten und später weitermachen. Geladene Fotos kannst du in den Einstellungen löschen."
+            "value": "Lass Animal Guide während des Ladens geöffnet; der Bildschirm bleibt bis zum Ende an. Bereits gespeicherte Fotos werden übersprungen, du kannst also anhalten und später weitermachen."
           }
         }
       }
@@ -3366,16 +3376,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Datum und Position eines Fotos füllen ein leeres Datum oder einen leeren Ort aus."
-          }
-        }
-      }
-    },
-    "Photos of all %lld animals for the trip": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fotos aller %lld Tiere für die Reise"
           }
         }
       }

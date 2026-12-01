@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Sheet from the region overview: saves the photos of the selected region's animals.
+/// Sheet from the offline button on the region overview: saves the photos of the selected
+/// region's animals, and leads to other regions and the saved photos.
 struct OfflinePackView: View {
     @Environment(RegionCatalog.self) private var catalog
     @Environment(\.dismiss) private var dismiss
@@ -8,7 +9,7 @@ struct OfflinePackView: View {
     var body: some View {
         NavigationStack {
             OfflinePackForm(regionName: catalog.displayName, animals: catalog.animals,
-                            initialLocation: catalog.locationFilter)
+                            initialLocation: catalog.locationFilter, showsSavedPhotos: true)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { dismiss() }
@@ -24,6 +25,8 @@ struct OfflinePackForm: View {
 
     let regionName: String
     let animals: [Animal]
+    /// Adds other regions and the saved photos below the form (the sheet's top level).
+    var showsSavedPhotos = false
 
     @Environment(AnimalLibrary.self) private var library
     @Environment(OfflineDownloader.self) private var downloader
@@ -44,9 +47,11 @@ struct OfflinePackForm: View {
     /// Range maps are coarse, so a lodge or park counts within ~30 km of a range.
     static let locationTolerance = 0.3
 
-    init(regionName: String, animals: [Animal], initialLocation: LocationMatch? = nil) {
+    init(regionName: String, animals: [Animal], initialLocation: LocationMatch? = nil,
+         showsSavedPhotos: Bool = false) {
         self.regionName = regionName
         self.animals = animals
+        self.showsSavedPhotos = showsSavedPhotos
         _location = State(initialValue: initialLocation)
     }
 
@@ -106,9 +111,12 @@ struct OfflinePackForm: View {
                     if isBusyElsewhere {
                         Text("\(downloader.regionName) is downloading. Wait until it is done or stop it there.")
                     } else {
-                        Text("Keep Animal Guide open while it downloads; the screen stays on until it is done. Photos already saved are skipped, so you can stop and continue later. Downloaded photos can be deleted in Settings.")
+                        Text("Keep Animal Guide open while it downloads; the screen stays on until it is done. Photos already saved are skipped, so you can stop and continue later.")
                     }
                 }
+            }
+            if showsSavedPhotos {
+                SavedPhotosSection()
             }
         }
         .navigationTitle("Download for Offline Use")
@@ -341,55 +349,78 @@ struct OfflineDownloadProgress: View {
     }
 }
 
-/// Row on the region overview that opens the download sheet and shows its progress.
-struct OfflineDownloadRow: View {
-    @Environment(RegionCatalog.self) private var catalog
+/// Toolbar button on the region overview that opens the download sheet. Shows the
+/// progress of a running download in place of its icon.
+struct OfflineButton: View {
     @Environment(OfflineDownloader.self) private var downloader
     @State private var isShowingSheet = false
 
-    private var isDownloadingHere: Bool { downloader.isRunning && downloader.regionName == catalog.displayName }
-
     var body: some View {
         Button { isShowingSheet = true } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(.blue, in: .rect(cornerRadius: 12))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Download for Offline Use")
-                        .font(.headline)
-                    if isDownloadingHere {
-                        ProgressView(value: downloader.fraction)
-                            .tint(.green)
-                        Text("\(downloader.completed) of \(downloader.total) animals")
-                            .font(.caption)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("Photos of all \(catalog.animals.count) animals for the trip")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+            if downloader.isRunning {
+                ProgressView(value: downloader.fraction)
+                    .progressViewStyle(.circular)
+                    .tint(.green)
+            } else {
+                Image(systemName: "arrow.down.circle")
             }
-            .padding(.vertical, 4)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Download for Offline Use")
+        .accessibilityValue(downloader.isRunning
+                            ? Text("\(downloader.completed) of \(downloader.total) animals") : Text(""))
         .sheet(isPresented: $isShowingSheet) {
             OfflinePackView()
         }
     }
 }
 
-// MARK: - Any region, from Settings
+/// Other regions to download, the size of the saved photos and deleting them.
+private struct SavedPhotosSection: View {
+    @Environment(OfflineDownloader.self) private var downloader
+    @State private var savedPhotosSize: Int64?
+    @State private var isClearingPhotos = false
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                OfflineRegionListView()
+            } label: {
+                Label("Download a Region", systemImage: "globe.europe.africa")
+            }
+            LabeledContent("Saved Photos") {
+                if let savedPhotosSize {
+                    Text(savedPhotosSize.formatted(.byteCount(style: .file)))
+                } else {
+                    ProgressView()
+                }
+            }
+            Button("Delete Saved Photos", systemImage: "trash", role: .destructive) {
+                isClearingPhotos = true
+                Task {
+                    await Task.detached { await OfflineCache.clear() }.value
+                    await refresh()
+                    isClearingPhotos = false
+                }
+            }
+            .disabled(isClearingPhotos || savedPhotosSize == 0 || downloader.isRunning)
+        } header: {
+            Text("Photos")
+        } footer: {
+            Text("Photos and descriptions are saved on this device once they have loaded, so they show again without a connection. Download a Region saves all of them for a country or region before a trip.")
+        }
+        .task { await refresh() }
+        .onChange(of: downloader.phase) {
+            guard !downloader.isRunning else { return }
+            Task { await refresh() }
+        }
+    }
+
+    private func refresh() async {
+        savedPhotosSize = await Task.detached { OfflineCache.size() }.value
+    }
+}
+
+// MARK: - Any region
 
 /// Lists every country, subregion and continent to download photos for, without
 /// changing the region selected in Explore.

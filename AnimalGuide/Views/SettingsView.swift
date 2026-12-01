@@ -7,15 +7,12 @@ struct SettingsView: View {
     @Environment(AnimalLibrary.self) private var library
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Environment(OfflineDownloader.self) private var offlineDownloader
     @Query private var records: [SeenAnimal]
     @Query private var tags: [AnimalTag]
 
     @State private var exportDocument: LifeListDocument?
     @State private var isImporting = false
     @State private var alert: AlertMessage?
-    @State private var savedPhotosSize: Int64?
-    @State private var isClearingPhotos = false
     @State private var isShowingIntroduction = false
 
     private struct AlertMessage: Identifiable {
@@ -41,7 +38,6 @@ struct SettingsView: View {
                     Button("Show Introduction", systemImage: "sparkles") { isShowingIntroduction = true }
                 }
                 lifeListSection
-                savedPhotosSection
                 catalogSection
                 sourcesSection
             }
@@ -89,39 +85,6 @@ struct SettingsView: View {
             Text("Life List")
         } footer: {
             Text("Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings, notes and tags as a JSON file (without photos). Importing adds the animals, sightings and tags from such a file; nothing on your list is removed or overwritten.")
-        }
-    }
-
-    private var savedPhotosSection: some View {
-        Section {
-            LabeledContent("Saved Photos") {
-                if let savedPhotosSize {
-                    Text(savedPhotosSize.formatted(.byteCount(style: .file)))
-                } else {
-                    ProgressView()
-                }
-            }
-            NavigationLink {
-                OfflineRegionListView()
-            } label: {
-                Label("Download a Region", systemImage: "arrow.down.circle")
-            }
-            Button("Delete Saved Photos", systemImage: "trash", role: .destructive) {
-                isClearingPhotos = true
-                Task {
-                    await Task.detached { await OfflineCache.clear() }.value
-                    savedPhotosSize = await Task.detached { OfflineCache.size() }.value
-                    isClearingPhotos = false
-                }
-            }
-            .disabled(isClearingPhotos || savedPhotosSize == 0 || offlineDownloader.isRunning)
-        } header: {
-            Text("Photos")
-        } footer: {
-            Text("Photos and descriptions are saved on this device once they have loaded, so they show again without a connection. Download a Region saves all of them for a country or region before a trip.")
-        }
-        .task {
-            savedPhotosSize = await Task.detached { OfflineCache.size() }.value
         }
     }
 

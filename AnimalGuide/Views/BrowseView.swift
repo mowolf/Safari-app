@@ -53,17 +53,6 @@ struct BrowseView: View {
                             .listRowSeparator(.hidden)
                     }
                 }
-                if isRoot && !catalog.animals.isEmpty {
-                    Section {
-                        NavigationLink(value: FinderDestination()) {
-                            IdentifyAnimalRow()
-                        }
-                        .listRowBackground(Color.orange.opacity(0.18))
-                    }
-                    Section {
-                        OfflineDownloadRow()
-                    }
-                }
                 if isRoot {
                     groupsSection(animals: animals, seen: seen)
                 } else if let level = node.nextLevel(for: animals) {
@@ -96,6 +85,22 @@ struct BrowseView: View {
             if changeRegion != nil {
                 ToolbarItem(placement: .topBarLeading) {
                     SettingsButton()
+                }
+                ToolbarSpacer(.fixed, placement: .topBarLeading)
+                ToolbarItem(placement: .topBarLeading) {
+                    OfflineButton()
+                }
+                if !catalog.animals.isEmpty {
+                    ToolbarItem(placement: .principal) {
+                        NavigationLink(value: FinderDestination()) {
+                            Label("Identify", systemImage: "sparkle.magnifyingglass")
+                                .labelStyle(.titleAndIcon)
+                                .fontWeight(.semibold)
+                        }
+                        .buttonStyle(.glassProminent)
+                        .tint(.orange)
+                        .accessibilityLabel("Identify an Animal")
+                    }
                 }
             }
             if !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
