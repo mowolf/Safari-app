@@ -110,12 +110,15 @@ struct AnimalPagerView: View {
 // MARK: - Seen button
 
 /// Bottom toolbar button that puts the animal on the life list, or takes it off after asking.
+/// After marking an animal seen it offers to record the sighting right away.
 struct SeenToolbarButton: View {
     let animal: Animal
 
     @Environment(\.modelContext) private var modelContext
     @Query private var seenRecords: [SeenAnimal]
     @State private var isConfirmingRemove = false
+    @State private var isOfferingSighting = false
+    @State private var isEditingSighting = false
 
     init(animal: Animal) {
         self.animal = animal
@@ -139,6 +142,7 @@ struct SeenToolbarButton: View {
             } else {
                 Button {
                     withAnimation { modelContext.toggleSeen(animal) }
+                    isOfferingSighting = true
                 } label: {
                     Label("Mark as Seen", systemImage: "binoculars.fill")
                         .labelStyle(.titleAndIcon)
@@ -150,6 +154,14 @@ struct SeenToolbarButton: View {
             }
         }
         .sensoryFeedback(.success, trigger: record != nil) { _, isSeen in isSeen }
+        .confirmationDialog("Add a sighting?", isPresented: $isOfferingSighting, titleVisibility: .visible) {
+            Button("Add Current Date & Location") { addCurrentSighting() }
+            Button("Set Date & Location…") { isEditingSighting = true }
+            Button("Keep Empty", role: .cancel) {}
+        }
+        .sheet(isPresented: $isEditingSighting) {
+            SightingEditorView(animal: animal)
+        }
         .confirmationDialog("Remove from your life list?", isPresented: $isConfirmingRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) {
                 withAnimation { modelContext.toggleSeen(animal) }
@@ -159,6 +171,24 @@ struct SeenToolbarButton: View {
             if let record, !record.allSightings.isEmpty {
                 Text("Its recorded sightings will be deleted too.")
             }
+        }
+    }
+
+    /// Records today's date at once, then the position and place once they are known
+    /// (left empty if location access is off).
+    private func addCurrentSighting() {
+        let sighting = Sighting(date: Calendar.current.startOfDay(for: .now))
+        modelContext.addSighting(sighting, to: animal)
+        let context = modelContext
+        Task {
+            guard let point = try? await LocationLookup.currentPosition() else { return }
+            sighting.latitude = point.latitude
+            sighting.longitude = point.longitude
+            if let place = await LocationLookup.place(at: point) {
+                if let code = place.countryCode, code.count == 2 { sighting.countryCode = code.uppercased() }
+                sighting.location = place.name
+            }
+            try? context.save()
         }
     }
 }

@@ -26,51 +26,111 @@ struct AnimalListView: View {
 
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
-    @State private var groupFilter: AnimalGroup?
-    @State private var habitatFilter: HabitatFilter?
     @State private var isPickingLocation = false
 
     @AppStorage("hideSeen") private var hideSeen = false
     @AppStorage("onlyNamed") private var onlyNamed = false
     @AppStorage("listSortOrder") private var sortOrder = SortOrder.mostObserved
 
+    /// Lists this long get an A–Z index when sorted by name.
+    private static let indexThreshold = 40
+
     private var title: String { node == .root ? catalog.displayName : library.title(for: node) }
-    private var hasActiveFilter: Bool { catalog.endemicOnly || catalog.locationFilter != nil || hideSeen || onlyNamed
-        || habitatFilter != nil }
+
+    /// The group chips only show in lists that mix groups.
+    private var groupFilter: AnimalGroup? { node.group == nil ? catalog.listGroupFilter : nil }
+    private var habitatFilter: HabitatFilter? { catalog.habitatFilter }
+
+    /// Names of the filters that are on, for the summary row.
+    private var activeFilters: [String] {
+        var names: [String] = []
+        if let groupFilter { names.append(groupFilter.title) }
+        if let habitatFilter { names.append(habitatFilter.title) }
+        if catalog.endemicOnly { names.append(String(localized: "Endemic")) }
+        if catalog.locationFilter != nil { names.append(String(localized: "Location")) }
+        if hideSeen { names.append(String(localized: "Not seen")) }
+        if onlyNamed { names.append(String(localized: "With common name")) }
+        return names
+    }
+
+    private func clearFilters() {
+        withAnimation {
+            if node.group == nil { catalog.listGroupFilter = nil }
+            catalog.habitatFilter = nil
+            catalog.endemicOnly = false
+            if catalog.locationFilter != nil { catalog.clearLocationFilter() }
+            hideSeen = false
+            onlyNamed = false
+        }
+    }
 
     /// The habitat filter needs the traits, which are loaded on first use.
     private var isLoadingHabitats: Bool { habitatFilter != nil && !catalog.traitsLoaded }
 
-    private func visibleAnimals(_ animals: [Animal], seen: Set<Int>) -> [Animal] {
+    /// Every filter except the group and habitat chips (which count against this).
+    private func baseAnimals(_ animals: [Animal], seen: Set<Int>) -> [Animal] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
-        let filtered = animals.filter { animal in
-            (groupFilter == nil || animal.group == groupFilter)
-                && (!hideSeen || !seen.contains(animal.id))
+        return animals.filter { animal in
+            (!hideSeen || !seen.contains(animal.id))
                 && (!onlyNamed || animal.hasCommonName)
-                && (habitatFilter?.matches(catalog.traits[animal.id]) ?? true)
                 && (query.isEmpty || animal.searchKey.localizedStandardContains(query))
         }
+    }
+
+    private func sorted(_ animals: [Animal]) -> [Animal] {
         switch sortOrder {
         case .mostObserved:
-            return filtered // the catalog is ordered by observations in the region
+            return animals // the catalog is ordered by observations in the region
         case .name:
-            return filtered.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+            return animals.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
         case .scientificName:
-            return filtered.sorted { $0.scientificName < $1.scientificName }
+            return animals.sorted { $0.scientificName < $1.scientificName }
         case .taxonomy:
-            return filtered.sorted {
+            return animals.sorted {
                 ($0.className ?? "", $0.order ?? "", $0.family ?? "", $0.scientificName)
                     < ($1.className ?? "", $1.order ?? "", $1.family ?? "", $1.scientificName)
             }
         }
     }
 
+    /// Sections by first letter when sorted by name, else nil.
+    private struct LetterSection {
+        let letter: String
+        var animals: [Animal]
+    }
+
+    private func letterSections(_ animals: [Animal]) -> [LetterSection]? {
+        guard animals.count >= Self.indexThreshold, sortOrder == .name || sortOrder == .scientificName
+        else { return nil }
+        var sections: [LetterSection] = []
+        for animal in animals {
+            let name = sortOrder == .name ? animal.displayName : animal.scientificName
+            let letter = Self.indexLetter(name)
+            if sections.last?.letter == letter {
+                sections[sections.count - 1].animals.append(animal)
+            } else {
+                sections.append(LetterSection(letter: letter, animals: [animal]))
+            }
+        }
+        return sections
+    }
+
+    private static func indexLetter(_ name: String) -> String {
+        guard let first = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).first,
+              first.isLetter else { return "#" }
+        return String(first).uppercased()
+    }
+
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
         let tagsByTaxon = tags.byTaxon()
         let animals = catalog.animals(in: node)
-        let visible = isLoadingHabitats ? [] : visibleAnimals(animals, seen: seen)
+        let base = baseAnimals(animals, seen: seen)
+        let inGroup = groupFilter.map { group in base.filter { $0.group == group } } ?? base
+        let visible = isLoadingHabitats ? []
+            : sorted(habitatFilter.map { habitat in inGroup.filter { habitat.matches(catalog.traits[$0.id]) } } ?? inGroup)
         let sequence = AnimalSequence(visible)
+        let sections = letterSections(visible)
 
         List {
             if !animals.isEmpty {
@@ -81,15 +141,15 @@ struct AnimalListView: View {
                     if catalog.showsLocationStatus {
                         LocationFilterBanner()
                     }
-                    if let habitatFilter {
+                    if !activeFilters.isEmpty {
                         HStack {
-                            CompactLabel(String(localized: "Habitat: \(habitatFilter.title)"),
-                                         systemImage: habitatFilter.symbol)
+                            CompactLabel(activeFilters.joined(separator: " · "),
+                                         systemImage: "line.3.horizontal.decrease.circle.fill")
                                 .font(.subheadline)
                                 .foregroundStyle(.tint)
                                 .lineLimit(2)
                             Spacer()
-                            Button("Show All") { self.habitatFilter = nil }
+                            Button("Clear All", action: clearFilters)
                                 .font(.subheadline.weight(.semibold))
                                 .buttonStyle(.borderless)
                         }
@@ -97,36 +157,42 @@ struct AnimalListView: View {
                 }
                 // Own section: sharing one with the progress card cut off the
                 // card's rounded bottom and left a separator above the chips.
-                if node.group == nil {
-                    Section {
-                        GroupFilterBar(selection: $groupFilter,
-                                       counts: animals.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
+                Section {
+                    VStack(spacing: 0) {
+                        if node.group == nil {
+                            GroupFilterBar(selection: Bindable(catalog).listGroupFilter,
+                                           counts: base.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
+                        }
+                        if catalog.traitsLoaded {
+                            HabitatFilterBar(selection: Bindable(catalog).habitatFilter,
+                                             counts: habitatCounts(inGroup))
+                        }
                     }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                 }
             }
 
-            Section {
-                ForEach(visible) { animal in
-                    let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
-                    NavigationLink(value: AnimalPage(sequence: sequence, taxonID: animal.id)) {
-                        AnimalRow(animal: animal,
-                                  isSeen: seen.contains(animal.id),
-                                  showsGroup: node.group == nil,
-                                  isEndemic: catalog.isEndemic(animal),
-                                  tags: tagsByTaxon[animal.id] ?? [],
-                                  onToggleSeen: toggle)
+            if let sections {
+                Section {} header: { Text("\(visible.count) animals") }
+                ForEach(sections, id: \.letter) { section in
+                    Section(section.letter) {
+                        rows(section.animals, seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
                     }
-                    .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
+                    .sectionIndexLabel(Text(section.letter))
                 }
-            } header: {
-                if !animals.isEmpty {
-                    Text("\(visible.count) animals")
+            } else {
+                Section {
+                    rows(visible, seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
+                } header: {
+                    if !animals.isEmpty {
+                        Text("\(visible.count) animals")
+                    }
                 }
             }
         }
+        .listSectionIndexVisibility(sections == nil ? .hidden : .visible)
         .overlay {
             if catalog.isLoading || isLoadingHabitats {
                 ProgressView()
@@ -137,7 +203,7 @@ struct AnimalListView: View {
                     } description: {
                         Text("None of these animals are known to live in this habitat.")
                     } actions: {
-                        Button("Show All Habitats") { self.habitatFilter = nil }
+                        Button("Show All Habitats") { catalog.habitatFilter = nil }
                     }
                 } else if catalog.locationFilter != nil && searchText.isEmpty {
                     ContentUnavailableView {
@@ -156,15 +222,21 @@ struct AnimalListView: View {
                         Button("Show All Animals") { catalog.endemicOnly = false }
                     }
                 } else if searchText.isEmpty {
-                    ContentUnavailableView("No Animals", systemImage: "pawprint",
-                                           description: Text("No animals match the current filters."))
+                    ContentUnavailableView {
+                        Label("No Animals", systemImage: "pawprint")
+                    } description: {
+                        Text("No animals match the current filters.")
+                    } actions: {
+                        Button("Clear All Filters", action: clearFilters)
+                    }
                 } else {
                     ContentUnavailableView.search(text: searchText)
                 }
             }
         }
-        .task(id: habitatFilter) {
-            if habitatFilter != nil { await catalog.loadTraits() }
+        .task {
+            // For the habitat chips and their counts.
+            await catalog.loadTraits()
         }
         .unmarkSeenConfirmation($pendingUnmark)
         .locationFilterMapSheet(isPresented: $isPickingLocation)
@@ -172,27 +244,48 @@ struct AnimalListView: View {
         .navigationTitle(title)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("Filter", systemImage: hasActiveFilter
-                     ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") {
+                Menu("Filter", systemImage: activeFilters.isEmpty
+                     ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill") {
                     RegionFilterMenuItems(isPickingLocation: $isPickingLocation)
-                    Picker(selection: $habitatFilter) {
-                        Label("Any Habitat", systemImage: "globe.europe.africa").tag(HabitatFilter?.none)
-                        ForEach(HabitatFilter.allCases) { habitat in
-                            Label(habitat.title, systemImage: habitat.symbol).tag(Optional(habitat))
-                        }
-                    } label: {
-                        Label("Habitat", systemImage: "mountain.2")
-                        if let habitatFilter { Text(habitatFilter.title) }
-                    }
-                    .pickerStyle(.menu)
                     Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)
                     Toggle("Only With Common Names", systemImage: "character.bubble", isOn: $onlyNamed)
                     Picker("Sort By", systemImage: "arrow.up.arrow.down", selection: $sortOrder) {
                         ForEach(SortOrder.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.menu)
+                    if !activeFilters.isEmpty {
+                        Divider()
+                        Button("Clear All Filters", systemImage: "xmark.circle", role: .destructive, action: clearFilters)
+                    }
                 }
             }
+        }
+    }
+
+    private func habitatCounts(_ animals: [Animal]) -> [HabitatFilter: Int] {
+        var counts: [HabitatFilter: Int] = [:]
+        for animal in animals {
+            guard let traits = catalog.traits[animal.id] else { continue }
+            for habitat in HabitatFilter.allCases where habitat.matches(traits) {
+                counts[habitat, default: 0] += 1
+            }
+        }
+        return counts
+    }
+
+    private func rows(_ animals: [Animal], seen: Set<Int>, tagsByTaxon: [Int: [AnimalTag]],
+                      sequence: AnimalSequence) -> some View {
+        ForEach(animals) { animal in
+            let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
+            NavigationLink(value: AnimalPage(sequence: sequence, taxonID: animal.id)) {
+                AnimalRow(animal: animal,
+                          isSeen: seen.contains(animal.id),
+                          showsGroup: node.group == nil,
+                          isEndemic: catalog.isEndemic(animal),
+                          tags: tagsByTaxon[animal.id] ?? [],
+                          onToggleSeen: toggle)
+            }
+            .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
         }
     }
 }
@@ -267,6 +360,45 @@ struct GroupFilterBar: View {
 
     private func chip(title: String, symbol: String, count: Int, color: Color,
                       isSelected: Bool, action: @escaping () -> Void) -> some View {
+        FilterChip(title: title, symbol: symbol, count: count, color: color, isSelected: isSelected, action: action)
+    }
+}
+
+/// Horizontally scrolling chips to restrict a list to one habitat; tap again to clear.
+struct HabitatFilterBar: View {
+    @Binding var selection: HabitatFilter?
+    let counts: [HabitatFilter: Int]
+
+    var body: some View {
+        let shown = HabitatFilter.allCases.filter { counts[$0, default: 0] > 0 || selection == $0 }
+        if !shown.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(shown) { habitat in
+                        FilterChip(title: habitat.title, symbol: habitat.symbol, count: counts[habitat, default: 0],
+                                   color: .teal, isSelected: selection == habitat) {
+                            selection = selection == habitat ? nil : habitat
+                        }
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+}
+
+/// A selectable capsule with a symbol, a title and a count.
+struct FilterChip: View {
+    let title: String
+    let symbol: String
+    let count: Int
+    let color: Color
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
             CompactLabel(Text("\(title) \(Text("\(count)").foregroundStyle(isSelected ? Color.white.opacity(0.8) : Color.secondary))"),
                          systemImage: symbol, spacing: 6)

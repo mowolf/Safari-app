@@ -471,6 +471,16 @@
         }
       }
     },
+    "Add Current Date & Location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heutiges Datum & aktuellen Ort hinzufügen"
+          }
+        }
+      }
+    },
     "Add Date & Location": {
       "localizations": {
         "de": {
@@ -497,6 +507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tag hinzufügen"
+          }
+        }
+      }
+    },
+    "Add a sighting?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtung hinzufügen?"
           }
         }
       }
@@ -1224,6 +1244,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klassen"
+          }
+        }
+      }
+    },
+    "Clear All": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen"
+          }
+        }
+      }
+    },
+    "Clear All Filters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Filter zurücksetzen"
           }
         }
       }
@@ -2252,6 +2292,16 @@
         }
       }
     },
+    "Keep Empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer lassen"
+          }
+        }
+      }
+    },
     "Landscape": {
       "localizations": {
         "de": {
@@ -2948,6 +2998,16 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Not seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesehen"
+          }
+        }
+      }
     },
     "Notes": {
       "localizations": {
@@ -3767,6 +3827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ausgewählt"
+          }
+        }
+      }
+    },
+    "Set Date & Location…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum & Ort festlegen …"
           }
         }
       }
@@ -4756,6 +4826,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wunschliste"
+          }
+        }
+      }
+    },
+    "With common name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Trivialnamen"
           }
         }
       }

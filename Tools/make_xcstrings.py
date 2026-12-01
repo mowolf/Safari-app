@@ -206,7 +206,10 @@ de = {
  "Notes": "Notizen", "What did you see? e.g. two cubs crossing the road at dawn":
    "Was hast du gesehen? z. B. zwei Junge, die im Morgengrauen die Straße überqueren",
  "Photo": "Foto", "Add Photos": "Fotos hinzufügen", "Adding Photos…": "Fotos werden hinzugefügt …",
- "Shows the photo full screen": "Zeigt das Foto im Vollbild", "Edit Tags": "Tags bearbeiten", "Removes the animal from your life list": "Entfernt das Tier aus deiner Liste", "Remove Photo": "Foto entfernen", "+%lld": "+%lld",
+ "Shows the photo full screen": "Zeigt das Foto im Vollbild", "Edit Tags": "Tags bearbeiten", "Removes the animal from your life list": "Entfernt das Tier aus deiner Liste", "Add a sighting?": "Sichtung hinzufügen?", "Add Current Date & Location": "Heutiges Datum & aktuellen Ort hinzufügen",
+ "Set Date & Location…": "Datum & Ort festlegen …", "Keep Empty": "Leer lassen",
+ "Clear All": "Zurücksetzen", "Clear All Filters": "Alle Filter zurücksetzen", "Not seen": "Nicht gesehen",
+ "With common name": "Mit Trivialnamen", "Remove Photo": "Foto entfernen", "+%lld": "+%lld",
  "Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.":
    "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Datum und Position eines Fotos füllen ein leeres Datum oder einen leeren Ort aus.",
  # Introduction

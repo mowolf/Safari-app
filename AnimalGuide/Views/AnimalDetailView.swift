@@ -19,6 +19,7 @@ struct AnimalDetailView: View {
     @State private var isAddingSighting = false
     @State private var editingSighting: Sighting?
     @State private var isShowingPhoto = false
+    @AppStorage("showsTaxonomy") private var showsTaxonomy = false
 
     init(animal: Animal, showsToolbar: Bool = true) {
         self.animal = animal
@@ -40,6 +41,7 @@ struct AnimalDetailView: View {
                         AnimalTraitsSection(animal: animal, traits: traits)
                     }
                     AnimalTagsRow(animal: animal)
+                    similarAnimalsButton
                     sightingsCard
                     if let range {
                         RangeMapCard(animal: animal, range: range, countryCount: countries.count)
@@ -47,7 +49,6 @@ struct AnimalDetailView: View {
                     if !countries.isEmpty {
                         distribution
                     }
-                    similarAnimalsButton
                     about
                     taxonomy
                 }
@@ -216,25 +217,20 @@ struct AnimalDetailView: View {
     @ViewBuilder
     private var similarAnimalsButton: some View {
         if let catalog, !catalog.animals.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                NavigationLink(value: FinderDestination(initialCriteria: FinderCriteria(similarTo: animal, traits: traits),
-                                                        similarTo: animal.displayName)) {
-                    Label("Find Similar Animals", systemImage: "sparkle.magnifyingglass")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
-                }
-                .buttonStyle(.glass)
-                Text("Animals in \(catalog.displayName) that look and live like this one, in the animal finder.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            NavigationLink(value: FinderDestination(initialCriteria: FinderCriteria(similarTo: animal, traits: traits),
+                                                    similarTo: animal.displayName)) {
+                Label("Find Similar Animals", systemImage: "sparkle.magnifyingglass")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.glass)
+            .accessibilityHint(Text("Animals in \(catalog.displayName) that look and live like this one, in the animal finder."))
         }
     }
 
     private var taxonomy: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Taxonomy").font(.title2.bold())
+        DisclosureGroup(isExpanded: $showsTaxonomy) {
+            VStack(alignment: .leading, spacing: 8) {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
                 taxonomyRow("Phylum", animal.phylum)
                 taxonomyLink("Class", rank: .className)
@@ -250,6 +246,18 @@ struct AnimalDetailView: View {
                 Text("Tap a class, order or family to see its animals in \(catalog.displayName).")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+            }
+            .padding(.top, 8)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Taxonomy").font(.title2.bold()).foregroundStyle(.primary)
+                if !showsTaxonomy {
+                    Text([animal.className, animal.order, animal.family].compactMap { $0 }.joined(separator: " › "))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
         }
     }

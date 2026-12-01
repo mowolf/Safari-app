@@ -14,7 +14,11 @@ final class RegionCatalog {
     /// Show only animals endemic to (one of) the selected regions (applies to every level).
     var endemicOnly = false
     private(set) var endemicCount = 0
-    /// Traits of the animals, loaded on first use by the animal finder.
+    /// Group and habitat chosen in the species lists; kept while the regions stay selected,
+    /// so a list opened again (or returned to) shows the same animals.
+    var listGroupFilter: AnimalGroup?
+    var habitatFilter: HabitatFilter?
+    /// Traits of the animals, loaded on first use by the animal finder or the habitat chips.
     private(set) var traits: [Int: AnimalTraits] = [:]
     private(set) var traitsLoaded = false
 
