@@ -80,13 +80,7 @@ struct AnimalPagerView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let currentAnimal {
-                ToolbarItem(placement: .topBarTrailing) {
-                    WishlistToggleButton(animal: currentAnimal)
-                }
-                ToolbarItem(placement: .bottomBar) {
-                    SeenToolbarButton(animal: currentAnimal)
-                        .id(currentAnimal.id)
-                }
+                AnimalActionToolbar(animal: currentAnimal)
             }
         }
         .toolbar(.hidden, for: .tabBar)
@@ -103,6 +97,47 @@ struct AnimalPagerView: View {
         switch entry {
         case .animal(let animal): AnimalDetailView(animal: animal, showsToolbar: false)
         case .taxon(let id): AnimalLoaderView(taxonID: id, showsToolbar: false)
+        }
+    }
+}
+
+// MARK: - Bottom toolbar
+
+/// The animal page's bottom bar: seen on the left, tags (with the wishlist) on the right.
+struct AnimalActionToolbar: ToolbarContent {
+    let animal: Animal
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .bottomBar) {
+            SeenToolbarButton(animal: animal)
+                .id(animal.id)
+        }
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) {
+            TagToolbarButton(animal: animal)
+                .id(animal.id)
+        }
+    }
+}
+
+/// Opens the tag checklist (wishlist included); filled when the animal has a tag.
+struct TagToolbarButton: View {
+    let animal: Animal
+
+    @Query private var tags: [AnimalTag]
+    @State private var isPicking = false
+
+    var body: some View {
+        let mine = tags.filter { $0.contains(animal.id) }
+        let onWishlist = mine.contains(where: \.isWishlist)
+        Button { isPicking = true } label: {
+            Label(mine.isEmpty ? LocalizedStringKey("Add Tag") : "Edit Tags",
+                  systemImage: onWishlist ? "star.fill" : mine.isEmpty ? "tag" : "tag.fill")
+        }
+        .tint(onWishlist ? .yellow : nil)
+        .sensoryFeedback(.selection, trigger: mine.count)
+        .sheet(isPresented: $isPicking) {
+            TagPickerView(animal: animal)
         }
     }
 }
@@ -135,22 +170,21 @@ struct SeenToolbarButton: View {
                     Label("Seen", systemImage: "checkmark.circle.fill")
                         .labelStyle(.titleAndIcon)
                         .font(.headline)
-                        .foregroundStyle(.green)
                         .padding(.horizontal, 8)
                 }
+                .buttonStyle(.glassProminent)
+                .tint(.green)
                 .accessibilityHint(Text("Removes the animal from your life list"))
             } else {
                 Button {
                     withAnimation { modelContext.toggleSeen(animal) }
                     isOfferingSighting = true
                 } label: {
-                    Label("Mark as Seen", systemImage: "binoculars.fill")
+                    Label("Mark as Seen", systemImage: "binoculars")
                         .labelStyle(.titleAndIcon)
                         .font(.headline)
                         .padding(.horizontal, 8)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(.green)
             }
         }
         .sensoryFeedback(.success, trigger: record != nil) { _, isSeen in isSeen }
@@ -234,7 +268,7 @@ struct TaxonPhotoViewer: View {
             }
             .background(.black)
             .overlay(alignment: .bottom) {
-                if let attribution = media.photoAttribution {
+                if let attribution = media.photoCredit {
                     Text(attribution)
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.8))
@@ -304,5 +338,17 @@ extension TaxonMedia {
         guard let photoURL, photoURL.lastPathComponent.hasPrefix("medium.") else { return nil }
         let name = photoURL.lastPathComponent.replacingOccurrences(of: "medium.", with: "large.")
         return photoURL.deletingLastPathComponent().appendingPathComponent(name)
+    }
+}
+
+extension TaxonMedia {
+    /// The photographer and licence, without iNaturalist's ", uploaded by …" (who uploaded
+    /// the photo is not part of the credit).
+    var photoCredit: String? {
+        guard let photoAttribution else { return nil }
+        let credit = photoAttribution
+            .replacing(/,?\s*uploaded by .*$/.ignoresCase(), with: "")
+            .trimmingCharacters(in: .whitespaces)
+        return credit.isEmpty ? nil : credit
     }
 }

@@ -61,12 +61,7 @@ struct AnimalDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsToolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    WishlistToggleButton(animal: animal)
-                }
-                ToolbarItem(placement: .bottomBar) {
-                    SeenToolbarButton(animal: animal)
-                }
+                AnimalActionToolbar(animal: animal)
             }
         }
         .toolbar(.hidden, for: .tabBar)
@@ -106,7 +101,7 @@ struct AnimalDetailView: View {
             .accessibilityLabel(Text("Photo"))
             .accessibilityHint(Text("Shows the photo full screen"))
             .overlay(alignment: .bottomTrailing) {
-                if let attribution = media?.photoAttribution {
+                if let attribution = media?.photoCredit {
                     Text(attribution)
                         .font(.caption2)
                         .foregroundStyle(.white)
@@ -217,8 +212,7 @@ struct AnimalDetailView: View {
     @ViewBuilder
     private var similarAnimalsButton: some View {
         if let catalog, !catalog.animals.isEmpty {
-            NavigationLink(value: FinderDestination(initialCriteria: FinderCriteria(similarTo: animal, traits: traits),
-                                                    similarTo: animal.displayName)) {
+            NavigationLink(value: FinderResultsDestination(criteria: FinderCriteria(similarTo: animal, traits: traits))) {
                 Label("Find Similar Animals", systemImage: "sparkle.magnifyingglass")
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)

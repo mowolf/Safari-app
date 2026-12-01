@@ -70,6 +70,8 @@ struct FinderCriteria: Hashable {
     var landscapes: Set<Landscape> = []
     var lifestyle: Set<Lifestyle> = []
     var activity: Set<Activity> = []
+    /// For "Find Similar Animals": this animal is left out and its relatives rank higher.
+    var relatedTo: Animal?
 
     var isEmpty: Bool { self == FinderCriteria() }
 
@@ -86,6 +88,7 @@ extension FinderCriteria {
     init(similarTo animal: Animal, traits: AnimalTraits?) {
         self.init()
         group = animal.group
+        relatedTo = animal
         guard let traits else { return }
         if let size = traits.sizeClass(for: animal.group) { sizes = [size] }
         colors = Set(traits.colors)
@@ -110,12 +113,14 @@ struct AnimalFinder {
         let score: Int
         /// Features the catalog has no data for, or whose typical behaviour differs.
         let unknown: Int
+        /// Bonus for close relatives of the animal in `relatedTo`.
+        var relatedness: Double = 0
         var id: Int { animal.id }
         var isConfirmed: Bool { unknown == 0 }
 
         /// Feature points plus a bonus for animals often seen in the selected regions, so
         /// that among similar matches the one you are likely to meet comes first.
-        var rank: Double { Double(score) + AnimalFinder.commonnessBonus(animal) }
+        var rank: Double { Double(score) + AnimalFinder.commonnessBonus(animal) + relatedness }
     }
 
     /// Up to `maxCommonnessBonus` points, growing with the logarithm of the iNaturalist
@@ -126,6 +131,17 @@ struct AnimalFinder {
 
     static func commonnessBonus(_ animal: Animal) -> Double {
         min(maxCommonnessBonus, log10(1 + Double(animal.regionObservationCount)) / 2)
+    }
+
+    /// Points for sharing the genus, family, order or class with the animal searched from:
+    /// a relative that matches as well comes first, but not ahead of a clearly better match.
+    static func relatedness(_ animal: Animal, to other: Animal) -> Double {
+        func same(_ a: String?, _ b: String?) -> Bool { a != nil && a == b }
+        if same(animal.genus, other.genus) { return 3 }
+        if same(animal.family, other.family) { return 2 }
+        if same(animal.order, other.order) { return 1 }
+        if same(animal.className, other.className) { return 0.5 }
+        return 0
     }
 
     /// Biomes need this share of the range to count.
@@ -144,7 +160,9 @@ struct AnimalFinder {
         var results: [(offset: Int, result: Result)] = []
         for (offset, animal) in animals.enumerated() {
             if let group = criteria.group, animal.group != group { continue }
-            guard let result = evaluate(animal, traits[animal.id]) else { continue }
+            if animal.id == criteria.relatedTo?.id { continue }
+            guard var result = evaluate(animal, traits[animal.id]) else { continue }
+            if let related = criteria.relatedTo { result.relatedness = Self.relatedness(animal, to: related) }
             results.append((offset, result))
         }
         results.sort {

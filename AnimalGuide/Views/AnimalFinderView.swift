@@ -334,7 +334,8 @@ struct AnimalFinderResultsView: View {
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
         let tagsByTaxon = tags.byTaxon()
-        let results = AnimalFinder(criteria: criteria).results(for: catalog.animals, traits: catalog.traits)
+        let results = catalog.traitsLoaded
+            ? AnimalFinder(criteria: criteria).results(for: catalog.animals, traits: catalog.traits) : []
         let confirmed = results.filter(\.isConfirmed)
         let possible = results.filter { !$0.isConfirmed }
         let shownPossible = possible.prefix(max(0, Self.limit - confirmed.count))
@@ -361,17 +362,34 @@ struct AnimalFinderResultsView: View {
             }
         }
         .overlay {
-            if results.isEmpty {
+            if !catalog.traitsLoaded {
+                ProgressView()
+            } else if results.isEmpty {
                 ContentUnavailableView("No Matching Animals", systemImage: "binoculars",
                                        description: Text("Try fewer features or a neighbouring size."))
             }
         }
-        .navigationTitle(confirmed.isEmpty || criteria.featureCount == 0
-                         ? String(localized: "\(results.count) animals")
-                         : String(localized: "\(confirmed.count) best matches"))
+        .navigationTitle(title(results: results, confirmed: confirmed))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let related = criteria.relatedTo {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: FinderDestination(initialCriteria: criteria, similarTo: related.displayName)) {
+                        Label("Adjust Features", systemImage: "slider.horizontal.3")
+                    }
+                }
+            }
+        }
+        .task { await catalog.loadTraits() }
         .toolbar(.hidden, for: .tabBar)
         .unmarkSeenConfirmation($pendingUnmark)
+    }
+
+    private func title(results: [AnimalFinder.Result], confirmed: [AnimalFinder.Result]) -> String {
+        if let related = criteria.relatedTo { return String(localized: "Similar to \(related.displayName)") }
+        return confirmed.isEmpty || criteria.featureCount == 0
+            ? String(localized: "\(results.count) animals")
+            : String(localized: "\(confirmed.count) best matches")
     }
 
     private func rows(_ results: ArraySlice<AnimalFinder.Result>, seen: Set<Int>,

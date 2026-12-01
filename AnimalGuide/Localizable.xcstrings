@@ -581,6 +581,16 @@
         }
       }
     },
+    "Adjust Features": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merkmale anpassen"
+          }
+        }
+      }
+    },
     "Africa": {
       "localizations": {
         "de": {
