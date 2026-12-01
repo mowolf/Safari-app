@@ -71,8 +71,8 @@ de = {
  "Only animals living near %@": "Nur Tiere, die bei %@ leben", "No Animals Here": "Keine Tiere hier",
  "None of these animals live at this place.": "Keines dieser Tiere lebt an diesem Ort.",
  "Photos": "Fotos", "Saved Photos": "Gespeicherte Fotos", "Delete Saved Photos": "Gespeicherte Fotos löschen",
- "Photos and descriptions are saved on this device once they have loaded, so they show again without a connection.":
-   "Fotos und Beschreibungen werden nach dem ersten Laden auf diesem Gerät gespeichert, damit sie auch ohne Verbindung angezeigt werden.",
+ "Photos and descriptions are saved on this device once they have loaded, so they show again without a connection. Download a Region saves all of them for a country or region before a trip.":
+   "Fotos und Beschreibungen werden nach dem ersten Laden auf diesem Gerät gespeichert, damit sie auch ohne Verbindung angezeigt werden. Mit „Region laden“ speicherst du alle für ein Land oder eine Region vor der Reise.",
  # Animal characteristics and the animal finder
  "Length": "Länge", "Head and body": "Kopf-Rumpf", "Snout to vent": "Schnauze bis Kloake",
  "Length without tail fin": "Länge ohne Schwanzflosse", "Length to tail fork": "Länge bis zur Schwanzgabel",
@@ -151,8 +151,8 @@ de = {
  "Save photos and descriptions of the animals in %@, so they show without a connection on safari. Animal lists, range maps and characteristics always work offline.":
    "Speichere Fotos und Beschreibungen der Tiere in %@, damit sie auf Safari auch ohne Verbindung angezeigt werden. Tierlisten, Verbreitungskarten und Merkmale funktionieren immer offline.",
  "Download %lld Animals": "%lld Tiere laden",
- "Keep Animal Guide open while it downloads; the screen stays on until it is done. Downloaded photos can be deleted in Settings.":
-   "Lass Animal Guide während des Ladens geöffnet; der Bildschirm bleibt bis zum Ende an. Geladene Fotos kannst du in den Einstellungen löschen.",
+ "Keep Animal Guide open while it downloads; the screen stays on until it is done. Photos already saved are skipped, so you can stop and continue later. Downloaded photos can be deleted in Settings.":
+   "Lass Animal Guide während des Ladens geöffnet; der Bildschirm bleibt bis zum Ende an. Bereits gespeicherte Fotos werden übersprungen, du kannst also anhalten und später weitermachen. Geladene Fotos kannst du in den Einstellungen löschen.",
  "%lld most observed": "Die %lld am häufigsten beobachteten", "All %lld animals": "Alle %lld Tiere",
  "Large photos for animal pages": "Große Fotos für Tierseiten", "Estimated size": "Geschätzte Größe",
  "Already saved": "Bereits gespeichert", "%lld of %lld": "%1$lld von %2$lld",
@@ -163,6 +163,9 @@ de = {
  "Stop Download": "Download stoppen",
  "You can close this screen; the download continues while Animal Guide is open.":
    "Du kannst diese Ansicht schließen; der Download läuft weiter, solange Animal Guide geöffnet ist.",
+ "Download All Photos": "Alle Fotos laden", "Download a Region": "Region laden",
+ "Photos of all %lld animals for the trip": "Fotos aller %lld Tiere für die Reise",
+ "%@ is downloading. Wait until it is done or stop it there.": "%@ wird gerade geladen. Warte, bis es fertig ist, oder stoppe den Download dort.",
  # Widget
  "Life List Progress": "Fortschritt deiner Liste",
  "How many animals of your region you have seen, and the latest ones.": "Wie viele Tiere deiner Region du gesehen hast, und die neuesten.",

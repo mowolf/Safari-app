@@ -51,6 +51,9 @@ struct BrowseView: View {
                         }
                         .listRowBackground(Color.orange.opacity(0.18))
                     }
+                    Section {
+                        OfflineDownloadRow()
+                    }
                 }
                 if isRoot {
                     groupsSection(animals: animals, seen: seen)

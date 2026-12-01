@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(AnimalLibrary.self) private var library
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(OfflineDownloader.self) private var offlineDownloader
     @Query private var records: [SeenAnimal]
     @Query private var tags: [AnimalTag]
 
@@ -100,6 +101,11 @@ struct SettingsView: View {
                     ProgressView()
                 }
             }
+            NavigationLink {
+                OfflineRegionListView()
+            } label: {
+                Label("Download a Region", systemImage: "arrow.down.circle")
+            }
             Button("Delete Saved Photos", systemImage: "trash", role: .destructive) {
                 isClearingPhotos = true
                 Task {
@@ -108,11 +114,11 @@ struct SettingsView: View {
                     isClearingPhotos = false
                 }
             }
-            .disabled(isClearingPhotos || savedPhotosSize == 0)
+            .disabled(isClearingPhotos || savedPhotosSize == 0 || offlineDownloader.isRunning)
         } header: {
             Text("Photos")
         } footer: {
-            Text("Photos and descriptions are saved on this device once they have loaded, so they show again without a connection.")
+            Text("Photos and descriptions are saved on this device once they have loaded, so they show again without a connection. Download a Region saves all of them for a country or region before a trip.")
         }
         .task {
             savedPhotosSize = await Task.detached { OfflineCache.size() }.value

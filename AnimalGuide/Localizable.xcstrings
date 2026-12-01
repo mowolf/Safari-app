@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ is downloading. Wait until it is done or stop it there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird gerade geladen. Warte, bis es fertig ist, oder stoppe den Download dort."
+          }
+        }
+      }
+    },
     "%lld animal seen": {
       "localizations": {
         "de": {
@@ -1448,6 +1458,26 @@
         }
       }
     },
+    "Download All Photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Fotos laden"
+          }
+        }
+      }
+    },
+    "Download a Region": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region laden"
+          }
+        }
+      }
+    },
     "Download for Offline Use": {
       "localizations": {
         "de": {
@@ -2112,12 +2142,12 @@
         }
       }
     },
-    "Keep Animal Guide open while it downloads; the screen stays on until it is done. Downloaded photos can be deleted in Settings.": {
+    "Keep Animal Guide open while it downloads; the screen stays on until it is done. Photos already saved are skipped, so you can stop and continue later. Downloaded photos can be deleted in Settings.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lass Animal Guide während des Ladens geöffnet; der Bildschirm bleibt bis zum Ende an. Geladene Fotos kannst du in den Einstellungen löschen."
+            "value": "Lass Animal Guide während des Ladens geöffnet; der Bildschirm bleibt bis zum Ende an. Bereits gespeicherte Fotos werden übersprungen, du kannst also anhalten und später weitermachen. Geladene Fotos kannst du in den Einstellungen löschen."
           }
         }
       }
@@ -3030,12 +3060,12 @@
         }
       }
     },
-    "Photos and descriptions are saved on this device once they have loaded, so they show again without a connection.": {
+    "Photos and descriptions are saved on this device once they have loaded, so they show again without a connection. Download a Region saves all of them for a country or region before a trip.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fotos und Beschreibungen werden nach dem ersten Laden auf diesem Gerät gespeichert, damit sie auch ohne Verbindung angezeigt werden."
+            "value": "Fotos und Beschreibungen werden nach dem ersten Laden auf diesem Gerät gespeichert, damit sie auch ohne Verbindung angezeigt werden. Mit „Region laden“ speicherst du alle für ein Land oder eine Region vor der Reise."
           }
         }
       }
@@ -3046,6 +3076,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Datum und Position eines Fotos füllen ein leeres Datum oder einen leeren Ort aus."
+          }
+        }
+      }
+    },
+    "Photos of all %lld animals for the trip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos aller %lld Tiere für die Reise"
           }
         }
       }

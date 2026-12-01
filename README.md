@@ -65,9 +65,12 @@ base for a safari and wildlife app.
   The app writes the widget's data into a shared App Group container.
 - **iCloud sync.** The life list and sightings sync between devices through CloudKit (SwiftData).
   Records, wishlists and tag entries that two devices both added are merged into one.
-- **Offline download.** *Download for Offline Use* in the region's filter menu saves photos and
-  descriptions of the region's animals (the 500 most observed or all, with or without large
-  photos) before a trip. The catalog, range maps and characteristics are always offline.
+- **Offline download.** *Download for Offline Use* on the region overview saves the photos
+  and descriptions of all the region's animals (or only the 500 most observed, with or without
+  large photos) before a trip. *Settings → Download a Region* does the same for any country,
+  subregion or continent without changing the region in Explore. Photos already saved are
+  skipped, so a stopped download continues where it left off. The catalog, range maps and
+  characteristics are always offline.
 - **Choose your app icon.** The home screen icon is a lion photo; *Settings → App Icon*
   switches to one of eleven other animals (elephant, giraffe, zebra, leopard, cheetah, rhino,
   tiger, gorilla, lilac-breasted roller, meerkat, hippo). The photos are CC0 iNaturalist
