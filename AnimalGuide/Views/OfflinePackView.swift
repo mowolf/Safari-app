@@ -2,67 +2,73 @@ import SwiftUI
 
 /// Sheet from the offline button on the region overview: saves the photos of the selected
 /// region's animals, and leads to other regions and the saved photos.
+///
+/// The sheet filters its own copy of the region, starting from the overview's endemic and
+/// location filters, so choosing what to download leaves Explore as it is.
 struct OfflinePackView: View {
     @Environment(RegionCatalog.self) private var catalog
+    @Environment(AnimalLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
+    @State private var packCatalog: RegionCatalog?
 
     var body: some View {
         NavigationStack {
-            OfflinePackForm(regionName: catalog.displayName, animals: catalog.animals,
-                            initialLocation: catalog.locationFilter, showsSavedPhotos: true)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                    }
+            Group {
+                if let packCatalog {
+                    OfflinePackForm(showsSavedPhotos: true)
+                        .environment(packCatalog)
+                } else {
+                    ProgressView()
                 }
+            }
+            .navigationTitle("Offline Photos")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", systemImage: "checkmark") { dismiss() }
+                }
+            }
+        }
+        .task {
+            guard packCatalog == nil else { return }
+            let copy = RegionCatalog(regions: catalog.regions)
+            await copy.load(using: library)
+            copy.endemicOnly = catalog.endemicOnly
+            if let point = catalog.locationFilter?.point { copy.filter(at: point) }
+            packCatalog = copy
         }
     }
 }
 
-/// Download options and progress for a list of animals (most observed first).
+/// What to download for the region in the environment (most observed first): the list
+/// filters (group, endemic, location) narrow the animals down, like in every animal list.
 struct OfflinePackForm: View {
     enum Scope: Hashable { case all, common }
 
-    let regionName: String
-    let animals: [Animal]
     /// Adds other regions and the saved photos below the form (the sheet's top level).
     var showsSavedPhotos = false
 
-    @Environment(AnimalLibrary.self) private var library
+    @Environment(RegionCatalog.self) private var catalog
     @Environment(OfflineDownloader.self) private var downloader
     @State private var scope = Scope.all
     @AppStorage("offlineLargePhotos") private var includeLargePhotos = true
     @State private var savedCount: Int?
-    /// Only these groups; empty means all.
-    @State private var groups: Set<AnimalGroup> = []
-    /// Only animals whose range map includes this place.
-    @State private var location: LocationMatch?
-    @State private var isLocating = false
-    @State private var locationError: String?
-    @State private var locationTask: Task<Void, Never>?
-    @State private var isPickingOnMap = false
+    @State private var isShowingFilters = false
 
     /// "Most observed" covers the animals a visitor is likely to meet.
     static let commonCount = 500
-    /// Range maps are coarse, so a lodge or park counts within ~30 km of a range.
-    static let locationTolerance = 0.3
 
-    init(regionName: String, animals: [Animal], initialLocation: LocationMatch? = nil,
-         showsSavedPhotos: Bool = false) {
-        self.regionName = regionName
-        self.animals = animals
-        self.showsSavedPhotos = showsSavedPhotos
-        _location = State(initialValue: initialLocation)
-    }
+    private var regionName: String { catalog.displayName }
+    private var groupFilter: AnimalGroup? { catalog.listGroupFilter }
 
-    private var isFiltered: Bool { !groups.isEmpty || location != nil }
+    /// The region's animals after the endemic and location filters (all groups).
+    private var regionAnimals: [Animal] { catalog.animals(in: .root) }
 
-    /// The animals left after the group and location filters, most observed first.
+    /// The animals left after every filter, most observed first.
     private var filteredAnimals: [Animal] {
-        animals.filter { animal in
-            (groups.isEmpty || groups.contains(animal.group))
-                && (location?.taxonIDs.contains(animal.id) ?? true)
-        }
+        let animals = regionAnimals
+        guard let groupFilter else { return animals }
+        return animals.filter { $0.group == groupFilter }
     }
 
     private var selectedAnimals: [Animal] {
@@ -70,7 +76,8 @@ struct OfflinePackForm: View {
         return scope == .all ? filtered : Array(filtered.prefix(Self.commonCount))
     }
 
-    private var savedCountKey: [Int] { selectedAnimals.map(\.id) }
+    private var activeFilters: [ActiveFilter] { ActiveFilter.region(catalog) }
+    private var isFiltering: Bool { groupFilter != nil || !activeFilters.isEmpty }
 
     private var estimatedBytes: Int64 {
         let perAnimal = OfflineDownloader.detailsBytes + OfflineDownloader.thumbnailBytes
@@ -80,64 +87,82 @@ struct OfflinePackForm: View {
 
     /// A download of another region is running: this one has to wait.
     private var isBusyElsewhere: Bool { downloader.isRunning && downloader.regionName != regionName }
+    private var isRunningHere: Bool { downloader.isRunning && !isBusyElsewhere }
 
     var body: some View {
+        let groupCounts = Dictionary(grouping: regionAnimals, by: \.group).mapValues(\.count)
+
         Form {
             Section {
-                Text("Save photos and descriptions of the animals in \(regionName), so they show without a connection on safari. Animal lists, range maps and characteristics always work offline.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            if downloader.isRunning && !isBusyElsewhere {
-                progressSection
-            } else {
-                groupSection
-                locationSection
-                optionsSection
-                resultSection
-                Section {
-                    Button {
-                        downloader.start(animals: selectedAnimals, includeLargePhotos: includeLargePhotos,
-                                         regionName: regionName)
-                    } label: {
-                        Label(scope == .all && !isFiltered ? LocalizedStringKey("Download All Photos")
-                                                           : "Download \(selectedAnimals.count) Animals",
-                              systemImage: "arrow.down.circle.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .disabled(selectedAnimals.isEmpty || isBusyElsewhere)
-                } footer: {
-                    if isBusyElsewhere {
-                        Text("\(downloader.regionName) is downloading. Wait until it is done or stop it there.")
-                    } else {
-                        Text("Keep Animal Guide open while it downloads; the screen stays on until it is done. Photos already saved are skipped, so you can stop and continue later.")
-                    }
+                Label {
+                    Text("Saves the **photos** and descriptions of the animals in \(regionName) on this device. Lists, range maps and characteristics work offline anyway.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } icon: {
+                    Image(systemName: "photo.stack")
+                        .foregroundStyle(.blue)
                 }
             }
+
+            if isRunningHere {
+                progressSection
+            } else {
+                Section {
+                    VStack(spacing: 0) {
+                        GroupFilterBar(selection: Bindable(catalog).listGroupFilter, counts: groupCounts)
+                        ActiveFiltersRow(filters: activeFilters, alwaysShowsClearAll: groupFilter != nil,
+                                         clearAll: clearFilters)
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    if catalog.isUpdatingLocation || catalog.locationError != nil {
+                        LocationFilterBanner()
+                    }
+                }
+                optionsSection
+                resultSection
+            }
+
             if showsSavedPhotos {
                 SavedPhotosSection()
             }
         }
-        .navigationTitle("Download for Offline Use")
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: savedCountKey) { await refreshSavedCount() }
-        .sheet(isPresented: $isPickingOnMap) {
-            NavigationStack {
-                MapLocationPicker(point: Binding(
-                    get: { location?.point },
-                    set: { point in if let point { setLocation { point } } }
-                ))
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Close", systemImage: "xmark") { isPickingOnMap = false }
-                    }
-                }
+        .contentMargins(.top, 8, for: .scrollContent)
+        .safeAreaInset(edge: .bottom) {
+            if !isRunningHere {
+                downloadButton
             }
         }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                FilterButton(isFiltering: isFiltering) { isShowingFilters = true }
+                    .disabled(isRunningHere)
+            }
+        }
+        .sheet(isPresented: $isShowingFilters) {
+            AnimalFilterSheet(groups: (counts: groupCounts, selection: Bindable(catalog).listGroupFilter),
+                              showsRegionFilters: true,
+                              resultCount: filteredAnimals.count,
+                              isFiltering: isFiltering,
+                              clearAll: clearFilters)
+        }
+        .task(id: selectedAnimals.map(\.id)) { await refreshSavedCount() }
         .onChange(of: downloader.phase) {
             guard !downloader.isRunning else { return }
             Task { await refreshSavedCount() }
+        }
+        .onChange(of: filteredAnimals.count) { _, count in
+            // The "most observed" choice disappears for short lists.
+            if count <= Self.commonCount { scope = .all }
+        }
+    }
+
+    private func clearFilters() {
+        withAnimation {
+            catalog.listGroupFilter = nil
+            catalog.endemicOnly = false
+            if catalog.locationFilter != nil { catalog.clearLocationFilter() }
         }
     }
 
@@ -147,103 +172,13 @@ struct OfflinePackForm: View {
         savedCount = await Task.detached { OfflineDownloader.savedCount(of: ids) }.value
     }
 
-    // MARK: Filters
-
-    private var groupSection: some View {
-        let counts = Dictionary(grouping: animals, by: \.group).mapValues(\.count)
-        return Section {
-            GroupFilterChips(selection: $groups, counts: counts)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-        } header: {
-            Text("Animal Groups")
-        } footer: {
-            Text(groups.isEmpty ? LocalizedStringKey("All groups. Tap groups to download only those, e.g. only fish.")
-                                : "Only the selected groups.")
-        }
-    }
-
-    private var locationSection: some View {
-        Section {
-            if let location {
-                HStack(spacing: 12) {
-                    SightingMapPreview(point: location.point)
-                        .frame(width: 60, height: 60)
-                        .clipShape(.rect(cornerRadius: 10))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(location.title)
-                            .font(.headline)
-                            .lineLimit(2)
-                        Text("\(location.taxonIDs.count) animals with a range map here")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Remove Location", systemImage: "xmark.circle.fill") {
-                        withAnimation { self.location = nil }
-                    }
-                    .labelStyle(.iconOnly)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .buttonStyle(.borderless)
-                }
-            }
-            if isLocating {
-                HStack {
-                    Text("Finding animals…").foregroundStyle(.secondary)
-                    Spacer()
-                    ProgressView()
-                }
-            } else {
-                Button("Current Location", systemImage: "location.fill") {
-                    setLocation { try await LocationLookup.currentPosition() }
-                }
-                Button(location == nil ? LocalizedStringKey("Choose on Map") : "Change on Map", systemImage: "map") {
-                    isPickingOnMap = true
-                }
-            }
-            if let locationError {
-                Text(locationError)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-            }
-        } header: {
-            Text("Location")
-        } footer: {
-            Text(location == nil
-                 ? LocalizedStringKey("Anywhere in \(regionName). Choose a place, e.g. your lodge or a national park, to download only the animals living around it.")
-                 : "Only animals whose range map includes this place (within about 30 km).")
-        }
-    }
-
-    private func setLocation(_ position: @escaping @MainActor () async throws -> GeoPoint) {
-        locationTask?.cancel()
-        isLocating = true
-        locationError = nil
-        let candidates = Set(animals.map(\.id))
-        locationTask = Task {
-            do {
-                let point = try await position()
-                let match = try await library.locationMatch(at: point, among: candidates,
-                                                            tolerance: Self.locationTolerance)
-                try Task.checkCancellation()
-                withAnimation { location = match }
-            } catch is CancellationError {
-                return
-            } catch {
-                locationError = error.localizedDescription
-            }
-            isLocating = false
-        }
-    }
-
-    // MARK: Options
+    // MARK: Sections
 
     private var optionsSection: some View {
         let filteredCount = filteredAnimals.count
         return Section {
             Picker("Animals", selection: $scope) {
-                Text(isFiltered ? LocalizedStringKey("All \(filteredCount) matching animals") : "All \(filteredCount) animals")
+                Text(isFiltering ? LocalizedStringKey("All \(filteredCount) matching animals") : "All \(filteredCount) animals")
                     .tag(Scope.all)
                 if filteredCount > Self.commonCount {
                     Text("\(Self.commonCount) most observed").tag(Scope.common)
@@ -251,8 +186,10 @@ struct OfflinePackForm: View {
             }
             .pickerStyle(.inline)
             .labelsHidden()
-            Toggle("Large photos for animal pages", isOn: $includeLargePhotos)
-            LabeledContent("Estimated size", value: estimatedBytes.formatted(.byteCount(style: .file)))
+            Toggle(isOn: $includeLargePhotos) {
+                Text("Large photos")
+                Text("For animal pages; small ones are always saved.")
+            }
             LabeledContent("Already saved") {
                 if let savedCount {
                     Text("\(savedCount) of \(selectedAnimals.count)")
@@ -260,13 +197,33 @@ struct OfflinePackForm: View {
                     ProgressView()
                 }
             }
+            LabeledContent("Download size", value: "≈ \(estimatedBytes.formatted(.byteCount(style: .file)))")
         } header: {
-            Text("Animals")
+            Text("Photos to Save")
+        } footer: {
+            if isBusyElsewhere {
+                Text("\(downloader.regionName) is downloading. Wait until it is done or stop it there.")
+            } else {
+                Text("Keep the app open while it downloads. Saved photos are skipped, so you can stop and continue later.")
+            }
         }
-        .onChange(of: filteredCount) { _, count in
-            // The "most observed" choice disappears for short lists.
-            if count <= Self.commonCount { scope = .all }
+        .monospacedDigit()
+    }
+
+    private var downloadButton: some View {
+        Button {
+            downloader.start(animals: selectedAnimals, includeLargePhotos: includeLargePhotos,
+                             regionName: regionName)
+        } label: {
+            Label("Download Photos of \(selectedAnimals.count) Animals", systemImage: "arrow.down.circle.fill")
+                .font(.headline)
+                .contentTransition(.numericText())
+                .frame(maxWidth: .infinity, minHeight: 34)
         }
+        .buttonStyle(.glassProminent)
+        .disabled(selectedAnimals.isEmpty || isBusyElsewhere || catalog.isUpdatingLocation)
+        .padding(.horizontal)
+        .padding(.bottom, 8)
     }
 
     @ViewBuilder
@@ -299,34 +256,6 @@ struct OfflinePackForm: View {
         } footer: {
             Text("You can close this screen; the download continues while Animal Guide is open.")
         }
-    }
-}
-
-/// Group chips that can be combined (several groups at once); none selected means all.
-private struct GroupFilterChips: View {
-    @Binding var selection: Set<AnimalGroup>
-    let counts: [AnimalGroup: Int]
-
-    var body: some View {
-        FlowLayout(spacing: 8) {
-            ForEach(AnimalGroup.allCases.filter { counts[$0, default: 0] > 0 }) { group in
-                let isSelected = selection.contains(group)
-                Button {
-                    withAnimation(.snappy) { selection.formSymmetricDifference([group]) }
-                } label: {
-                    CompactLabel(Text("\(group.title) \(Text("\(counts[group, default: 0])").foregroundStyle(isSelected ? Color.white.opacity(0.8) : Color.secondary))"),
-                                 systemImage: group.symbol, spacing: 6)
-                        .font(.subheadline.weight(.medium))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .foregroundStyle(isSelected ? .white : .primary)
-                        .background(isSelected ? AnyShapeStyle(group.color) : AnyShapeStyle(.fill.tertiary), in: .capsule)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
-        }
-        .padding(.vertical, 4)
     }
 }
 
@@ -365,7 +294,7 @@ struct OfflineButton: View {
                 Image(systemName: "arrow.down.circle")
             }
         }
-        .accessibilityLabel("Download for Offline Use")
+        .accessibilityLabel("Offline Photos")
         .accessibilityValue(downloader.isRunning
                             ? Text("\(downloader.completed) of \(downloader.total) animals") : Text(""))
         .sheet(isPresented: $isShowingSheet) {
@@ -385,7 +314,7 @@ private struct SavedPhotosSection: View {
             NavigationLink {
                 OfflineRegionListView()
             } label: {
-                Label("Download a Region", systemImage: "globe.europe.africa")
+                Label("Other Regions", systemImage: "globe.europe.africa")
             }
             LabeledContent("Saved Photos") {
                 if let savedPhotosSize {
@@ -404,9 +333,9 @@ private struct SavedPhotosSection: View {
             }
             .disabled(isClearingPhotos || savedPhotosSize == 0 || downloader.isRunning)
         } header: {
-            Text("Photos")
+            Text("On This Device")
         } footer: {
-            Text("Photos and descriptions are saved on this device once they have loaded, so they show again without a connection. Download a Region saves all of them for a country or region before a trip.")
+            Text("Photos you have already viewed are saved too.")
         }
         .task { await refresh() }
         .onChange(of: downloader.phase) {
@@ -510,26 +439,28 @@ struct OfflineRegionListView: View {
 private struct OfflineRegionView: View {
     let region: Region
     @Environment(AnimalLibrary.self) private var library
-    @State private var animals: [Animal]?
-    @State private var error: String?
+    @State private var catalog: RegionCatalog?
 
     var body: some View {
         Group {
-            if let animals {
-                OfflinePackForm(regionName: region.displayName, animals: animals)
-            } else if let error {
-                ContentUnavailableView("Could Not Load Animals", systemImage: "exclamationmark.triangle",
-                                       description: Text(error))
+            if let catalog, !catalog.isLoading {
+                if let error = catalog.loadError {
+                    ContentUnavailableView("Could Not Load Animals", systemImage: "exclamationmark.triangle",
+                                           description: Text(error))
+                } else {
+                    OfflinePackForm()
+                        .environment(catalog)
+                }
             } else {
                 ProgressView()
             }
         }
+        .navigationTitle(region.displayName)
+        .navigationBarTitleDisplayMode(.inline)
         .task(id: region.id) {
-            do {
-                animals = try await library.animals(in: region)
-            } catch {
-                self.error = error.localizedDescription
-            }
+            let catalog = RegionCatalog(regions: [region])
+            self.catalog = catalog
+            await catalog.load(using: library)
         }
     }
 }

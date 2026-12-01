@@ -74,8 +74,6 @@ de = {
  "Only animals living near %@": "Nur Tiere, die bei %@ leben", "No Animals Here": "Keine Tiere hier",
  "None of these animals live at this place.": "Keines dieser Tiere lebt an diesem Ort.",
  "Photos": "Fotos", "Saved Photos": "Gespeicherte Fotos", "Delete Saved Photos": "Gespeicherte Fotos löschen",
- "Photos and descriptions are saved on this device once they have loaded, so they show again without a connection. Download a Region saves all of them for a country or region before a trip.":
-   "Fotos und Beschreibungen werden nach dem ersten Laden auf diesem Gerät gespeichert, damit sie auch ohne Verbindung angezeigt werden. Mit „Region laden“ speicherst du alle für ein Land oder eine Region vor der Reise.",
  # Animal characteristics and the animal finder
  "Length": "Länge", "Head and body": "Kopf-Rumpf", "Snout to vent": "Schnauze bis Kloake",
  "Length without tail fin": "Länge ohne Schwanzflosse", "Length to tail fork": "Länge bis zur Schwanzgabel",
@@ -143,7 +141,6 @@ de = {
  "Size, sex differences, habitat, activity and diet come from these open trait datasets, matched by scientific name. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates.":
    "Größe, Geschlechtsunterschiede, Lebensraum, Aktivität und Nahrung stammen aus diesen offenen Merkmalsdatensätzen, zugeordnet über den wissenschaftlichen Namen. Die Biome werden ermittelt, indem jede Verbreitungskarte über die Karte RESOLVE Ecoregions 2017 (CC BY 4.0) gelegt wird. Farben und Muster stammen aus den Beschreibungen der englischen Wikipedia. Die Werte sind typisch für die Art und können fehlen, besonders bei Insekten und anderen Wirbellosen.",
  "Sighting Location": "Ort der Sichtung", "Current Location": "Aktueller Standort",
- "Change on Map": "Auf Karte ändern", "Remove Location": "Ort entfernen",
  "Only animals whose range map includes this place are matched. Animals without a range map stay in the list as possible matches.":
    "Es passen nur Tiere, deren Verbreitungskarte diesen Ort enthält. Tiere ohne Verbreitungskarte bleiben als mögliche Treffer in der Liste.",
  # App icon picker
@@ -153,15 +150,19 @@ de = {
  "Lion": "Löwe", "Elephant": "Elefant", "Giraffe": "Giraffe", "Zebra": "Zebra", "Leopard": "Leopard",
  "Cheetah": "Gepard", "Rhino": "Nashorn", "Tiger": "Tiger", "Gorilla": "Gorilla",
  "Lilac-breasted Roller": "Gabelracke", "Meerkat": "Erdmännchen", "Hippo": "Flusspferd",
+ # Offline photos sheet
+ "Offline Photos": "Offline-Fotos", "Other Regions": "Andere Regionen", "On This Device": "Auf diesem Gerät",
+ "Saves the **photos** and descriptions of the animals in %@ on this device. Lists, range maps and characteristics work offline anyway.":
+   "Speichert die **Fotos** und Beschreibungen der Tiere in %@ auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline.",
+ "Large photos": "Große Fotos", "For animal pages; small ones are always saved.": "Für Tierseiten; kleine werden immer gespeichert.",
+ "Download size": "Downloadgröße", "Photos to Save": "Zu speichernde Fotos",
+ "Keep the app open while it downloads. Saved photos are skipped, so you can stop and continue later.":
+   "Lass die App während des Downloads geöffnet. Bereits gespeicherte Fotos werden übersprungen, du kannst also anhalten und später weitermachen.",
+ "Download Photos of %lld Animals": "Fotos von %lld Tieren laden",
+ "Photos you have already viewed are saved too.": "Bereits angesehene Fotos sind ebenfalls gespeichert.",
  # Offline download
- "Download for Offline Use": "Für offline laden", "%@ downloaded": "%@ geladen",
- "Save photos and descriptions of the animals in %@, so they show without a connection on safari. Animal lists, range maps and characteristics always work offline.":
-   "Speichere Fotos und Beschreibungen der Tiere in %@, damit sie auf Safari auch ohne Verbindung angezeigt werden. Tierlisten, Verbreitungskarten und Merkmale funktionieren immer offline.",
- "Download %lld Animals": "%lld Tiere laden",
- "Keep Animal Guide open while it downloads; the screen stays on until it is done. Photos already saved are skipped, so you can stop and continue later.":
-   "Lass Animal Guide während des Ladens geöffnet; der Bildschirm bleibt bis zum Ende an. Bereits gespeicherte Fotos werden übersprungen, du kannst also anhalten und später weitermachen.",
+ "%@ downloaded": "%@ geladen",
  "%lld most observed": "Die %lld am häufigsten beobachteten", "All %lld animals": "Alle %lld Tiere",
- "Large photos for animal pages": "Große Fotos für Tierseiten", "Estimated size": "Geschätzte Größe",
  "Already saved": "Bereits gespeichert", "%lld of %lld": "%1$lld von %2$lld",
  "Saved %lld animals of %@.": "%1$lld Tiere aus %2$@ gespeichert.",
  "%lld could not be loaded. Try again with a better connection.": "%lld konnten nicht geladen werden. Versuche es mit einer besseren Verbindung erneut.",
@@ -170,14 +171,9 @@ de = {
  "Stop Download": "Download stoppen",
  "You can close this screen; the download continues while Animal Guide is open.":
    "Du kannst diese Ansicht schließen; der Download läuft weiter, solange Animal Guide geöffnet ist.",
- "Download All Photos": "Alle Fotos laden", "Download a Region": "Region laden",
+ "Download a Region": "Region laden",
  "%@ is downloading. Wait until it is done or stop it there.": "%@ wird gerade geladen. Warte, bis es fertig ist, oder stoppe den Download dort.",
- "All groups. Tap groups to download only those, e.g. only fish.": "Alle Gruppen. Tippe auf Gruppen, um nur diese zu laden, z. B. nur Fische.",
- "Only the selected groups.": "Nur die ausgewählten Gruppen.",
  "All %lld matching animals": "Alle %lld passenden Tiere",
- "Anywhere in %@. Choose a place, e.g. your lodge or a national park, to download only the animals living around it.":
-   "Überall in %@. Wähle einen Ort, z. B. deine Lodge oder einen Nationalpark, um nur die Tiere zu laden, die dort leben.",
- "Only animals whose range map includes this place (within about 30 km).": "Nur Tiere, deren Verbreitungskarte diesen Ort enthält (im Umkreis von etwa 30 km).",
  # Related and similar animals
  "Find Similar Animals": "Ähnliche Tiere finden", "Similar to %@": "Ähnlich wie %@",
  "Animals in %@ that look and live like this one, in the animal finder.":

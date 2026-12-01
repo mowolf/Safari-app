@@ -692,16 +692,6 @@
         }
       }
     },
-    "All groups. Tap groups to download only those, e.g. only fish.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle Gruppen. Tippe auf Gruppen, um nur diese zu laden, z. B. nur Fische."
-          }
-        }
-      }
-    },
     "All of %@": {
       "localizations": {
         "de": {
@@ -919,16 +909,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überall"
-          }
-        }
-      }
-    },
-    "Anywhere in %@. Choose a place, e.g. your lodge or a national park, to download only the animals living around it.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Überall in %@. Wähle einen Ort, z. B. deine Lodge oder einen Nationalpark, um nur die Tiere zu laden, die dort leben."
           }
         }
       }
@@ -1194,16 +1174,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Region wechseln"
-          }
-        }
-      }
-    },
-    "Change on Map": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf Karte ändern"
           }
         }
       }
@@ -1608,22 +1578,12 @@
         }
       }
     },
-    "Download %lld Animals": {
+    "Download Photos of %lld Animals": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Tiere laden"
-          }
-        }
-      }
-    },
-    "Download All Photos": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle Fotos laden"
+            "value": "Fotos von %lld Tieren laden"
           }
         }
       }
@@ -1638,22 +1598,22 @@
         }
       }
     },
-    "Download for Offline Use": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Für offline laden"
-          }
-        }
-      }
-    },
     "Download photos for offline use before you leave": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Lade Fotos vor der Abreise für die Offline-Nutzung"
+          }
+        }
+      }
+    },
+    "Download size": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloadgröße"
           }
         }
       }
@@ -1807,16 +1767,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Endemisch in %@"
-          }
-        }
-      }
-    },
-    "Estimated size": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geschätzte Größe"
           }
         }
       }
@@ -1988,6 +1938,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überschwemmungsgrasland"
+          }
+        }
+      }
+    },
+    "For animal pages; small ones are always saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Tierseiten; kleine werden immer gespeichert."
           }
         }
       }
@@ -2362,22 +2322,22 @@
         }
       }
     },
-    "Keep Animal Guide open while it downloads; the screen stays on until it is done. Photos already saved are skipped, so you can stop and continue later.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lass Animal Guide während des Ladens geöffnet; der Bildschirm bleibt bis zum Ende an. Bereits gespeicherte Fotos werden übersprungen, du kannst also anhalten und später weitermachen."
-          }
-        }
-      }
-    },
     "Keep Empty": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Leer lassen"
+          }
+        }
+      }
+    },
+    "Keep the app open while it downloads. Saved photos are skipped, so you can stop and continue later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass die App während des Downloads geöffnet. Bereits gespeicherte Fotos werden übersprungen, du kannst also anhalten und später weitermachen."
           }
         }
       }
@@ -2412,12 +2372,12 @@
         }
       }
     },
-    "Large photos for animal pages": {
+    "Large photos": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Große Fotos für Tierseiten"
+            "value": "Große Fotos"
           }
         }
       }
@@ -3140,6 +3100,26 @@
       },
       "extractionState": "manual"
     },
+    "Offline Photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline-Fotos"
+          }
+        }
+      }
+    },
+    "On This Device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät"
+          }
+        }
+      }
+    },
     "On the ground": {
       "localizations": {
         "de": {
@@ -3210,32 +3190,12 @@
         }
       }
     },
-    "Only animals whose range map includes this place (within about 30 km).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nur Tiere, deren Verbreitungskarte diesen Ort enthält (im Umkreis von etwa 30 km)."
-          }
-        }
-      }
-    },
     "Only animals whose range map includes this place are matched. Animals without a range map stay in the list as possible matches.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Es passen nur Tiere, deren Verbreitungskarte diesen Ort enthält. Tiere ohne Verbreitungskarte bleiben als mögliche Treffer in der Liste."
-          }
-        }
-      }
-    },
-    "Only the selected groups.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nur die ausgewählten Gruppen."
           }
         }
       }
@@ -3320,6 +3280,16 @@
         }
       }
     },
+    "Other Regions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Regionen"
+          }
+        }
+      }
+    },
     "PanTHERIA (mammals)": {
       "localizations": {
         "de": {
@@ -3360,22 +3330,32 @@
         }
       }
     },
-    "Photos and descriptions are saved on this device once they have loaded, so they show again without a connection. Download a Region saves all of them for a country or region before a trip.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fotos und Beschreibungen werden nach dem ersten Laden auf diesem Gerät gespeichert, damit sie auch ohne Verbindung angezeigt werden. Mit „Region laden“ speicherst du alle für ein Land oder eine Region vor der Reise."
-          }
-        }
-      }
-    },
     "Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Datum und Position eines Fotos füllen ein leeres Datum oder einen leeren Ort aus."
+          }
+        }
+      }
+    },
+    "Photos to Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu speichernde Fotos"
+          }
+        }
+      }
+    },
+    "Photos you have already viewed are saved too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereits angesehene Fotos sind ebenfalls gespeichert."
           }
         }
       }
@@ -3641,16 +3621,6 @@
         }
       }
     },
-    "Remove Location": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ort entfernen"
-          }
-        }
-      }
-    },
     "Remove Location Filter": {
       "localizations": {
         "de": {
@@ -3831,16 +3801,6 @@
         }
       }
     },
-    "Save photos and descriptions of the animals in %@, so they show without a connection on safari. Animal lists, range maps and characteristics always work offline.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speichere Fotos und Beschreibungen der Tiere in %@, damit sie auf Safari auch ohne Verbindung angezeigt werden. Tierlisten, Verbreitungskarten und Merkmale funktionieren immer offline."
-          }
-        }
-      }
-    },
     "Saved %lld animals of %@.": {
       "localizations": {
         "de": {
@@ -3857,6 +3817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gespeicherte Fotos"
+          }
+        }
+      }
+    },
+    "Saves the **photos** and descriptions of the animals in %@ on this device. Lists, range maps and characteristics work offline anyway.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichert die **Fotos** und Beschreibungen der Tiere in %@ auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline."
           }
         }
       }
