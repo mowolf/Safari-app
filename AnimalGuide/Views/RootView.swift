@@ -10,6 +10,11 @@ struct RootView: View {
 
     @Environment(AnimalLibrary.self) private var library
     @State private var selectedTab = TabID.explore
+    /// Comma-separated ids of the regions chosen in Explore.
+    @AppStorage("selectedRegionIDs") private var selectedRegionIDs = ""
+    /// Animals of the selected regions, shared by both tabs (animal pages in the life list
+    /// link to related animals and similar ones in the selected regions too).
+    @State private var catalog: RegionCatalog?
 
     var body: some View {
         Group {
@@ -33,11 +38,28 @@ struct RootView: View {
                     }
                 }
                 .tabBarMinimizeBehavior(.onScrollDown)
+                .environment(catalog)
+                .task(id: selectedRegionIDs) { await updateCatalog() }
                 .updatesWidgetSnapshot()
                 .maintainsTags()
                 .showsOnboardingOnFirstLaunch()
             }
         }
         .task { await library.load() }
+    }
+
+    /// A fresh catalog when the selection changes (and only then: filters and loaded
+    /// traits survive switching tabs).
+    private func updateCatalog() async {
+        let regions = library.withoutNested(
+            selectedRegionIDs.split(separator: ",").compactMap { library.regionsByID[String($0)] })
+        guard regions.map(\.id) != catalog?.regions.map(\.id) else { return }
+        guard !regions.isEmpty else {
+            catalog = nil
+            return
+        }
+        let new = RegionCatalog(regions: regions)
+        catalog = new
+        await new.load(using: library)
     }
 }

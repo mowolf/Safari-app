@@ -80,6 +80,26 @@ struct FinderCriteria: Hashable {
     }
 }
 
+extension FinderCriteria {
+    /// The features of an animal, to find animals that look and live like it. Colours and
+    /// landscapes match when any of them is shared, so animals similar in part still show.
+    init(similarTo animal: Animal, traits: AnimalTraits?) {
+        self.init()
+        group = animal.group
+        guard let traits else { return }
+        if let size = traits.sizeClass(for: animal.group) { sizes = [size] }
+        colors = Set(traits.colors)
+        patterns = Set(traits.patterns)
+        let biomes = Set(traits.biomes(minimumShare: AnimalFinder.biomeShare))
+        landscapes = Set(Landscape.allCases.filter {
+            !$0.habitats.isDisjoint(with: traits.habitats) || !$0.biomes.isDisjoint(with: biomes)
+        })
+        // The finder offers ground, trees, water and air; burrowers count as ground animals.
+        lifestyle = Set(traits.lifestyle.map { $0 == .underground ? .ground : $0 })
+        activity = Set(traits.activity)
+    }
+}
+
 /// Ranks the animals of a region against the chosen features. Missing data never
 /// rules an animal out (most insects have no size, many animals no colours); it only
 /// ranks it below animals whose data confirms the features.

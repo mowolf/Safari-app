@@ -1,8 +1,13 @@
 import SwiftUI
 import SwiftData
 
-/// Navigation value that opens the animal finder for the selected regions.
-struct FinderDestination: Hashable {}
+/// Navigation value that opens the animal finder for the selected regions, optionally
+/// pre-filled with the features of an animal ("Find Similar Animals").
+struct FinderDestination: Hashable {
+    var initialCriteria: FinderCriteria?
+    /// Name of the animal the criteria come from, shown as the title.
+    var similarTo: String?
+}
 
 /// Navigation value for the finder's result list.
 struct FinderResultsDestination: Hashable {
@@ -15,7 +20,8 @@ struct FinderResultsDestination: Hashable {
 struct AnimalFinderView: View {
     @Environment(AnimalLibrary.self) private var library
     @Environment(RegionCatalog.self) private var catalog
-    @State private var criteria = FinderCriteria()
+    @State private var criteria: FinderCriteria
+    private let similarTo: String?
     @State private var isPickingOnMap = false
     @State private var isLocating = false
     @State private var locationError: String?
@@ -26,6 +32,13 @@ struct AnimalFinderView: View {
     /// Range maps are coarse (cells of ~40 km), so a sighting counts within ~30 km of a range.
     static let locationTolerance = 0.3
 
+    init(initialCriteria: FinderCriteria? = nil, similarTo: String? = nil) {
+        _criteria = State(initialValue: initialCriteria ?? FinderCriteria())
+        self.similarTo = similarTo
+        // A similar-animals search starts from the animal, not from the overview's location.
+        _didAdoptCatalogLocation = State(initialValue: initialCriteria != nil)
+    }
+
     var body: some View {
         let animals = catalog.animals
         let results = catalog.traitsLoaded
@@ -34,7 +47,13 @@ struct AnimalFinderView: View {
 
         List {
             Section {
-                Text("Choose what you remember about the animal. Animals that live in \(catalog.displayName) are ranked by how well they match; you can skip anything you're unsure about.")
+                Group {
+                    if let similarTo {
+                        Text("Filled in with the features of \(similarTo). Animals that live in \(catalog.displayName) are ranked by how well they match; change or remove features to widen the search.")
+                    } else {
+                        Text("Choose what you remember about the animal. Animals that live in \(catalog.displayName) are ranked by how well they match; you can skip anything you're unsure about.")
+                    }
+                }
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
@@ -92,7 +111,7 @@ struct AnimalFinderView: View {
                 }
             }
         }
-        .navigationTitle("Identify an Animal")
+        .navigationTitle(similarTo.map { String(localized: "Similar to \($0)") } ?? String(localized: "Identify an Animal"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {

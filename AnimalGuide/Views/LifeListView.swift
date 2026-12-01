@@ -112,6 +112,7 @@ struct LifeListView: View {
             .navigationDestination(for: AnimalTag.self) { tag in
                 TagDetailView(tag: tag)
             }
+            .regionDestinations() // related and similar animals from animal pages
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     SettingsButton()

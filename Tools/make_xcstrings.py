@@ -172,6 +172,14 @@ de = {
  "Anywhere in %@. Choose a place, e.g. your lodge or a national park, to download only the animals living around it.":
    "Überall in %@. Wähle einen Ort, z. B. deine Lodge oder einen Nationalpark, um nur die Tiere zu laden, die dort leben.",
  "Only animals whose range map includes this place (within about 30 km).": "Nur Tiere, deren Verbreitungskarte diesen Ort enthält (im Umkreis von etwa 30 km).",
+ # Related and similar animals
+ "Find Similar Animals": "Ähnliche Tiere finden", "Similar to %@": "Ähnlich wie %@",
+ "Animals in %@ that look and live like this one, in the animal finder.":
+   "Tiere in %@, die ähnlich aussehen und leben, in der Tierbestimmung.",
+ "Tap a class, order or family to see its animals in %@.": "Tippe auf eine Klasse, Ordnung oder Familie, um ihre Tiere in %@ zu sehen.",
+ "Shows the %lld animals of this group": "Zeigt die %lld Tiere dieser Gruppe",
+ "Filled in with the features of %@. Animals that live in %@ are ranked by how well they match; change or remove features to widen the search.":
+   "Ausgefüllt mit den Merkmalen von %1$@. Die Tiere, die in %2$@ leben, werden danach sortiert, wie gut sie passen; ändere oder entferne Merkmale, um die Suche zu erweitern.",
  # Widget
  "Life List Progress": "Fortschritt deiner Liste",
  "How many animals of your region you have seen, and the latest ones.": "Wie viele Tiere deiner Region du gesehen hast, und die neuesten.",

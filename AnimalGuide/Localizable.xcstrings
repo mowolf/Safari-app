@@ -792,6 +792,16 @@
         }
       }
     },
+    "Animals in %@ that look and live like this one, in the animal finder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiere in %@, die ähnlich aussehen und leben, in der Tierbestimmung."
+          }
+        }
+      }
+    },
     "Animals you mark as seen appear here.": {
       "localizations": {
         "de": {
@@ -1762,12 +1772,32 @@
         }
       }
     },
+    "Filled in with the features of %@. Animals that live in %@ are ranked by how well they match; change or remove features to widen the search.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgefüllt mit den Merkmalen von %1$@. Die Tiere, die in %2$@ leben, werden danach sortiert, wie gut sie passen; ändere oder entferne Merkmale, um die Suche zu erweitern."
+          }
+        }
+      }
+    },
     "Filter": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Filter"
+          }
+        }
+      }
+    },
+    "Find Similar Animals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ähnliche Tiere finden"
           }
         }
       }
@@ -3842,6 +3872,16 @@
         }
       }
     },
+    "Shows the %lld animals of this group": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die %lld Tiere dieser Gruppe"
+          }
+        }
+      }
+    },
     "Shrubland": {
       "localizations": {
         "de": {
@@ -3868,6 +3908,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sichtungen"
+          }
+        }
+      }
+    },
+    "Similar to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ähnlich wie %@"
           }
         }
       }
@@ -4143,6 +4193,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Taiga"
+          }
+        }
+      }
+    },
+    "Tap a class, order or family to see its animals in %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf eine Klasse, Ordnung oder Familie, um ihre Tiere in %@ zu sehen."
           }
         }
       }

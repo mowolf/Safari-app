@@ -29,6 +29,10 @@ base for a safari and wildlife app.
   app, so it works offline; tap it to open a full-screen map), the countries in its range,
   a photo and Wikipedia summary loaded from the iNaturalist API, its taxonomy, and a link to
   iNaturalist.
+- **Related and similar animals.** On an animal page, the class, order and family link to
+  their animals in the selected regions (with their count), and *Find Similar Animals* opens
+  the animal finder filled in with the animal's group, size, colours, pattern, landscapes,
+  where it lives and when it is active. This works from the life list too.
 - **Animal characteristics.** Animal pages show size (length, wingspan, weight and a
   familiar comparison such as "Pigeon to crow"), differences between males and females,
   main colours and patterns, habitat, where it lives (ground, trees, water, air), when it

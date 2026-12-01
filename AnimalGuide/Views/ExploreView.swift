@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Browse the animals of the selected region: groups → orders → families → species.
 struct ExploreView: View {
-    @Environment(AnimalLibrary.self) private var library
+    /// The selected regions' animals, owned by `RootView` and shared with the Life List tab.
+    @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
     /// Comma-separated region ids (several countries/regions can be selected).
     @AppStorage("selectedRegionIDs") private var selectedRegionIDs = ""
     /// Single selection stored by earlier versions.
@@ -16,15 +17,11 @@ struct ExploreView: View {
         )
     }
 
-    private var regions: [Region] {
-        library.withoutNested(selection.wrappedValue.compactMap { library.regionsByID[$0] })
-    }
-
     var body: some View {
         Group {
-            if !regions.isEmpty {
-                RegionExploreView(regions: regions, changeRegion: { isPickingRegion = true })
-                    .id(selectedRegionIDs) // fresh catalog and navigation path per selection
+            if let catalog {
+                RegionExploreView(changeRegion: { isPickingRegion = true })
+                    .id(ObjectIdentifier(catalog)) // fresh navigation path per selection
             } else {
                 NavigationStack {
                     ContentUnavailableView {
@@ -63,35 +60,35 @@ struct SpeciesList: Hashable {
 
 private struct RegionExploreView: View {
     let changeRegion: () -> Void
-    @Environment(AnimalLibrary.self) private var library
-    @State private var catalog: RegionCatalog
-
-    init(regions: [Region], changeRegion: @escaping () -> Void) {
-        self.changeRegion = changeRegion
-        _catalog = State(initialValue: RegionCatalog(regions: regions))
-    }
 
     var body: some View {
         NavigationStack {
             BrowseView(node: .root, changeRegion: changeRegion)
-                .navigationDestination(for: BrowseNode.self) { node in
-                    BrowseDestination(node: node)
-                }
-                .navigationDestination(for: SpeciesList.self) { list in
-                    AnimalListView(node: list.node)
-                }
-                .navigationDestination(for: Animal.self) { animal in
-                    AnimalDetailView(animal: animal)
-                }
-                .navigationDestination(for: FinderDestination.self) { _ in
-                    AnimalFinderView()
-                }
-                .navigationDestination(for: FinderResultsDestination.self) { destination in
-                    AnimalFinderResultsView(criteria: destination.criteria)
-                }
+                .regionDestinations()
         }
-        .environment(catalog)
-        .task { await catalog.load(using: library) }
+    }
+}
+
+extension View {
+    /// Navigation destinations for browsing the selected regions: hierarchy levels, species
+    /// lists, animal pages and the animal finder. Used by Explore and the Life List, whose
+    /// animal pages link to related animals.
+    func regionDestinations() -> some View {
+        navigationDestination(for: BrowseNode.self) { node in
+            BrowseDestination(node: node)
+        }
+        .navigationDestination(for: SpeciesList.self) { list in
+            AnimalListView(node: list.node)
+        }
+        .navigationDestination(for: Animal.self) { animal in
+            AnimalDetailView(animal: animal)
+        }
+        .navigationDestination(for: FinderDestination.self) { destination in
+            AnimalFinderView(initialCriteria: destination.initialCriteria, similarTo: destination.similarTo)
+        }
+        .navigationDestination(for: FinderResultsDestination.self) { destination in
+            AnimalFinderResultsView(criteria: destination.criteria)
+        }
     }
 }
 

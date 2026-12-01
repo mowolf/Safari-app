@@ -5,6 +5,9 @@ struct AnimalDetailView: View {
     let animal: Animal
 
     @Environment(AnimalLibrary.self) private var library
+    /// The selected regions' animals, for links to related and similar animals (nil before
+    /// a region is chosen).
+    @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
     @Environment(\.modelContext) private var modelContext
     @Query private var seenRecords: [SeenAnimal]
     @State private var media: TaxonMedia?
@@ -41,6 +44,7 @@ struct AnimalDetailView: View {
                     if let traits, !traits.isEmpty {
                         AnimalTraitsSection(animal: animal, traits: traits)
                     }
+                    similarAnimalsButton
                     about
                     taxonomy
                 }
@@ -228,20 +232,102 @@ struct AnimalDetailView: View {
         Link("View on iNaturalist", destination: animal.iNaturalistURL)
     }
 
+    @ViewBuilder
+    private var similarAnimalsButton: some View {
+        if let catalog, !catalog.animals.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                NavigationLink(value: FinderDestination(initialCriteria: FinderCriteria(similarTo: animal, traits: traits),
+                                                        similarTo: animal.displayName)) {
+                    Label("Find Similar Animals", systemImage: "sparkle.magnifyingglass")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.glass)
+                Text("Animals in \(catalog.displayName) that look and live like this one, in the animal finder.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
     private var taxonomy: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Taxonomy").font(.title2.bold())
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
                 taxonomyRow("Phylum", animal.phylum)
-                taxonomyRow("Class", animal.className)
-                taxonomyRow("Order", animal.order)
-                taxonomyRow("Family", animal.family)
+                taxonomyLink("Class", rank: .className)
+                taxonomyLink("Order", rank: .order)
+                taxonomyLink("Family", rank: .family)
                 taxonomyRow("Genus", animal.genus)
                 taxonomyRow("Rank", animal.rank?.capitalized)
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.fill.quinary, in: .rect(cornerRadius: 16))
+            if let catalog, !catalog.animals.isEmpty {
+                Text("Tap a class, order or family to see its animals in \(catalog.displayName).")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// The browse level of the animal's class, order or family (with the levels above it).
+    private func node(through rank: TaxonRank) -> BrowseNode {
+        var node = BrowseNode(group: animal.group)
+        for level in TaxonRank.allCases {
+            node = node.child(rank: level, value: level.value(of: animal))
+            if level == rank { break }
+        }
+        return node
+    }
+
+    /// A class, order or family that opens its animals in the selected regions, with its
+    /// common name and how many there are. Plain text when none live there.
+    @ViewBuilder
+    private func taxonomyLink(_ title: LocalizedStringKey, rank: TaxonRank) -> some View {
+        if let value = rank.value(of: animal), !value.isEmpty {
+            let target = node(through: rank)
+            let count = catalog.map { $0.isLoading ? 0 : $0.animals(in: target).count } ?? 0
+            let commonName = library.higherTaxon(rank, value)?.commonName
+            GridRow {
+                Text(title).foregroundStyle(.secondary)
+                if count > 0 {
+                    NavigationLink(value: target) {
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(commonName ?? value)
+                                    .foregroundStyle(.tint)
+                                if commonName != nil {
+                                    Text(value)
+                                        .font(.caption)
+                                        .italic()
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer(minLength: 4)
+                            Text("\(count)")
+                                .font(.subheadline)
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Shows the \(count) animals of this group"))
+                } else {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(commonName ?? value)
+                        if commonName != nil {
+                            Text(value).font(.caption).italic().foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
         }
     }
 
