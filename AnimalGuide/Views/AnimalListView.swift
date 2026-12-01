@@ -68,9 +68,9 @@ struct AnimalListView: View {
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
         let tagsByTaxon = tags.byTaxon()
-        let sequence = AnimalSequence(visible)
         let animals = catalog.animals(in: node)
         let visible = isLoadingHabitats ? [] : visibleAnimals(animals, seen: seen)
+        let sequence = AnimalSequence(visible)
 
         List {
             if !animals.isEmpty {
