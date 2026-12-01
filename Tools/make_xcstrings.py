@@ -207,7 +207,8 @@ de = {
    "Was hast du gesehen? z. B. zwei Junge, die im Morgengrauen die Straße überqueren",
  "Photo": "Foto", "Add Photos": "Fotos hinzufügen", "Adding Photos…": "Fotos werden hinzugefügt …",
  "Shows the photo full screen": "Zeigt das Foto im Vollbild", "Edit Tags": "Tags bearbeiten", "Removes the animal from your life list": "Entfernt das Tier aus deiner Liste", "Add a sighting?": "Sichtung hinzufügen?", "Add Current Date & Location": "Heutiges Datum & aktuellen Ort hinzufügen",
- "Set Date & Location…": "Datum & Ort festlegen …", "Keep Empty": "Leer lassen",
+ "Set Date & Location…": "Datum & Ort festlegen …", "Add Sighting": "Sichtung hinzufügen", "Similar": "Ähnliche",
+ "On your life list": "Auf deiner Liste", "Records another sighting": "Erfasst eine weitere Sichtung", "Adds the animal to your life list": "Fügt das Tier zu deiner Liste hinzu", "Keep Empty": "Leer lassen",
  "Clear All": "Zurücksetzen", "Clear All Filters": "Alle Filter zurücksetzen", "Not seen": "Nicht gesehen",
  "With common name": "Mit Trivialnamen", "Recently Seen": "Zuletzt gesehen", "%lld new": "%lld neu", "Adjust Features": "Merkmale anpassen", "Similar to %@": "Ähnlich wie %@", "Most Similar": "Am ähnlichsten", "Remove Photo": "Foto entfernen", "+%lld": "+%lld",
  "Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.":

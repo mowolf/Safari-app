@@ -78,9 +78,9 @@ struct AnimalPagerView: View {
         .scrollIndicators(.hidden)
         .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .safeAreaInset(edge: .bottom) {
             if let currentAnimal {
-                AnimalActionToolbar(animal: currentAnimal)
+                AnimalActionBar(animal: currentAnimal)
             }
         }
         .toolbar(.hidden, for: .tabBar)
@@ -101,27 +101,49 @@ struct AnimalPagerView: View {
     }
 }
 
-// MARK: - Bottom toolbar
+// MARK: - Bottom bar
 
-/// The animal page's bottom bar: seen on the left, tags (with the wishlist) on the right.
-struct AnimalActionToolbar: ToolbarContent {
+/// The animal page's bottom bar: tags on the left, seen (bigger) in the middle, similar
+/// animals on the right, each with a small label under its icon.
+struct AnimalActionBar: View {
     let animal: Animal
 
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .bottomBar) {
-            SeenToolbarButton(animal: animal)
-                .id(animal.id)
+    var body: some View {
+        GlassEffectContainer {
+            HStack(alignment: .center, spacing: 12) {
+                TagBarButton(animal: animal)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                SeenBarButton(animal: animal)
+                SimilarBarButton(animal: animal)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
-        ToolbarSpacer(.flexible, placement: .bottomBar)
-        ToolbarItem(placement: .bottomBar) {
-            TagToolbarButton(animal: animal)
-                .id(animal.id)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 4)
+        .id(animal.id)
+    }
+}
+
+/// An icon with a small caption under it, for the side buttons of the bottom bar.
+struct BarButtonLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Image(systemName: systemImage)
+                .font(.title3)
+            Text(title)
+                .font(.caption2.weight(.medium))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
+        .frame(width: 58, height: 44)
     }
 }
 
 /// Opens the tag checklist (wishlist included); filled when the animal has a tag.
-struct TagToolbarButton: View {
+struct TagBarButton: View {
     let animal: Animal
 
     @Query private var tags: [AnimalTag]
@@ -131,10 +153,12 @@ struct TagToolbarButton: View {
         let mine = tags.filter { $0.contains(animal.id) }
         let onWishlist = mine.contains(where: \.isWishlist)
         Button { isPicking = true } label: {
-            Label(mine.isEmpty ? LocalizedStringKey("Add Tag") : "Edit Tags",
-                  systemImage: onWishlist ? "star.fill" : mine.isEmpty ? "tag" : "tag.fill")
+            BarButtonLabel(title: onWishlist ? "Wishlist" : "Tags",
+                           systemImage: onWishlist ? "star.fill" : mine.isEmpty ? "tag" : "tag.fill")
         }
+        .buttonStyle(.glass)
         .tint(onWishlist ? .yellow : nil)
+        .accessibilityLabel(mine.isEmpty ? Text("Add Tag") : Text("Edit Tags"))
         .sensoryFeedback(.selection, trigger: mine.count)
         .sheet(isPresented: $isPicking) {
             TagPickerView(animal: animal)
@@ -142,17 +166,41 @@ struct TagToolbarButton: View {
     }
 }
 
+/// Opens the animals that look and live like this one in the selected regions.
+struct SimilarBarButton: View {
+    let animal: Animal
+
+    @Environment(AnimalLibrary.self) private var library
+    @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
+    @State private var traits: AnimalTraits?
+
+    var body: some View {
+        if let catalog, !catalog.animals.isEmpty {
+            NavigationLink(value: FinderResultsDestination(criteria: FinderCriteria(similarTo: animal, traits: traits))) {
+                BarButtonLabel(title: "Similar", systemImage: "sparkle.magnifyingglass")
+            }
+            .buttonStyle(.glass)
+            .accessibilityLabel(Text("Find Similar Animals"))
+            .accessibilityHint(Text("Animals in \(catalog.displayName) that look and live like this one, in the animal finder."))
+            .task(id: animal.id) {
+                traits = try? await library.traits(for: animal)
+            }
+        }
+    }
+}
+
 // MARK: - Seen button
 
-/// Bottom toolbar button that puts the animal on the life list, or takes it off after asking.
-/// After marking an animal seen it offers to record the sighting right away.
-struct SeenToolbarButton: View {
+/// The bottom bar's main button. Puts the animal on the life list and offers to record the
+/// sighting; once seen, each tap records another sighting. (Taking the animal off the list
+/// is in the sightings card, while it has no sightings.)
+struct SeenBarButton: View {
     let animal: Animal
 
     @Environment(\.modelContext) private var modelContext
     @Query private var seenRecords: [SeenAnimal]
-    @State private var isConfirmingRemove = false
     @State private var isOfferingSighting = false
+    @State private var justMarkedSeen = false
     @State private var isEditingSighting = false
 
     init(animal: Animal) {
@@ -161,50 +209,43 @@ struct SeenToolbarButton: View {
         _seenRecords = Query(filter: #Predicate<SeenAnimal> { $0.taxonID == id })
     }
 
-    private var record: SeenAnimal? { seenRecords.first }
+    private var isSeen: Bool { !seenRecords.isEmpty }
 
     var body: some View {
-        Group {
-            if record != nil {
-                Button { isConfirmingRemove = true } label: {
-                    Label("Seen", systemImage: "checkmark.circle.fill")
-                        .labelStyle(.titleAndIcon)
-                        .font(.headline)
-                        .padding(.horizontal, 8)
-                }
-                .buttonStyle(.glassProminent)
-                .tint(.green)
-                .accessibilityHint(Text("Removes the animal from your life list"))
+        Button {
+            if isSeen {
+                justMarkedSeen = false
             } else {
-                Button {
-                    withAnimation { modelContext.toggleSeen(animal) }
-                    isOfferingSighting = true
-                } label: {
-                    Label("Mark as Seen", systemImage: "binoculars")
-                        .labelStyle(.titleAndIcon)
-                        .font(.headline)
-                        .padding(.horizontal, 8)
-                }
+                withAnimation { modelContext.toggleSeen(animal) }
+                justMarkedSeen = true
             }
+            isOfferingSighting = true
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: isSeen ? "checkmark.circle.fill" : "binoculars.fill")
+                    .font(.title)
+                Text(isSeen ? LocalizedStringKey("Add Sighting") : "Mark as Seen")
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .frame(width: 112, height: 54)
         }
-        .sensoryFeedback(.success, trigger: record != nil) { _, isSeen in isSeen }
+        .buttonStyle(.glassProminent)
+        .tint(isSeen ? .green : nil)
+        .accessibilityHint(isSeen ? Text("Records another sighting") : Text("Adds the animal to your life list"))
+        .sensoryFeedback(.success, trigger: isSeen) { _, isSeen in isSeen }
         .confirmationDialog("Add a sighting?", isPresented: $isOfferingSighting, titleVisibility: .visible) {
             Button("Add Current Date & Location") { addCurrentSighting() }
             Button("Set Date & Location…") { isEditingSighting = true }
-            Button("Keep Empty", role: .cancel) {}
+            if justMarkedSeen {
+                Button("Keep Empty", role: .cancel) {}
+            } else {
+                Button("Cancel", role: .cancel) {}
+            }
         }
         .sheet(isPresented: $isEditingSighting) {
             SightingEditorView(animal: animal)
-        }
-        .confirmationDialog("Remove from your life list?", isPresented: $isConfirmingRemove, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) {
-                withAnimation { modelContext.toggleSeen(animal) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            if let record, !record.allSightings.isEmpty {
-                Text("Its recorded sightings will be deleted too.")
-            }
         }
     }
 

@@ -511,6 +511,16 @@
         }
       }
     },
+    "Add Sighting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtung hinzufügen"
+          }
+        }
+      }
+    },
     "Add Tag": {
       "localizations": {
         "de": {
@@ -577,6 +587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotos werden hinzugefügt …"
+          }
+        }
+      }
+    },
+    "Adds the animal to your life list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fügt das Tier zu deiner Liste hinzu"
           }
         }
       }
@@ -3090,6 +3110,16 @@
         }
       }
     },
+    "On your life list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf deiner Liste"
+          }
+        }
+      }
+    },
     "One list of every animal you have ever seen.": {
       "localizations": {
         "de": {
@@ -3517,6 +3547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zuletzt gesehen"
+          }
+        }
+      }
+    },
+    "Records another sighting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfasst eine weitere Sichtung"
           }
         }
       }
@@ -4118,6 +4158,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sichtungen"
+          }
+        }
+      }
+    },
+    "Similar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ähnliche"
           }
         }
       }

@@ -41,7 +41,6 @@ struct AnimalDetailView: View {
                         AnimalTraitsSection(animal: animal, traits: traits)
                     }
                     AnimalTagsRow(animal: animal)
-                    similarAnimalsButton
                     sightingsCard
                     if let range {
                         RangeMapCard(animal: animal, range: range, countryCount: countries.count)
@@ -59,9 +58,9 @@ struct AnimalDetailView: View {
         }
         .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .safeAreaInset(edge: .bottom) {
             if showsToolbar {
-                AnimalActionToolbar(animal: animal)
+                AnimalActionBar(animal: animal)
             }
         }
         .toolbar(.hidden, for: .tabBar)
@@ -142,11 +141,26 @@ struct AnimalDetailView: View {
     }
 
     /// The user's photos and sightings once the animal is on the life list (marking it seen
-    /// is in the bottom toolbar).
+    /// is in the bottom bar). Until a sighting is recorded it can be taken off the list here.
     @ViewBuilder
     private var sightingsCard: some View {
         if let seenRecord {
             VStack(alignment: .leading, spacing: 12) {
+                if seenRecord.allSightings.isEmpty {
+                    HStack {
+                        Label("On your life list", systemImage: "checkmark.circle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.green)
+                        Spacer()
+                        Button("Remove", systemImage: "minus.circle", role: .destructive) {
+                            withAnimation { modelContext.toggleSeen(animal) }
+                        }
+                        .font(.subheadline)
+                        .buttonStyle(.borderless)
+                        .accessibilityHint(Text("Removes the animal from your life list"))
+                    }
+                }
+
                 let photos = seenRecord.allPhotos
                 if !photos.isEmpty {
                     SightingPhotoStrip(photos: photos)
@@ -207,19 +221,6 @@ struct AnimalDetailView: View {
             Link("Read more on Wikipedia", destination: url)
         }
         Link("View on iNaturalist", destination: animal.iNaturalistURL)
-    }
-
-    @ViewBuilder
-    private var similarAnimalsButton: some View {
-        if let catalog, !catalog.animals.isEmpty {
-            NavigationLink(value: FinderResultsDestination(criteria: FinderCriteria(similarTo: animal, traits: traits))) {
-                Label("Find Similar Animals", systemImage: "sparkle.magnifyingglass")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.glass)
-            .accessibilityHint(Text("Animals in \(catalog.displayName) that look and live like this one, in the animal finder."))
-        }
     }
 
     private var taxonomy: some View {
