@@ -3,7 +3,7 @@ import SwiftData
 
 /// The user's single lifetime list of every animal marked as seen.
 struct LifeListView: View {
-    enum SortOrder: String, CaseIterable, Identifiable {
+    enum SortOrder: String, SortOption {
         case recent, name
         var id: String { rawValue }
         var title: String {
@@ -22,11 +22,23 @@ struct LifeListView: View {
     @AppStorage("lifeListSort") private var sortOrder = SortOrder.recent
     @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
     @State private var pendingDeletion: [SeenAnimal] = []
+    @State private var isShowingFilters = false
     @Query(sort: \AnimalTag.createdAt) private var tags: [AnimalTag]
 
     /// The wishlist first, then the other tags in the order they were made.
     private var sortedTags: [AnimalTag] {
         Array(tags.filter(\.isWishlist).prefix(1)) + tags.filter { !$0.isWishlist }
+    }
+
+    /// The tag filter, unless its tag was deleted.
+    private var activeTag: AnimalTag? { tagFilter.flatMap { $0.isDeleted ? nil : $0 } }
+    private var isFiltering: Bool { groupFilter != nil || activeTag != nil }
+
+    private func clearFilters() {
+        withAnimation {
+            groupFilter = nil
+            tagFilter = nil
+        }
     }
 
     private var visibleRecords: [SeenAnimal] {
@@ -77,7 +89,9 @@ struct LifeListView: View {
                         VStack(spacing: 0) {
                             GroupFilterBar(selection: $groupFilter,
                                            counts: records.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
-                            tagChips
+                            ActiveFiltersRow(filters: activeTag.map { tag in [ActiveFilter.tag(tag) { tagFilter = nil }] } ?? [],
+                                             alwaysShowsClearAll: groupFilter != nil, clearAll: clearFilters)
+                                .padding(.bottom, 2)
                         }
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
@@ -135,6 +149,19 @@ struct LifeListView: View {
             } message: {
                 Text("Its recorded sightings will be deleted too.")
             }
+            .sheet(isPresented: $isShowingFilters) {
+                let seen = Set(records.map(\.taxonID))
+                AnimalFilterSheet(groups: (counts: records.reduce(into: [:]) { $0[$1.group, default: 0] += 1 },
+                                           selection: $groupFilter),
+                                  tags: (tags: sortedTags.filter { !$0.taxonIDs.isDisjoint(with: seen) || $0 == tagFilter },
+                                         counts: Dictionary(uniqueKeysWithValues: sortedTags.map {
+                                             ($0.persistentModelID, $0.taxonIDs.intersection(seen).count)
+                                         }),
+                                         selection: $tagFilter),
+                                  resultCount: visible.count,
+                                  isFiltering: isFiltering,
+                                  clearAll: clearFilters)
+            }
             .searchable(text: $searchText, prompt: "Search your life list")
             .navigationTitle("Life List")
             .navigationDestination(for: Int.self) { taxonID in
@@ -152,11 +179,10 @@ struct LifeListView: View {
                     ListLayoutButton()
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu("Sort", systemImage: "arrow.up.arrow.down") {
-                        Picker("Sort By", selection: $sortOrder) {
-                            ForEach(SortOrder.allCases) { Text($0.title).tag($0) }
-                        }
-                    }
+                    SortMenu(selection: $sortOrder)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    FilterButton(isFiltering: isFiltering) { isShowingFilters = true }
                 }
             }
         }
@@ -186,29 +212,6 @@ private extension LifeListView {
         }
         if let current { sections.append(RecordSection(title: current.title, records: current.records)) }
         return sections
-    }
-
-    /// Chips to show only the animals of one tag (tags with seen animals only).
-    @ViewBuilder
-    var tagChips: some View {
-        let seen = Set(records.map(\.taxonID))
-        let counts = Dictionary(uniqueKeysWithValues: sortedTags.map { ($0.persistentModelID, $0.taxonIDs.intersection(seen).count) })
-        let shown = sortedTags.filter { counts[$0.persistentModelID, default: 0] > 0 || $0 == tagFilter }
-        if !shown.isEmpty {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(shown) { tag in
-                        FilterChip(title: tag.name, symbol: tag.symbol, count: counts[tag.persistentModelID, default: 0],
-                                   color: tag.color.color, isSelected: tagFilter == tag) {
-                            tagFilter = tagFilter == tag ? nil : tag
-                        }
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-            }
-            .scrollIndicators(.hidden)
-        }
     }
 
     func delete(_ records: [SeenAnimal]) {

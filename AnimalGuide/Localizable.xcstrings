@@ -1005,6 +1005,16 @@
         }
       }
     },
+    "Best Match": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beste Übereinstimmung"
+          }
+        }
+      }
+    },
     "Best Matches": {
       "localizations": {
         "de": {
@@ -4513,6 +4523,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Symbol"
+          }
+        }
+      }
+    },
+    "Tag": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
           }
         }
       }

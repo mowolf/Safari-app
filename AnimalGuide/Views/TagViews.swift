@@ -333,6 +333,17 @@ struct TagsOverview: View {
 
 /// The animals of one tag.
 struct TagDetailView: View {
+    enum SortOrder: String, SortOption {
+        case recent, name
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .recent: String(localized: "Recently Added")
+            case .name: String(localized: "Name")
+            }
+        }
+    }
+
     let tag: AnimalTag
 
     @Environment(\.modelContext) private var modelContext
@@ -340,17 +351,41 @@ struct TagDetailView: View {
     @Query private var seenRecords: [SeenAnimal]
     @State private var isEditing = false
     @AppStorage("tagHideSeen") private var hideSeen = false
+    @AppStorage("tagSortOrder") private var sortOrder = SortOrder.recent
+    @State private var groupFilter: AnimalGroup?
+    @State private var isShowingFilters = false
     @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
 
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
         let all = tag.sortedMemberships
-        let visible = hideSeen ? all.filter { !seen.contains($0.taxonID) } : all
+        let unseen = hideSeen ? all.filter { !seen.contains($0.taxonID) } : all
+        let groupCounts: [AnimalGroup: Int] = unseen.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
+        let filtered = groupFilter.map { group in unseen.filter { $0.group == group } } ?? unseen
+        let visible = sortOrder == .name
+            ? filtered.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+            : filtered
+        let isFiltering = hideSeen || groupFilter != nil
         List {
             if !all.isEmpty {
                 Section {
                     RegionProgressView(seen: all.lazy.filter { seen.contains($0.taxonID) }.count,
                                        total: all.count, label: String(localized: "seen"))
+                }
+                if groupCounts.count > 1 || isFiltering {
+                    Section {
+                        VStack(spacing: 0) {
+                            if groupCounts.count > 1 || groupFilter != nil {
+                                GroupFilterBar(selection: $groupFilter, counts: groupCounts)
+                            }
+                            ActiveFiltersRow(filters: hideSeen ? [ActiveFilter.hideSeen { hideSeen = false }] : [],
+                                             alwaysShowsClearAll: groupFilter != nil, clearAll: clearFilters)
+                                .padding(.bottom, 2)
+                        }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    }
                 }
             }
             Section {
@@ -384,9 +419,17 @@ struct TagDetailView: View {
                 } description: {
                     Text("Add animals from their page with the Tags button, or with a long press on an animal in a list.")
                 }
-            } else if visible.isEmpty {
+            } else if visible.isEmpty && hideSeen && unseen.isEmpty {
                 ContentUnavailableView("All Seen", systemImage: "checkmark.seal.fill",
                                        description: Text("You have seen every animal with this tag."))
+            } else if visible.isEmpty {
+                ContentUnavailableView {
+                    Label("No Animals", systemImage: "pawprint")
+                } description: {
+                    Text("No animals match the current filters.")
+                } actions: {
+                    Button("Clear All Filters", action: clearFilters)
+                }
             }
         }
         .navigationTitle(tag.name)
@@ -395,14 +438,31 @@ struct TagDetailView: View {
                 ListLayoutButton()
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("Options", systemImage: "ellipsis") {
-                    Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: $hideSeen)
-                    Button("Edit Tag", systemImage: "pencil") { isEditing = true }
-                }
+                SortMenu(selection: $sortOrder)
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                FilterButton(isFiltering: isFiltering) { isShowingFilters = true }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Edit Tag", systemImage: "pencil") { isEditing = true }
+            }
+        }
+        .sheet(isPresented: $isShowingFilters) {
+            AnimalFilterSheet(groups: (counts: groupCounts, selection: $groupFilter),
+                              hideSeen: $hideSeen,
+                              resultCount: visible.count,
+                              isFiltering: isFiltering,
+                              clearAll: clearFilters)
         }
         .sheet(isPresented: $isEditing) {
             TagEditorView(tag: tag, onDelete: { dismiss() })
+        }
+    }
+
+    private func clearFilters() {
+        withAnimation {
+            hideSeen = false
+            groupFilter = nil
         }
     }
 }

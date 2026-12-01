@@ -36,7 +36,7 @@ de = {
  "Search %@": "%@ durchsuchen", "Search all animals in %@": "Alle Tiere in %@ durchsuchen",
  "Search your life list": "Deine Liste durchsuchen", "Seen": "Gesehen",
  "Show All Animals": "Alle Tiere zeigen", "Show All": "Alle zeigen", "Show range map": "Verbreitungskarte zeigen",
- "Where": "Wo", "Show": "Anzeigen", "Filters": "Filter", "Anywhere": "Überall",
+ "Best Match": "Beste Übereinstimmung", "Tag": "Tag", "Where": "Wo", "Show": "Anzeigen", "Filters": "Filter", "Anywhere": "Überall",
  "Remove filter %@": "Filter %@ entfernen",
  "Show as Cards": "Als Karten zeigen", "Show as List": "Als Liste zeigen",
  "Sort By": "Sortieren nach", "Sort": "Sortieren", "Taxonomy": "Taxonomie",

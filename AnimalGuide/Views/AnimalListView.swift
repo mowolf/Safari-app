@@ -3,7 +3,7 @@ import SwiftData
 
 /// Species list for a browse node (a whole region, a group, an order, a family …).
 struct AnimalListView: View {
-    enum SortOrder: String, CaseIterable, Identifiable {
+    enum SortOrder: String, SortOption {
         case mostObserved, name, scientificName, taxonomy
         var id: String { rawValue }
         var title: String {
@@ -42,39 +42,15 @@ struct AnimalListView: View {
     private var groupFilter: AnimalGroup? { node.group == nil ? catalog.listGroupFilter : nil }
     private var habitatFilter: HabitatFilter? { catalog.habitatFilter }
 
-    /// A filter that is on, shown as a removable chip above the list.
-    private struct ActiveFilter: Identifiable {
-        let id: String
-        let title: String
-        let symbol: String
-        var color: Color = .accentColor
-        let remove: () -> Void
-    }
-
     /// The filters that are on, except the group (its chips are always visible).
     private var activeFilters: [ActiveFilter] {
         var filters: [ActiveFilter] = []
         if let habitatFilter {
-            filters.append(ActiveFilter(id: "habitat", title: habitatFilter.title, symbol: habitatFilter.symbol,
-                                        color: .teal) { catalog.habitatFilter = nil })
+            filters.append(.habitat(habitatFilter) { catalog.habitatFilter = nil })
         }
-        if catalog.endemicOnly {
-            filters.append(ActiveFilter(id: "endemic", title: String(localized: "Endemic"), symbol: "star.fill",
-                                        color: .orange) { catalog.endemicOnly = false })
-        }
-        if let location = catalog.locationFilter {
-            filters.append(ActiveFilter(id: "location", title: location.title, symbol: "mappin.and.ellipse",
-                                        color: .red) { catalog.clearLocationFilter() })
-        }
-        if hideSeen {
-            filters.append(ActiveFilter(id: "seen", title: String(localized: "Not seen"), symbol: "eye.slash") {
-                hideSeen = false
-            })
-        }
-        if onlyNamed {
-            filters.append(ActiveFilter(id: "named", title: String(localized: "With common name"),
-                                        symbol: "character.bubble") { onlyNamed = false })
-        }
+        filters += ActiveFilter.region(catalog)
+        if hideSeen { filters.append(.hideSeen { hideSeen = false }) }
+        if onlyNamed { filters.append(.onlyNamed { onlyNamed = false }) }
         return filters
     }
 
@@ -158,6 +134,7 @@ struct AnimalListView: View {
             : sorted(habitatFilter.map { habitat in inGroup.filter { habitat.matches(catalog.traits[$0.id]) } } ?? inGroup)
         let sequence = AnimalSequence(visible)
         let sections = letterSections(visible)
+        let groupCounts: [AnimalGroup: Int] = base.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
 
         List {
             if !animals.isEmpty {
@@ -177,31 +154,11 @@ struct AnimalListView: View {
                 Section {
                     VStack(spacing: 0) {
                         if node.group == nil {
-                            GroupFilterBar(selection: Bindable(catalog).listGroupFilter,
-                                           counts: base.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
+                            GroupFilterBar(selection: Bindable(catalog).listGroupFilter, counts: groupCounts)
                         }
-                        let filters = activeFilters
-                        if !filters.isEmpty {
-                            ScrollView(.horizontal) {
-                                HStack(spacing: 8) {
-                                    ForEach(filters) { filter in
-                                        ActiveFilterChip(title: filter.title, symbol: filter.symbol,
-                                                         color: filter.color) {
-                                            withAnimation { filter.remove() }
-                                        }
-                                    }
-                                    if filters.count > 1 || groupFilter != nil {
-                                        Button("Clear All", action: clearFilters)
-                                            .font(.subheadline.weight(.semibold))
-                                            .buttonStyle(.borderless)
-                                    }
-                                }
-                                .padding(.horizontal)
-                                .padding(.top, node.group == nil ? 0 : 8)
-                                .padding(.bottom, 8)
-                            }
-                            .scrollIndicators(.hidden)
-                        }
+                        ActiveFiltersRow(filters: activeFilters, alwaysShowsClearAll: groupFilter != nil,
+                                         clearAll: clearFilters)
+                            .padding(.bottom, 2)
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -281,28 +238,20 @@ struct AnimalListView: View {
                 ListLayoutButton()
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("Sort", systemImage: "arrow.up.arrow.down") {
-                    Picker("Sort By", selection: $sortOrder) {
-                        ForEach(SortOrder.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.inline)
-                }
+                SortMenu(selection: $sortOrder)
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Filter", systemImage: isFiltering ? "line.3.horizontal.decrease.circle.fill"
-                                                            : "line.3.horizontal.decrease") {
-                    isShowingFilters = true
-                }
-                .tint(isFiltering ? .orange : nil)
+                FilterButton(isFiltering: isFiltering) { isShowingFilters = true }
             }
         }
         .sheet(isPresented: $isShowingFilters) {
-            AnimalFilterSheet(showsGroups: node.group == nil,
-                              groupCounts: base.reduce(into: [:]) { $0[$1.group, default: 0] += 1 },
+            AnimalFilterSheet(groups: node.group == nil
+                                ? (counts: groupCounts, selection: Bindable(catalog).listGroupFilter) : nil,
                               habitatCounts: habitatCounts(inGroup),
-                              resultCount: visible.count,
+                              showsRegionFilters: true,
                               hideSeen: $hideSeen,
                               onlyNamed: $onlyNamed,
+                              resultCount: visible.count,
                               isFiltering: isFiltering,
                               clearAll: clearFilters)
         }

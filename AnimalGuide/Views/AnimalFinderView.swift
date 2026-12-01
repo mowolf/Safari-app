@@ -321,6 +321,18 @@ struct AnimalFinderView: View {
 
 /// Ranked animals for the chosen features.
 struct AnimalFinderResultsView: View {
+    enum SortOrder: String, SortOption {
+        case bestMatch, name, scientificName
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .bestMatch: String(localized: "Best Match")
+            case .name: String(localized: "Common Name")
+            case .scientificName: String(localized: "Scientific Name")
+            }
+        }
+    }
+
     let criteria: FinderCriteria
 
     @Environment(RegionCatalog.self) private var catalog
@@ -329,14 +341,53 @@ struct AnimalFinderResultsView: View {
     @Query private var tags: [AnimalTag]
     @State private var pendingUnmark: Animal?
     @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
+    // Shared with the species lists.
+    @AppStorage("hideSeen") private var hideSeen = false
+    @AppStorage("onlyNamed") private var onlyNamed = false
+    @AppStorage("finderSortOrder") private var sortOrder = SortOrder.bestMatch
+    @State private var isShowingFilters = false
 
     private static let limit = 300
+
+    private var isFiltering: Bool { hideSeen || onlyNamed }
+
+    private var activeFilters: [ActiveFilter] {
+        var filters: [ActiveFilter] = []
+        if hideSeen { filters.append(.hideSeen { hideSeen = false }) }
+        if onlyNamed { filters.append(.onlyNamed { onlyNamed = false }) }
+        return filters
+    }
+
+    private func clearFilters() {
+        withAnimation {
+            hideSeen = false
+            onlyNamed = false
+        }
+    }
+
+    /// The results left by the filters, in the chosen order (the finder's ranking by default).
+    private func arranged(_ results: [AnimalFinder.Result], seen: Set<Int>) -> [AnimalFinder.Result] {
+        let filtered = results.filter {
+            (!hideSeen || !seen.contains($0.animal.id)) && (!onlyNamed || $0.animal.hasCommonName)
+        }
+        switch sortOrder {
+        case .bestMatch:
+            return filtered
+        case .name:
+            return filtered.sorted {
+                $0.animal.displayName.localizedStandardCompare($1.animal.displayName) == .orderedAscending
+            }
+        case .scientificName:
+            return filtered.sorted { $0.animal.scientificName < $1.animal.scientificName }
+        }
+    }
 
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
         let tagsByTaxon = tags.byTaxon()
-        let results = catalog.traitsLoaded
+        let allResults = catalog.traitsLoaded
             ? AnimalFinder(criteria: criteria).results(for: catalog.animals, traits: catalog.traits) : []
+        let results = arranged(allResults, seen: seen)
         // A similar-animals search is one ranking, without a split into best and possible.
         let isSimilar = criteria.relatedTo != nil
         let confirmed = isSimilar ? results : results.filter(\.isConfirmed)
@@ -345,6 +396,14 @@ struct AnimalFinderResultsView: View {
         let sequence = AnimalSequence((confirmed.prefix(Self.limit) + shownPossible).map(\.animal))
 
         List {
+            if !activeFilters.isEmpty {
+                Section {
+                    ActiveFiltersRow(filters: activeFilters, clearAll: clearFilters)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+            }
             if !confirmed.isEmpty {
                 Section {
                     rows(confirmed.prefix(Self.limit), seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
@@ -372,6 +431,14 @@ struct AnimalFinderResultsView: View {
         .overlay {
             if !catalog.traitsLoaded {
                 ProgressView()
+            } else if results.isEmpty && !allResults.isEmpty {
+                ContentUnavailableView {
+                    Label("No Animals", systemImage: "pawprint")
+                } description: {
+                    Text("No animals match the current filters.")
+                } actions: {
+                    Button("Clear All Filters", action: clearFilters)
+                }
             } else if results.isEmpty {
                 ContentUnavailableView("No Matching Animals", systemImage: "binoculars",
                                        description: Text("Try fewer features or a neighbouring size."))
@@ -382,6 +449,12 @@ struct AnimalFinderResultsView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ListLayoutButton()
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                SortMenu(selection: $sortOrder)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                FilterButton(isFiltering: isFiltering) { isShowingFilters = true }
             }
             if let related = criteria.relatedTo {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -394,6 +467,13 @@ struct AnimalFinderResultsView: View {
         .task { await catalog.loadTraits() }
         .toolbar(.hidden, for: .tabBar)
         .unmarkSeenConfirmation($pendingUnmark)
+        .sheet(isPresented: $isShowingFilters) {
+            AnimalFilterSheet(hideSeen: $hideSeen,
+                              onlyNamed: $onlyNamed,
+                              resultCount: min(results.count, Self.limit),
+                              isFiltering: isFiltering,
+                              clearAll: clearFilters)
+        }
     }
 
     private func title(results: [AnimalFinder.Result], confirmed: [AnimalFinder.Result]) -> String {

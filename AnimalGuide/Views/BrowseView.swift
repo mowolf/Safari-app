@@ -15,7 +15,7 @@ struct BrowseView: View {
     @Query private var tags: [AnimalTag]
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
-    @State private var isPickingLocation = false
+    @State private var isShowingFilters = false
     @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
 
     private static let searchLimit = 150
@@ -39,11 +39,18 @@ struct BrowseView: View {
                             Label("All \(animals.count) species", systemImage: "list.bullet")
                         }
                     }
-                    if catalog.endemicOnly {
-                        endemicBanner
-                    }
-                    if catalog.showsLocationStatus {
+                    // The location filter itself shows as a chip; this is for looking it up.
+                    if catalog.isUpdatingLocation || catalog.locationError != nil {
                         LocationFilterBanner()
+                    }
+                }
+                let filters = ActiveFilter.region(catalog)
+                if !filters.isEmpty {
+                    Section {
+                        ActiveFiltersRow(filters: filters, clearAll: clearFilters)
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                     }
                 }
                 if isRoot && !catalog.animals.isEmpty {
@@ -97,23 +104,25 @@ struct BrowseView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                RegionFilterMenu(isPickingLocation: $isPickingLocation, changeRegion: changeRegion)
+                FilterButton(isFiltering: isFiltering) { isShowingFilters = true }
             }
         }
-        .locationFilterMapSheet(isPresented: $isPickingLocation)
+        .sheet(isPresented: $isShowingFilters) {
+            AnimalFilterSheet(showsRegionFilters: true,
+                              resultCount: animals.count,
+                              isFiltering: isFiltering,
+                              clearAll: clearFilters)
+        }
     }
 
-    // MARK: Endemic filter
+    // MARK: Filters
 
-    private var endemicBanner: some View {
-        HStack {
-            Label("Only animals endemic to \(catalog.displayName)", systemImage: "star.fill")
-                .font(.subheadline)
-                .foregroundStyle(.orange)
-            Spacer()
-            Button("Show All") { catalog.endemicOnly = false }
-                .font(.subheadline.weight(.semibold))
-                .buttonStyle(.borderless)
+    private var isFiltering: Bool { catalog.endemicOnly || catalog.locationFilter != nil }
+
+    private func clearFilters() {
+        withAnimation {
+            catalog.endemicOnly = false
+            if catalog.locationFilter != nil { catalog.clearLocationFilter() }
         }
     }
 
