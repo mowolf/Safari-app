@@ -46,6 +46,7 @@ struct LifeListView: View {
     var body: some View {
         NavigationStack {
             let visible = visibleRecords
+            let tagsByTaxon = tags.byTaxon()
             List {
                 if !records.isEmpty {
                     Section {
@@ -78,7 +79,7 @@ struct LifeListView: View {
                 Section {
                     ForEach(visible) { record in
                         NavigationLink(value: record.taxonID) {
-                            LifeListRow(record: record)
+                            LifeListRow(record: record, tags: tagsByTaxon[record.taxonID] ?? [])
                         }
                     }
                     .onDelete { offsets in
@@ -161,6 +162,7 @@ private struct LifeListSummary: View {
 
 private struct LifeListRow: View {
     let record: SeenAnimal
+    var tags: [AnimalTag] = []
 
     var body: some View {
         HStack(spacing: 12) {
@@ -188,6 +190,7 @@ private struct LifeListRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+                TagBadges(tags: tags)
             }
         }
         .padding(.vertical, 2)

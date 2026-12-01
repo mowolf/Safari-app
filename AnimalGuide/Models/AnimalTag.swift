@@ -72,6 +72,20 @@ final class TagMembership {
     var displayName: String { commonName ?? scientificName }
 }
 
+extension Sequence<AnimalTag> {
+    /// The tags of each animal, the wishlist first and the others in the order they were made.
+    func byTaxon() -> [Int: [AnimalTag]] {
+        let sorted = self.sorted {
+            $0.isWishlist != $1.isWishlist ? $0.isWishlist : $0.createdAt < $1.createdAt
+        }
+        var result: [Int: [AnimalTag]] = [:]
+        for tag in sorted {
+            for taxonID in tag.taxonIDs { result[taxonID, default: []].append(tag) }
+        }
+        return result
+    }
+}
+
 enum TagColor: String, CaseIterable, Identifiable {
     case red, orange, yellow, green, mint, teal, blue, indigo, purple, pink, brown, gray
 

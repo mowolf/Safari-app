@@ -12,6 +12,7 @@ struct BrowseView: View {
     @Environment(RegionCatalog.self) private var catalog
     @Environment(\.modelContext) private var modelContext
     @Query private var seenRecords: [SeenAnimal]
+    @Query private var tags: [AnimalTag]
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
     @State private var isPickingLocation = false
@@ -61,7 +62,7 @@ struct BrowseView: View {
                     levelSection(level, seen: seen)
                 }
             } else {
-                searchResults(query: query, animals: animals, seen: seen)
+                searchResults(query: query, animals: animals, seen: seen, tagsByTaxon: tags.byTaxon())
             }
         }
         .overlay {
@@ -159,7 +160,8 @@ struct BrowseView: View {
     }
 
     @ViewBuilder
-    private func searchResults(query: String, animals: [Animal], seen: Set<Int>) -> some View {
+    private func searchResults(query: String, animals: [Animal], seen: Set<Int>,
+                               tagsByTaxon: [Int: [AnimalTag]]) -> some View {
         let groups = matchingGroups(query: query, animals: animals)
         let matches = animals.filter { $0.searchKey.localizedStandardContains(query) }
 
@@ -184,6 +186,7 @@ struct BrowseView: View {
                               isSeen: seen.contains(animal.id),
                               showsGroup: node.group == nil,
                               isEndemic: catalog.isEndemic(animal),
+                              tags: tagsByTaxon[animal.id] ?? [],
                               onToggleSeen: toggle)
                 }
                 .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)

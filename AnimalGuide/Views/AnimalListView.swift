@@ -22,6 +22,7 @@ struct AnimalListView: View {
     @Environment(RegionCatalog.self) private var catalog
     @Environment(\.modelContext) private var modelContext
     @Query private var seenRecords: [SeenAnimal]
+    @Query private var tags: [AnimalTag]
 
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
@@ -66,6 +67,7 @@ struct AnimalListView: View {
 
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
+        let tagsByTaxon = tags.byTaxon()
         let animals = catalog.animals(in: node)
         let visible = isLoadingHabitats ? [] : visibleAnimals(animals, seen: seen)
 
@@ -113,6 +115,7 @@ struct AnimalListView: View {
                                   isSeen: seen.contains(animal.id),
                                   showsGroup: node.group == nil,
                                   isEndemic: catalog.isEndemic(animal),
+                                  tags: tagsByTaxon[animal.id] ?? [],
                                   onToggleSeen: toggle)
                     }
                     .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)

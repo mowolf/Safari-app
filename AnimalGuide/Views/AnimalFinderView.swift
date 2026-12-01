@@ -326,12 +326,14 @@ struct AnimalFinderResultsView: View {
     @Environment(RegionCatalog.self) private var catalog
     @Environment(\.modelContext) private var modelContext
     @Query private var seenRecords: [SeenAnimal]
+    @Query private var tags: [AnimalTag]
     @State private var pendingUnmark: Animal?
 
     private static let limit = 300
 
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
+        let tagsByTaxon = tags.byTaxon()
         let results = AnimalFinder(criteria: criteria).results(for: catalog.animals, traits: catalog.traits)
         let confirmed = results.filter(\.isConfirmed)
         let possible = results.filter { !$0.isConfirmed }
@@ -340,14 +342,14 @@ struct AnimalFinderResultsView: View {
         List {
             if !confirmed.isEmpty {
                 Section {
-                    rows(confirmed.prefix(Self.limit), seen: seen)
+                    rows(confirmed.prefix(Self.limit), seen: seen, tagsByTaxon: tagsByTaxon)
                 } header: {
                     Text(criteria.featureCount == 0 ? LocalizedStringKey("Animals") : "Best Matches")
                 }
             }
             if !shownPossible.isEmpty {
                 Section {
-                    rows(shownPossible, seen: seen)
+                    rows(shownPossible, seen: seen, tagsByTaxon: tagsByTaxon)
                 } header: {
                     Text("Possible Matches")
                 } footer: {
@@ -371,7 +373,8 @@ struct AnimalFinderResultsView: View {
         .unmarkSeenConfirmation($pendingUnmark)
     }
 
-    private func rows(_ results: ArraySlice<AnimalFinder.Result>, seen: Set<Int>) -> some View {
+    private func rows(_ results: ArraySlice<AnimalFinder.Result>, seen: Set<Int>,
+                      tagsByTaxon: [Int: [AnimalTag]]) -> some View {
         ForEach(results) { result in
             let animal = result.animal
             let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
@@ -381,6 +384,7 @@ struct AnimalFinderResultsView: View {
                               isSeen: seen.contains(animal.id),
                               showsGroup: criteria.group == nil,
                               isEndemic: catalog.isEndemic(animal),
+                              tags: tagsByTaxon[animal.id] ?? [],
                               onToggleSeen: toggle)
                     if let traits = catalog.traits[animal.id] {
                         TraitSummaryLine(animal: animal, traits: traits)

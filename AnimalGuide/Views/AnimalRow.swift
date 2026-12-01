@@ -6,6 +6,8 @@ struct AnimalRow: View {
     /// Show the group label (only useful in lists mixing several groups).
     var showsGroup = true
     var isEndemic = false
+    /// The user's tags on this animal.
+    var tags: [AnimalTag] = []
     /// When set, the trailing check mark is a button that toggles "seen".
     var onToggleSeen: (() -> Void)?
 
@@ -37,6 +39,7 @@ struct AnimalRow: View {
                     }
                     .font(.caption)
                 }
+                TagBadges(tags: tags)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -104,6 +107,29 @@ private struct SeenToggleButton: View {
             }
         }
         .tint(isSeen ? .gray : .green)
+    }
+}
+
+/// The user's tags on an animal as small capsules, for list rows.
+struct TagBadges: View {
+    let tags: [AnimalTag]
+
+    var body: some View {
+        if !tags.isEmpty {
+            FlowLayout(spacing: 4) {
+                ForEach(tags) { tag in
+                    CompactLabel(tag.name, systemImage: tag.symbol, spacing: 3)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(tag.color.color)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(tag.color.color.opacity(0.15), in: .capsule)
+                }
+            }
+            .padding(.top, 1)
+            .accessibilityElement(children: .combine)
+        }
     }
 }
 
