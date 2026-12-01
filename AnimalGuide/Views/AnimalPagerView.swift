@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 /// The animals of a list, in its order, so an animal page opened from the list can swipe
 /// to the next and previous one. A class, so navigation values compare by identity
@@ -82,8 +83,13 @@ struct AnimalPagerView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     WishlistToggleButton(animal: currentAnimal)
                 }
+                ToolbarItem(placement: .bottomBar) {
+                    SeenToolbarButton(animal: currentAnimal)
+                        .id(currentAnimal.id)
+                }
             }
         }
+        .toolbar(.hidden, for: .tabBar)
         .sensoryFeedback(.selection, trigger: position)
         .task(id: position) {
             guard sequence.entries.indices.contains(currentIndex),
@@ -97,6 +103,62 @@ struct AnimalPagerView: View {
         switch entry {
         case .animal(let animal): AnimalDetailView(animal: animal, showsToolbar: false)
         case .taxon(let id): AnimalLoaderView(taxonID: id, showsToolbar: false)
+        }
+    }
+}
+
+// MARK: - Seen button
+
+/// Bottom toolbar button that puts the animal on the life list, or takes it off after asking.
+struct SeenToolbarButton: View {
+    let animal: Animal
+
+    @Environment(\.modelContext) private var modelContext
+    @Query private var seenRecords: [SeenAnimal]
+    @State private var isConfirmingRemove = false
+
+    init(animal: Animal) {
+        self.animal = animal
+        let id = animal.id
+        _seenRecords = Query(filter: #Predicate<SeenAnimal> { $0.taxonID == id })
+    }
+
+    private var record: SeenAnimal? { seenRecords.first }
+
+    var body: some View {
+        Group {
+            if record != nil {
+                Button { isConfirmingRemove = true } label: {
+                    Label("Seen", systemImage: "checkmark.circle.fill")
+                        .labelStyle(.titleAndIcon)
+                        .font(.headline)
+                        .foregroundStyle(.green)
+                        .padding(.horizontal, 8)
+                }
+                .accessibilityHint(Text("Removes the animal from your life list"))
+            } else {
+                Button {
+                    withAnimation { modelContext.toggleSeen(animal) }
+                } label: {
+                    Label("Mark as Seen", systemImage: "binoculars.fill")
+                        .labelStyle(.titleAndIcon)
+                        .font(.headline)
+                        .padding(.horizontal, 8)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.green)
+            }
+        }
+        .sensoryFeedback(.success, trigger: record != nil) { _, isSeen in isSeen }
+        .confirmationDialog("Remove from your life list?", isPresented: $isConfirmingRemove, titleVisibility: .visible) {
+            Button("Remove", role: .destructive) {
+                withAnimation { modelContext.toggleSeen(animal) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            if let record, !record.allSightings.isEmpty {
+                Text("Its recorded sightings will be deleted too.")
+            }
         }
     }
 }

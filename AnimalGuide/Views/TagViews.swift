@@ -33,7 +33,7 @@ struct TagIcon: View {
 
 // MARK: - Animal page
 
-/// The animal's tags on its page, with a button to change them.
+/// The animal's tags on its page as chips, with a small button to change them.
 struct AnimalTagsRow: View {
     let animal: Animal
 
@@ -42,20 +42,21 @@ struct AnimalTagsRow: View {
 
     var body: some View {
         let mine = tags.filter { $0.contains(animal.id) }
-        HStack(alignment: .firstTextBaseline) {
-            if mine.isEmpty {
-                Text("No tags")
-                    .foregroundStyle(.secondary)
-            } else {
-                FlowLayout(spacing: 6) {
-                    ForEach(mine) { TagChip(tag: $0) }
-                }
+        FlowLayout(spacing: 6) {
+            ForEach(mine) { tag in
+                Button { isPicking = true } label: { TagChip(tag: tag) }
+                    .buttonStyle(.plain)
             }
-            Spacer(minLength: 8)
-            Button(mine.isEmpty ? LocalizedStringKey("Add Tag") : "Edit", systemImage: "tag") { isPicking = true }
-                .labelStyle(.titleAndIcon)
-                .font(.subheadline.weight(.semibold))
-                .buttonStyle(.borderless)
+            Button { isPicking = true } label: {
+                CompactLabel(mine.isEmpty ? String(localized: "Add Tag") : String(localized: "Edit Tags"),
+                             systemImage: mine.isEmpty ? "tag" : "pencil")
+                    .font(.subheadline.weight(.medium))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(.fill.tertiary, in: .capsule)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.tint)
         }
         .sheet(isPresented: $isPicking) {
             TagPickerView(animal: animal)

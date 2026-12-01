@@ -1,100 +1,102 @@
 import SwiftUI
 
-/// Size, sex differences, looks, habitat and habits of an animal on its detail page.
+/// Size, sex differences, looks, habitat and habits of an animal, as a compact grid of
+/// facts right below its name, readable at a glance.
 struct AnimalTraitsSection: View {
     let animal: Animal
     let traits: AnimalTraits
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Characteristics").font(.title2.bold())
-            VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12, alignment: .topLeading),
+                                GridItem(.flexible(), spacing: 12, alignment: .topLeading)],
+                      alignment: .leading, spacing: 12) {
                 if let size = sizeText {
-                    row("Size", systemImage: "ruler") { Text(size) }
-                }
-                if !sexTexts.isEmpty {
-                    row("Males and Females", systemImage: "circle.and.line.horizontal") {
-                        VStack(alignment: .leading, spacing: 2) {
-                            ForEach(sexTexts, id: \.self) { Text($0) }
+                    fact("Size", systemImage: "ruler") {
+                        Text(size)
+                        if let example = traits.sizeClass(for: animal.group)?.example(for: animal.group) {
+                            Text(example).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
                 if !traits.colors.isEmpty {
-                    row("Colours", systemImage: "paintpalette") {
-                        FlowLayout(spacing: 6) {
+                    fact("Colours", systemImage: "paintpalette") {
+                        HStack(spacing: 3) {
                             ForEach(traits.colors, id: \.self) { color in
-                                HStack(spacing: 5) {
-                                    Circle()
-                                        .fill(color.swatch)
-                                        .overlay(Circle().strokeBorder(.secondary.opacity(0.5), lineWidth: 0.5))
-                                        .frame(width: 12, height: 12)
-                                    Text(color.title)
-                                }
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(.fill.tertiary, in: .capsule)
+                                Circle()
+                                    .fill(color.swatch)
+                                    .overlay(Circle().strokeBorder(.secondary.opacity(0.5), lineWidth: 0.5))
+                                    .frame(width: 12, height: 12)
                             }
                         }
+                        .padding(.vertical, 2)
+                        .accessibilityHidden(true)
+                        Text(traits.colors.map(\.title).formatted(.list(type: .and)))
                     }
                 }
                 if !traits.patterns.isEmpty {
-                    row("Pattern", systemImage: "circle.grid.3x3") {
+                    fact("Pattern", systemImage: "circle.grid.3x3") {
                         Text(traits.patterns.map(\.title).formatted(.list(type: .and)))
                     }
                 }
+                if !sexTexts.isEmpty {
+                    fact("Males and Females", systemImage: "circle.and.line.horizontal") {
+                        Text(sexTexts.joined(separator: "\n"))
+                    }
+                }
                 if !traits.habitats.isEmpty {
-                    row("Habitat", systemImage: "mountain.2") {
+                    fact("Habitat", systemImage: "mountain.2") {
                         Text(traits.habitats.map(\.title).formatted(.list(type: .and)))
                     }
                 }
                 if !traits.lifestyle.isEmpty {
-                    row("Lives", systemImage: "location") {
+                    fact("Lives", systemImage: "location") {
                         Text(traits.lifestyle.map(\.title).formatted(.list(type: .and)))
                     }
                 }
                 if !traits.activity.isEmpty {
-                    row("Active", systemImage: "clock") {
+                    fact("Active", systemImage: "clock") {
                         Text(traits.activity.map(\.title).formatted(.list(type: .or)))
                     }
                 }
                 if !traits.diet.isEmpty {
-                    row("Eats", systemImage: "fork.knife") {
+                    fact("Eats", systemImage: "fork.knife") {
                         Text(traits.diet.map(\.title).formatted(.list(type: .and)))
                     }
                 }
                 if let migration = traits.migration {
-                    row("Migration", systemImage: "arrow.triangle.swap") { Text(migration.title) }
-                }
-                if !traits.biomes.isEmpty {
-                    row("Biomes in Its Range", systemImage: "globe.europe.africa") {
-                        BiomeBar(shares: traits.biomes)
-                    }
+                    fact("Migration", systemImage: "arrow.triangle.swap") { Text(migration.title) }
                 }
             }
-            .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.fill.quinary, in: .rect(cornerRadius: 16))
-
-            Text(sourceNote)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if !traits.biomes.isEmpty {
+                fact("Biomes in Its Range", systemImage: "globe.europe.africa") {
+                    BiomeBar(shares: traits.biomes)
+                        .padding(.top, 2)
+                }
+            }
         }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.fill.quinary, in: .rect(cornerRadius: 16))
     }
 
-    private func row<Content: View>(_ title: LocalizedStringKey, systemImage: String,
-                                    @ViewBuilder content: () -> Content) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+    private func fact<Content: View>(_ title: LocalizedStringKey, systemImage: String,
+                                     @ViewBuilder content: () -> Content) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
             Image(systemName: systemImage)
+                .font(.caption)
                 .foregroundStyle(animal.group.color)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 3) {
+                .frame(width: 16)
+            VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.subheadline)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
-                content()
+                VStack(alignment: .leading, spacing: 1) { content() }
+                    .font(.subheadline)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Text
@@ -113,8 +115,7 @@ struct AnimalTraitsSection: View {
         }
         guard !parts.isEmpty else { return nil }
         if let size = traits.sizeClass(for: animal.group) {
-            let comparison = size.example(for: animal.group).map { " (\($0))" } ?? ""
-            parts.insert(size.title + comparison, at: 0)
+            parts.insert(size.title, at: 0)
         }
         return parts.joined(separator: "\n")
     }
@@ -126,7 +127,8 @@ struct AnimalTraitsSection: View {
         return texts
     }
 
-    private var sourceNote: String {
+    /// Where the characteristics come from, for the end of the page.
+    static func sourceNote(for traits: AnimalTraits) -> String {
         let names = traits.sources.map { Self.sourceNames[$0] ?? $0 }
         var note = String(localized: "Sources: \(names.formatted(.list(type: .and))).")
         if traits.sources.contains("Wikipedia") {
@@ -170,7 +172,7 @@ private struct BiomeBar: View {
     private var shown: [BiomeShare] { Array(shares.prefix(5)) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             GeometryReader { proxy in
                 let total = max(1, shown.map(\.percent).reduce(0, +))
                 HStack(spacing: 2) {
@@ -186,17 +188,16 @@ private struct BiomeBar: View {
             .frame(height: 10)
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 3) {
+            FlowLayout(spacing: 10) {
                 ForEach(shown, id: \.biome) { share in
-                    HStack(spacing: 6) {
+                    HStack(spacing: 4) {
                         Circle().fill(share.biome.color).frame(width: 8, height: 8)
                         Text(share.biome.title)
-                        Spacer()
                         Text(share.percent, format: .percent)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                     }
-                    .font(.subheadline)
+                    .font(.caption)
                     .accessibilityElement(children: .combine)
                 }
             }

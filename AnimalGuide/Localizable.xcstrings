@@ -1661,6 +1661,16 @@
         }
       }
     },
+    "Edit Tags": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags bearbeiten"
+          }
+        }
+      }
+    },
     "Elephant": {
       "localizations": {
         "de": {
@@ -3517,6 +3527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus deiner Liste entfernen?"
+          }
+        }
+      }
+    },
+    "Removes the animal from your life list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt das Tier aus deiner Liste"
           }
         }
       }

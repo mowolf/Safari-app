@@ -18,7 +18,6 @@ struct AnimalDetailView: View {
     @State private var traits: AnimalTraits?
     @State private var isAddingSighting = false
     @State private var editingSighting: Sighting?
-    @State private var isConfirmingRemove = false
     @State private var isShowingPhoto = false
 
     init(animal: Animal, showsToolbar: Bool = true) {
@@ -35,18 +34,18 @@ struct AnimalDetailView: View {
             VStack(alignment: .leading, spacing: 20) {
                 hero
 
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 16) {
                     header
-                    seenButton
-                    tagsCard
+                    if let traits, !traits.isEmpty {
+                        AnimalTraitsSection(animal: animal, traits: traits)
+                    }
+                    AnimalTagsRow(animal: animal)
+                    sightingsCard
                     if let range {
                         RangeMapCard(animal: animal, range: range, countryCount: countries.count)
                     }
                     if !countries.isEmpty {
                         distribution
-                    }
-                    if let traits, !traits.isEmpty {
-                        AnimalTraitsSection(animal: animal, traits: traits)
                     }
                     similarAnimalsButton
                     about
@@ -64,14 +63,17 @@ struct AnimalDetailView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     WishlistToggleButton(animal: animal)
                 }
+                ToolbarItem(placement: .bottomBar) {
+                    SeenToolbarButton(animal: animal)
+                }
             }
         }
+        .toolbar(.hidden, for: .tabBar)
         .fullScreenCover(isPresented: $isShowingPhoto) {
             if let media {
                 TaxonPhotoViewer(media: media, group: animal.group)
             }
         }
-        .sensoryFeedback(.success, trigger: seenRecord != nil) { _, isSeen in isSeen }
         .sheet(isPresented: $isAddingSighting) {
             SightingEditorView(animal: animal, suggestedCountries: countries)
         }
@@ -93,7 +95,7 @@ struct AnimalDetailView: View {
     private var hero: some View {
         TaxonPhotoView(taxonID: animal.id, group: animal.group, style: .hero)
             .frame(maxWidth: .infinity)
-            .frame(height: 340)
+            .frame(height: 280)
             .clipped()
             .contentShape(.rect)
             .onTapGesture {
@@ -143,35 +145,19 @@ struct AnimalDetailView: View {
         }
     }
 
+    /// The user's photos and sightings once the animal is on the life list (marking it seen
+    /// is in the bottom toolbar).
     @ViewBuilder
-    private var seenButton: some View {
+    private var sightingsCard: some View {
         if let seenRecord {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Label {
-                        Text("Seen")
-                    } icon: {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                    }
-                    .font(.headline)
-                    Spacer()
-                    Button("Remove", role: .destructive) {
-                        if seenRecord.allSightings.isEmpty {
-                            withAnimation { modelContext.toggleSeen(animal) }
-                        } else {
-                            isConfirmingRemove = true
-                        }
-                    }
-                    .buttonStyle(.glass)
-                }
-
                 let photos = seenRecord.allPhotos
                 if !photos.isEmpty {
                     SightingPhotoStrip(photos: photos)
                 }
 
-                ForEach(seenRecord.sortedSightings) { sighting in
-                    Divider()
+                ForEach(Array(seenRecord.sortedSightings.enumerated()), id: \.element.persistentModelID) { index, sighting in
+                    if index > 0 || !photos.isEmpty { Divider() }
                     Button { editingSighting = sighting } label: {
                         SightingRow(sighting: sighting)
                     }
@@ -196,35 +182,6 @@ struct AnimalDetailView: View {
             }
             .padding()
             .background(.green.opacity(0.12), in: .rect(cornerRadius: 16))
-            .alert("Remove from your life list?", isPresented: $isConfirmingRemove) {
-                Button("Remove", role: .destructive) {
-                    withAnimation { modelContext.toggleSeen(animal) }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Its recorded sightings will be deleted too.")
-            }
-        } else {
-            Button {
-                withAnimation { modelContext.toggleSeen(animal) }
-            } label: {
-                Label("Mark as Seen", systemImage: "binoculars.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glassProminent)
-            .tint(.green)
-        }
-    }
-
-    private var tagsCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Tags").font(.title2.bold())
-            AnimalTagsRow(animal: animal)
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.fill.quinary, in: .rect(cornerRadius: 16))
         }
     }
 
@@ -239,6 +196,12 @@ struct AnimalDetailView: View {
                 VStack(alignment: .leading, spacing: 8) { links }
             }
             .font(.subheadline)
+            if let traits, !traits.isEmpty {
+                Text(AnimalTraitsSection.sourceNote(for: traits))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+            }
         }
     }
 
