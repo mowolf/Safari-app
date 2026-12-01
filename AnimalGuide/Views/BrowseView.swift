@@ -90,18 +90,6 @@ struct BrowseView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     OfflineButton()
                 }
-                if !catalog.animals.isEmpty {
-                    ToolbarItem(placement: .principal) {
-                        NavigationLink(value: FinderDestination()) {
-                            Label("Identify", systemImage: "sparkle.magnifyingglass")
-                                .labelStyle(.titleAndIcon)
-                                .fontWeight(.semibold)
-                        }
-                        .buttonStyle(.glassProminent)
-                        .tint(.orange)
-                        .accessibilityLabel("Identify an Animal")
-                    }
-                }
             }
             if !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {

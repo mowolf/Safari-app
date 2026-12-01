@@ -6,7 +6,7 @@ extension EnvironmentValues {
 }
 
 struct RootView: View {
-    private enum TabID: Hashable { case explore, lifeList }
+    private enum TabID: Hashable { case explore, identify, lifeList }
 
     @Environment(AnimalLibrary.self) private var library
     @State private var selectedTab = TabID.explore
@@ -32,6 +32,9 @@ struct RootView: View {
                     Tab("Explore", systemImage: "binoculars", value: TabID.explore) {
                         ExploreView()
                             .environment(\.showLifeList, { selectedTab = .lifeList })
+                    }
+                    Tab("Identify", systemImage: "sparkle.magnifyingglass", value: TabID.identify) {
+                        IdentifyTab(chooseRegion: { selectedTab = .explore })
                     }
                     Tab("Life List", systemImage: "checklist", value: TabID.lifeList) {
                         LifeListView()
@@ -61,5 +64,31 @@ struct RootView: View {
         let new = RegionCatalog(regions: regions)
         catalog = new
         await new.load(using: library)
+    }
+}
+
+/// The animal finder as its own tab, for the regions selected in Explore.
+private struct IdentifyTab: View {
+    let chooseRegion: () -> Void
+    @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
+
+    var body: some View {
+        NavigationStack {
+            if let catalog {
+                AnimalFinderView(isTab: true)
+                    .regionDestinations()
+                    .id(ObjectIdentifier(catalog)) // fresh finder per selection
+            } else {
+                ContentUnavailableView {
+                    Label("Where are you exploring?", systemImage: "map")
+                } description: {
+                    Text("Choose a country or region to see the animals that live there.")
+                } actions: {
+                    Button("Choose Region", action: chooseRegion)
+                        .buttonStyle(.glassProminent)
+                }
+                .navigationTitle("Identify an Animal")
+            }
+        }
     }
 }

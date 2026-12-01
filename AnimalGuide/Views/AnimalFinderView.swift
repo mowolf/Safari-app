@@ -22,6 +22,8 @@ struct AnimalFinderView: View {
     @Environment(RegionCatalog.self) private var catalog
     @State private var criteria: FinderCriteria
     private let similarTo: String?
+    /// Shown as the Identify tab: the tab bar stays visible.
+    private let isTab: Bool
     @State private var isPickingOnMap = false
     @State private var isLocating = false
     @State private var locationError: String?
@@ -32,9 +34,10 @@ struct AnimalFinderView: View {
     /// Range maps are coarse (cells of ~40 km), so a sighting counts within ~30 km of a range.
     static let locationTolerance = 0.3
 
-    init(initialCriteria: FinderCriteria? = nil, similarTo: String? = nil) {
+    init(initialCriteria: FinderCriteria? = nil, similarTo: String? = nil, isTab: Bool = false) {
         _criteria = State(initialValue: initialCriteria ?? FinderCriteria())
         self.similarTo = similarTo
+        self.isTab = isTab
         // A similar-animals search starts from the animal, not from the overview's location.
         _didAdoptCatalogLocation = State(initialValue: initialCriteria != nil)
     }
@@ -113,7 +116,7 @@ struct AnimalFinderView: View {
         }
         .navigationTitle(similarTo.map { String(localized: "Similar to \($0)") } ?? String(localized: "Identify an Animal"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(isTab ? .automatic : .hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Reset", systemImage: "arrow.counterclockwise") {
