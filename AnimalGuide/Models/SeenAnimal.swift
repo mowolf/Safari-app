@@ -55,6 +55,9 @@ final class SeenAnimal {
 
     var earliestSightingDate: Date? { allSightings.compactMap(\.date).min() }
 
+    /// The first sighting's date, or when the animal was put on the list.
+    var firstSeen: Date { earliestSightingDate ?? seenAt }
+
     /// Short line for the life list, e.g. "🇰🇪🇹🇿 · 12 Mar 2026 · 3 sightings".
     var sightingSummary: String? {
         let sightings = allSightings

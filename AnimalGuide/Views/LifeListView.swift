@@ -8,7 +8,7 @@ struct LifeListView: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .recent: String(localized: "Recently Added")
+            case .recent: String(localized: "Recently Seen")
             case .name: String(localized: "Name")
             }
         }
@@ -18,6 +18,7 @@ struct LifeListView: View {
     @Query(sort: \SeenAnimal.seenAt, order: .reverse) private var records: [SeenAnimal]
     @State private var searchText = ""
     @State private var groupFilter: AnimalGroup?
+    @State private var tagFilter: AnimalTag?
     @AppStorage("lifeListSort") private var sortOrder = SortOrder.recent
     @State private var pendingDeletion: [SeenAnimal] = []
     @Query(sort: \AnimalTag.createdAt) private var tags: [AnimalTag]
@@ -29,15 +30,17 @@ struct LifeListView: View {
 
     private var visibleRecords: [SeenAnimal] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
+        let tagged = tagFilter.flatMap { $0.isDeleted ? nil : $0.taxonIDs }
         let filtered = records.filter {
             (groupFilter == nil || $0.group == groupFilter)
+                && (tagged?.contains($0.taxonID) ?? true)
                 && (query.isEmpty
                     || $0.displayName.localizedStandardContains(query)
                     || $0.scientificName.localizedStandardContains(query))
         }
         switch sortOrder {
         case .recent:
-            return filtered
+            return filtered.sorted { $0.firstSeen > $1.firstSeen }
         case .name:
             return filtered.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
         }
@@ -70,26 +73,40 @@ struct LifeListView: View {
                     .listRowBackground(Color.clear)
                 } else {
                     Section {
-                        GroupFilterBar(selection: $groupFilter,
-                                       counts: records.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
+                        VStack(spacing: 0) {
+                            GroupFilterBar(selection: $groupFilter,
+                                           counts: records.reduce(into: [:]) { $0[$1.group, default: 0] += 1 })
+                            tagChips
+                        }
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
                 }
-                Section {
-                    ForEach(visible) { record in
-                        NavigationLink(value: AnimalPage(sequence: sequence, taxonID: record.taxonID)) {
-                            LifeListRow(record: record, tags: tagsByTaxon[record.taxonID] ?? [])
+                ForEach(sections(visible), id: \.title) { section in
+                    Section {
+                        ForEach(section.records) { record in
+                            NavigationLink(value: AnimalPage(sequence: sequence, taxonID: record.taxonID)) {
+                                LifeListRow(record: record, tags: tagsByTaxon[record.taxonID] ?? [])
+                            }
                         }
-                    }
-                    .onDelete { offsets in
-                        let selected = offsets.map { visible[$0] }
-                        // Ask first when recorded sightings would be deleted too, as elsewhere.
-                        if selected.contains(where: { !$0.allSightings.isEmpty }) {
-                            pendingDeletion = selected
-                        } else {
-                            delete(selected)
+                        .onDelete { offsets in
+                            let selected = offsets.map { section.records[$0] }
+                            // Ask first when recorded sightings would be deleted too, as elsewhere.
+                            if selected.contains(where: { !$0.allSightings.isEmpty }) {
+                                pendingDeletion = selected
+                            } else {
+                                delete(selected)
+                            }
+                        }
+                    } header: {
+                        if let title = section.title {
+                            HStack {
+                                Text(title)
+                                Spacer()
+                                Text("\(section.records.count) new")
+                                    .monospacedDigit()
+                            }
                         }
                     }
                 }
@@ -132,6 +149,53 @@ struct LifeListView: View {
 }
 
 private extension LifeListView {
+    struct RecordSection {
+        /// "November 2026"; nil for the single section of the name order.
+        let title: String?
+        let records: [SeenAnimal]
+    }
+
+    /// By month first seen in the recent order, like a journal; one section by name.
+    func sections(_ records: [SeenAnimal]) -> [RecordSection] {
+        guard sortOrder == .recent else { return [RecordSection(title: nil, records: records)] }
+        var sections: [RecordSection] = []
+        var current: (title: String, records: [SeenAnimal])?
+        for record in records {
+            let title = record.firstSeen.formatted(.dateTime.month(.wide).year())
+            if current?.title == title {
+                current?.records.append(record)
+            } else {
+                if let current { sections.append(RecordSection(title: current.title, records: current.records)) }
+                current = (title, [record])
+            }
+        }
+        if let current { sections.append(RecordSection(title: current.title, records: current.records)) }
+        return sections
+    }
+
+    /// Chips to show only the animals of one tag (tags with seen animals only).
+    @ViewBuilder
+    var tagChips: some View {
+        let seen = Set(records.map(\.taxonID))
+        let counts = Dictionary(uniqueKeysWithValues: sortedTags.map { ($0.persistentModelID, $0.taxonIDs.intersection(seen).count) })
+        let shown = sortedTags.filter { counts[$0.persistentModelID, default: 0] > 0 || $0 == tagFilter }
+        if !shown.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(shown) { tag in
+                        FilterChip(title: tag.name, symbol: tag.symbol, count: counts[tag.persistentModelID, default: 0],
+                                   color: tag.color.color, isSelected: tagFilter == tag) {
+                            tagFilter = tagFilter == tag ? nil : tag
+                        }
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
     func delete(_ records: [SeenAnimal]) {
         withAnimation {
             for record in records { modelContext.delete(record) }

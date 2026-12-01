@@ -261,6 +261,16 @@
         }
       }
     },
+    "%lld new": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld neu"
+          }
+        }
+      }
+    },
     "%lld of %lld": {
       "localizations": {
         "de": {
@@ -3477,6 +3487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zuletzt hinzugefügt"
+          }
+        }
+      }
+    },
+    "Recently Seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt gesehen"
           }
         }
       }
