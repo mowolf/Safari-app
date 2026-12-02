@@ -30,6 +30,7 @@ struct BrowseView: View {
 
         List {
             if query.isEmpty {
+                let filters = ActiveFilter.region(catalog)
                 Section {
                     if !animals.isEmpty {
                         RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
@@ -44,7 +45,8 @@ struct BrowseView: View {
                         LocationFilterBanner()
                     }
                 }
-                let filters = ActiveFilter.region(catalog)
+                // The chips sit close to the card above and the section below.
+                .listSectionSpacing(filters.isEmpty ? .default : .custom(4))
                 if !filters.isEmpty {
                     Section {
                         ActiveFiltersRow(filters: filters, clearAll: clearFilters)
@@ -52,6 +54,7 @@ struct BrowseView: View {
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
+                    .listSectionSpacing(.custom(4))
                 }
                 if isRoot {
                     groupsSection(animals: animals, seen: seen)
