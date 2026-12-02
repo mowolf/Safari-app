@@ -21,7 +21,7 @@ struct AnimalListView: View {
     @Environment(AnimalLibrary.self) private var library
     @Environment(RegionCatalog.self) private var catalog
     @Environment(\.modelContext) private var modelContext
-    @Query private var seenRecords: [SeenAnimal]
+    @Environment(SeenStore.self) private var seenStore
     @Query private var tags: [AnimalTag]
 
     @State private var searchText = ""
@@ -74,10 +74,12 @@ struct AnimalListView: View {
     private var isLoadingHabitats: Bool { habitatFilter != nil && !catalog.traitsLoaded }
 
     /// Every filter except the group and habitat chips (which count against this).
-    private func baseAnimals(_ animals: [Animal], seen: Set<Int>) -> [Animal] {
+    private func baseAnimals(_ animals: [Animal]) -> [Animal] {
+        // Only reads the life list (and redraws with it) before `hiddenSeen` is taken.
+        let hidden = hideSeen ? (hiddenSeen ?? seenStore.ids) : []
         let query = searchText.trimmingCharacters(in: .whitespaces)
         return animals.filter { animal in
-            (!hideSeen || !(hiddenSeen ?? seen).contains(animal.id))
+            !hidden.contains(animal.id)
                 && (!onlyNamed || animal.hasCommonName)
                 && (query.isEmpty || animal.searchKey.localizedStandardContains(query))
         }
@@ -128,10 +130,9 @@ struct AnimalListView: View {
     }
 
     var body: some View {
-        let seen = Set(seenRecords.map(\.taxonID))
         let tagsByTaxon = tags.byTaxon()
         let animals = catalog.animals(in: node)
-        let base = baseAnimals(animals, seen: seen)
+        let base = baseAnimals(animals)
         let inGroup = groupFilter.map { group in base.filter { $0.group == group } } ?? base
         let visible = isLoadingHabitats ? []
             : sorted(habitatFilter.map { habitat in inGroup.filter { habitat.matches(catalog.traits[$0.id]) } } ?? inGroup)
@@ -142,9 +143,7 @@ struct AnimalListView: View {
         List {
             if !animals.isEmpty {
                 Section {
-                    RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
-                                       total: animals.count,
-                                       label: String(localized: "seen"))
+                    SeenProgressView(animals: animals, label: String(localized: "seen"))
                     // The location filter itself shows as a chip; this is for looking it up.
                     if catalog.isUpdatingLocation || catalog.locationError != nil {
                         LocationFilterBanner()
@@ -173,13 +172,13 @@ struct AnimalListView: View {
                 Section {} header: { Text("\(visible.count) animals") }
                 ForEach(sections, id: \.letter) { section in
                     Section(section.letter) {
-                        rows(section.animals, seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
+                        rows(section.animals, tagsByTaxon: tagsByTaxon, sequence: sequence)
                     }
                     .sectionIndexLabel(Text(section.letter))
                 }
             } else {
                 Section {
-                    rows(visible, seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
+                    rows(visible, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 } header: {
                     if !animals.isEmpty {
                         Text("\(visible.count) animals")
@@ -229,8 +228,8 @@ struct AnimalListView: View {
                 }
             }
         }
-        .onAppear { hiddenSeen = Set(seenRecords.map(\.taxonID)) }
-        .onChange(of: hideSeen) { hiddenSeen = Set(seenRecords.map(\.taxonID)) }
+        .onAppear { hiddenSeen = seenStore.ids }
+        .onChange(of: hideSeen) { hiddenSeen = seenStore.ids }
         .task {
             // For the habitat chips and their counts.
             await catalog.loadTraits()
@@ -273,31 +272,32 @@ struct AnimalListView: View {
         return counts
     }
 
-    private func rows(_ animals: [Animal], seen: Set<Int>, tagsByTaxon: [Int: [AnimalTag]],
+    private func rows(_ animals: [Animal], tagsByTaxon: [Int: [AnimalTag]],
                       sequence: AnimalSequence) -> some View {
         ForEach(animals) { animal in
             let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
             let page = AnimalPage(sequence: sequence, taxonID: animal.id)
-            let isSeen = seen.contains(animal.id)
             let animalTags = tagsByTaxon[animal.id] ?? []
-            if layout == .cards {
-                AnimalCard(animal: animal,
-                           isSeen: isSeen,
-                           showsGroup: node.group == nil,
-                           isEndemic: catalog.isEndemic(animal),
-                           tags: animalTags)
-                    .animalCardRow(value: page)
+            SeenReader(taxonID: animal.id) { isSeen in
+                if layout == .cards {
+                    AnimalCard(animal: animal,
+                               isSeen: isSeen,
+                               showsGroup: node.group == nil,
+                               isEndemic: catalog.isEndemic(animal),
+                               tags: animalTags)
+                        .animalCardRow(value: page)
+                        .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
+                } else {
+                    NavigationLink(value: page) {
+                        AnimalRow(animal: animal,
+                                  isSeen: isSeen,
+                                  showsGroup: node.group == nil,
+                                  isEndemic: catalog.isEndemic(animal),
+                                  tags: animalTags,
+                                  onToggleSeen: toggle)
+                    }
                     .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
-            } else {
-                NavigationLink(value: page) {
-                    AnimalRow(animal: animal,
-                              isSeen: isSeen,
-                              showsGroup: node.group == nil,
-                              isEndemic: catalog.isEndemic(animal),
-                              tags: animalTags,
-                              onToggleSeen: toggle)
                 }
-                .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
             }
         }
     }

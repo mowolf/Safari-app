@@ -15,6 +15,7 @@ struct RootView: View {
     /// Animals of the selected regions, shared by both tabs (animal pages in the life list
     /// link to related animals and similar ones in the selected regions too).
     @State private var catalog: RegionCatalog?
+    @State private var seenStore = SeenStore()
 
     var body: some View {
         Group {
@@ -42,6 +43,7 @@ struct RootView: View {
                 }
                 .tabBarMinimizeBehavior(.onScrollDown)
                 .environment(catalog)
+                .providesSeenStore(seenStore)
                 .task(id: selectedRegionIDs) { await updateCatalog() }
                 .updatesWidgetSnapshot()
                 .maintainsTags()
