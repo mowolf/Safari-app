@@ -29,7 +29,13 @@ base for a safari and wildlife app.
 - **Animal details.** Each animal page has its range map drawn on Apple Maps (stored in the
   app, so it works offline; tap it to open a full-screen map), the countries in its range,
   a photo and Wikipedia summary loaded from the iNaturalist API, its taxonomy, and a link to
-  iNaturalist.
+  iNaturalist. Tapping the photo opens it full screen; swipe sideways for the animal's other
+  iNaturalist photos (about a dozen, when online).
+- **Full Wikipedia articles.** *Read Full Article* opens the animal's whole Wikipedia
+  article as text with a contents menu, in the device language when Wikipedia has it, else
+  in English. Articles are saved compressed on the device once loaded (and by the offline
+  download), so they can be read offline. The article titles per language come from
+  Wikidata, so the right article opens in every language.
 - **Related and similar animals.** On an animal page, the class, order and family link to
   their animals in the selected regions (with their count), and *Find Similar Animals* opens
   the animal finder filled in with the animal's group, size, colours, pattern, landscapes,
@@ -37,7 +43,10 @@ base for a safari and wildlife app.
 - **Animal characteristics.** Animal pages show size (length, wingspan, weight and a
   familiar comparison such as "Pigeon to crow"), differences between males and females,
   main colours and patterns, habitat, where it lives (ground, trees, water, air), when it
-  is active, what it eats, migration and the biomes in its range. The data comes from
+  is active, what it eats, migration and the biomes in its range, plus how it lives and
+  breeds: lifespan, eggs or young per clutch or litter and how often, pregnancy or
+  incubation, sexual maturity, group size and home range, the depth range and danger of
+  fish, and the IUCN Red List category. The data comes from
   open trait datasets (AVONET, EltonTraits, PanTHERIA, AmphiBIO, FishBase …), range maps
   laid over the RESOLVE biome map, and Wikipedia descriptions.
 - **Identify an animal.** *Identify an Animal* on the start screen narrows the selected
@@ -124,7 +133,10 @@ The pipeline adds a species to a country when its range map covers at least 2 % 
 at least 25,000 km² of it, or a quarter of the species' range (border spill-over is ignored), then combines countries
 into subregions and continents. See [DataPipeline/README.md](DataPipeline/README.md) for
 the details and tuning options. [`DataPipeline/build_traits.py`](DataPipeline/README.md#animal-characteristics-build_traitspy)
-then adds the animal characteristics. To refresh the data, rebuild the database and run
+then adds the animal characteristics, after [`build_links.py`](DataPipeline/README.md#ids-in-other-databases-build_linkspy)
+has linked every animal to its ids in GBIF, NCBI, ITIS, IUCN, FishBase, EOL and Avibase and to its Wikipedia
+articles through Wikidata. The iNaturalist taxon id stays the app's only animal id; new sources join through
+these ids. To refresh the data, rebuild the database and run
 the app again.
 
 ## CI and TestFlight

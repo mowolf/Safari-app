@@ -102,9 +102,34 @@ Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all anim
 8. **Aggregation.** Countries are rolled up into UN subregions and continents, using the
    Natural Earth `SUBREGION` and `CONTINENT` fields.
 
+## Ids in other databases (`build_links.py`)
+
+The iNaturalist taxon id is the app's only animal id: the life list, sightings, tags and
+every catalog table use it. To add a data source without mixing up animals, join it to
+that id, preferably through the source's own species id rather than by name.
+
+Run `python3 build_links.py` after `build_database.py` and before `build_traits.py`. It
+asks the [Wikidata query service](https://query.wikidata.org) which items carry each
+taxon's iNaturalist id (property P3151), 1,500 taxa per query, and writes:
+
+- `taxon_link`: the species' ids in GBIF (P846), NCBI (P685), ITIS (P815), IUCN (P627),
+  FishBase (P938), EOL (P830) and Avibase (P2026), its Wikidata item, and its IUCN Red
+  List category (P141). When an iNaturalist id is on several items, the one with the most
+  ids wins.
+- `taxon_wiki`: the Wikipedia article title in each catalog language (en, de, fr, es, it,
+  nl, pt). The app loads the full article in the user's language from it, falling back to
+  English, then to iNaturalist's Wikipedia link.
+
+`build_traits.py` matches FishBase rows by `SpecCode` through `taxon_link.fishbase` before
+trying the name. A new dataset can do the same with `match(name, source, {"gbif": key})`
+after loading the ids into `Matcher.ids` (see `load_links`). Answers are cached in
+`.cache/wikidata/` (`--refresh` asks again). The query service allows about a minute of
+query time per minute, so the script pauses as long as each query took; a full run takes
+about 1.5 hours. Wikidata is CC0.
+
 ## Animal characteristics (`build_traits.py`)
 
-Run `python3 build_traits.py` after `build_database.py`. It reads both SQLite files and
+Run `python3 build_traits.py` after `build_database.py` (and `build_links.py`). It reads both SQLite files and
 (re)writes the `taxon_trait` table in `AnimalGuide.sqlite`. Downloads are cached in
 `.cache/traits/` (about 200 MB). With the Wikipedia cache filled, a run takes about two
 minutes. The first Wikipedia pass takes about 1.5 hours.
@@ -115,13 +140,14 @@ Where several sources have a field, the first in this order wins:
 
 | source | groups | fields |
 |--------|--------|--------|
+| IUCN Red List via Wikidata (`taxon_link`, CC0) | all on Wikidata | Red List category |
 | [AVONET](https://doi.org/10.1111/ele.13898) (eBird, then BirdLife and BirdTree taxonomy; CC BY 4.0) | birds | mass, habitat, migration, lifestyle, diet |
 | [EltonTraits 1.0](https://doi.org/10.1890/13-1917.1) | birds, mammals | foraging strata → lifestyle (replaces AVONET's), diet shares → diet, nocturnal / activity |
-| [PanTHERIA](https://doi.org/10.1890/08-1494.1) | mammals | mass, head-body length, activity cycle |
-| [Amniote Life History Database](https://doi.org/10.1890/15-0846R.1) (CC0) | birds, mammals, reptiles | mass, snout-vent length, male and female mass/length |
-| [AmphiBIO](https://doi.org/10.1038/sdata.2017.123) (CC BY 4.0) | amphibians | lifestyle, activity, diet, mass, body size |
-| [Meiri 2018, lizard life history](https://doi.org/10.5061/dryad.55610) (CC0) | lizards | preferred microhabitat → lifestyle |
-| [FishBase](https://www.fishbase.se) v25.04 via [cboettig/fishbase](https://huggingface.co/datasets/cboettig/fishbase) (CC BY-NC 3.0) | fish | maximum length (and female length), weight, fresh/brackish/salt water, reef, streams/lakes, feeding type |
+| [PanTHERIA](https://doi.org/10.1890/08-1494.1) | mammals | mass, head-body length, activity cycle, max. longevity, litter size and litters per year, gestation, sexual maturity, social group size, home range |
+| [Amniote Life History Database](https://doi.org/10.1890/15-0846R.1) (CC0) | birds, mammals, reptiles | mass, snout-vent length, male and female mass/length, max. longevity, litter/clutch size and number per year, gestation (mammals) or incubation, female maturity |
+| [AmphiBIO](https://doi.org/10.1038/sdata.2017.123) (CC BY 4.0) | amphibians | lifestyle, activity, diet, mass, body size, max. longevity, clutch size (mean of min and max), age at maturity, breeding (larvae, direct development or live birth) |
+| [Meiri 2018, lizard life history](https://doi.org/10.5061/dryad.55610) (CC0) | lizards | preferred microhabitat → lifestyle, egg-laying or live-bearing, clutch size and clutches per year |
+| [FishBase](https://www.fishbase.se) v25.04 via [cboettig/fishbase](https://huggingface.co/datasets/cboettig/fishbase) (CC BY-NC 3.0) | fish | maximum length (and female length), weight, fresh/brackish/salt water, reef, streams/lakes, feeding type, longevity in the wild, depth range, danger (venomous, bites, poisonous to eat) |
 | [Dale et al. 2015 plumage scores](https://doi.org/10.5061/dryad.1rp0s) (CC0) | songbirds | male vs female plumage → `sex_looks` (difference ≥ `--plumage-threshold`, default 6 points) |
 | [RESOLVE Ecoregions 2017](https://ecoregions.appspot.com) (CC BY 4.0) | all with a range map | biomes |
 | English Wikipedia (CC BY-SA 4.0) | vertebrates, and invertebrates with ≥ `--wikipedia-min-observations` (500) observations | colours, patterns, sex differences, wingspan; length for birds and invertebrates |
@@ -130,6 +156,10 @@ Where several sources have a field, the first in this order wins:
   (1.15) give `male_larger` / `female_larger`. Plumage scores come next. Wikipedia
   phrases such as "sexually dimorphic", "the sexes are alike" or "males are larger" are
   used only where no dataset has the field.
+- **Birth.** Birds lay eggs, as do reptiles with an incubation time and the monotremes;
+  other mammals give birth. Amphibians and lizards take it from AmphiBIO and Meiri 2018.
+- **Lifespans** are maximum recorded ages, often from zoos, so typical wild lifespans
+  are shorter. The app shows them as "up to".
 - **Biomes.** The ecoregions are rasterized to 0.1° cells, and the 14 biomes plus "rock
   and ice" are kept. Each range from `AnimalRanges.sqlite` is sampled on that grid
   (area-weighted by latitude), and the share of each biome is stored when it is at
@@ -159,13 +189,24 @@ get permission from FishBase.
 | `vernacular_name` | `taxon_id`, `language`, `name` (non-English preferred names, for taxa and higher taxa) |
 | `region`          | `key` (integer), `id` (`country:KE`, `subregion:eastern-africa`, `continent:africa`), `kind`, `name`, `iso_code`, `continent`, `subregion`, `parent_id`, `label_lat`, `label_lon`, `taxon_count` |
 | `region_taxon`    | `region_key`, `taxon_id` (indexed both ways), `observation_count` (iNaturalist observations in that region) |
-| `taxon_trait`     | `taxon_id`, `mass_g`, `length_cm`, `length_kind` (`total`/`body`/`svl`/`standard`/`fork`), `wingspan_cm`, `sex_size` (`male_larger`/`female_larger`/`similar`), `sex_looks` (`different`/`similar`), comma lists `colors`, `patterns`, `habitats`, `lifestyle`, `activity`, `diet`, `migration` (1–3), `biomes` (`savanna:62,desert:20`), `sources` — written by `build_traits.py` |
+| `taxon_trait`     | `taxon_id`, `mass_g`, `length_cm`, `length_kind` (`total`/`body`/`svl`/`standard`/`fork`), `wingspan_cm`, `sex_size` (`male_larger`/`female_larger`/`similar`), `sex_looks` (`different`/`similar`), comma lists `colors`, `patterns`, `habitats`, `lifestyle`, `activity`, `diet`, `migration` (1–3), `biomes` (`savanna:62,desert:20`), `lifespan_y`, `young`, `broods_per_year`, `gestation_d`, `incubation_d`, `maturity_d`, `group_size`, `home_range_km2`, `birth` (`eggs`/`live`/`larvae`), `depth_min_m`, `depth_max_m`, `danger` (`venomous`/`bites`/`poisonous`), `iucn_status` (`LC` … `EX`, `DD`), `sources` — written by `build_traits.py` |
+| `taxon_link`      | `taxon_id`, `wikidata`, `gbif`, `ncbi`, `itis`, `iucn`, `fishbase`, `eol`, `avibase`, `iucn_status` — written by `build_links.py` |
+| `taxon_wiki`      | `taxon_id`, `language`, `title` (Wikipedia article title) — written by `build_links.py` |
 
 `AnimalRanges.sqlite` holds `meta` (`quantum`, ...) and `taxon_range(taxon_id, min_lon,
 min_lat, max_lon, max_lat, shape)`. `shape` is raw DEFLATE (what Apple's
 `NSData.decompressed(using: .zlib)` reads) of zigzag varints: polygon count; per polygon
 the ring count (exterior first, then holes); per ring the point count followed by
 (lon, lat) deltas in `quantum` degree units, continuing across rings.
+
+## More sources worth adding
+
+- **Encyclopedia of Life TraitBank** (bulk download, mixed CC licences): behaviour and
+  ecology records for many invertebrates; join through `taxon_link.eol`.
+- **GBIF** occurrences (see the main README) through `taxon_link.gbif`.
+- **IUCN Red List API** (needs a token, non-commercial terms): population trend, threats
+  and habitats in more detail than the Wikidata category; join through `taxon_link.iucn`.
+- **Animal Diversity Web** has rich behaviour texts but no bulk licence for reuse.
 
 ## Licenses
 
