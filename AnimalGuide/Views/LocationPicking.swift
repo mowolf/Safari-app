@@ -203,7 +203,7 @@ struct SightingMapPreview: View {
                                                         longitudinalMeters: 6000)),
             interactionModes: []) {
             Marker("", systemImage: "binoculars.fill", coordinate: point.coordinate)
-                .tint(.seen)
+                .tint(Color.seen)
         }
         .id(point) // recenter when the point changes
     }

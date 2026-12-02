@@ -339,7 +339,7 @@ struct RegionProgressView: View {
                     .foregroundStyle(.secondary)
             }
             ProgressView(value: Double(seen), total: Double(max(total, 1)))
-                .tint(.seen)
+                .tint(Color.seen)
         }
         .padding(.vertical, 4)
         .animation(.default, value: seen)
