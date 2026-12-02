@@ -355,11 +355,13 @@ struct TagDetailView: View {
     @State private var groupFilter: AnimalGroup?
     @State private var isShowingFilters = false
     @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
+    /// Animals seen when the list appeared (see `AnimalListView`).
+    @State private var hiddenSeen: Set<Int>?
 
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
         let all = tag.sortedMemberships
-        let unseen = hideSeen ? all.filter { !seen.contains($0.taxonID) } : all
+        let unseen = hideSeen ? all.filter { !(hiddenSeen ?? seen).contains($0.taxonID) } : all
         let groupCounts: [AnimalGroup: Int] = unseen.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
         let filtered = groupFilter.map { group in unseen.filter { $0.group == group } } ?? unseen
         let visible = sortOrder == .name
@@ -447,6 +449,8 @@ struct TagDetailView: View {
                 Button("Edit Tag", systemImage: "pencil") { isEditing = true }
             }
         }
+        .onAppear { hiddenSeen = Set(seenRecords.map(\.taxonID)) }
+        .onChange(of: hideSeen) { hiddenSeen = Set(seenRecords.map(\.taxonID)) }
         .sheet(isPresented: $isShowingFilters) {
             AnimalFilterSheet(groups: (counts: groupCounts, selection: $groupFilter),
                               hideSeen: $hideSeen,

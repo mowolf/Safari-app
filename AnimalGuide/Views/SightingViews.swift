@@ -374,7 +374,8 @@ extension ModelContext {
         if let record = seenRecord(for: animal), !record.allSightings.isEmpty {
             confirm(animal)
         } else {
-            withAnimation { toggleSeen(animal) }
+            // No list-wide animation: it can make a long list jump away from the row.
+            toggleSeen(animal)
         }
     }
 }

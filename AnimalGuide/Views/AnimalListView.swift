@@ -27,6 +27,9 @@ struct AnimalListView: View {
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
     @State private var isShowingFilters = false
+    /// Animals seen when the list appeared: Hide Seen hides only these, so an animal
+    /// marked seen here stays in place until the list is left.
+    @State private var hiddenSeen: Set<Int>?
 
     @AppStorage("hideSeen") private var hideSeen = false
     @AppStorage("onlyNamed") private var onlyNamed = false
@@ -74,7 +77,7 @@ struct AnimalListView: View {
     private func baseAnimals(_ animals: [Animal], seen: Set<Int>) -> [Animal] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
         return animals.filter { animal in
-            (!hideSeen || !seen.contains(animal.id))
+            (!hideSeen || !(hiddenSeen ?? seen).contains(animal.id))
                 && (!onlyNamed || animal.hasCommonName)
                 && (query.isEmpty || animal.searchKey.localizedStandardContains(query))
         }
@@ -226,6 +229,8 @@ struct AnimalListView: View {
                 }
             }
         }
+        .onAppear { hiddenSeen = Set(seenRecords.map(\.taxonID)) }
+        .onChange(of: hideSeen) { hiddenSeen = Set(seenRecords.map(\.taxonID)) }
         .task {
             // For the habitat chips and their counts.
             await catalog.loadTraits()

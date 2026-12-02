@@ -349,6 +349,8 @@ struct AnimalFinderResultsView: View {
     @AppStorage("onlyNamed") private var onlyNamed = false
     @AppStorage("finderSortOrder") private var sortOrder = SortOrder.bestMatch
     @State private var isShowingFilters = false
+    /// Animals seen when the list appeared (see `AnimalListView`).
+    @State private var hiddenSeen: Set<Int>?
 
     private static let limit = 300
 
@@ -371,7 +373,7 @@ struct AnimalFinderResultsView: View {
     /// The results left by the filters, in the chosen order (the finder's ranking by default).
     private func arranged(_ results: [AnimalFinder.Result], seen: Set<Int>) -> [AnimalFinder.Result] {
         let filtered = results.filter {
-            (!hideSeen || !seen.contains($0.animal.id)) && (!onlyNamed || $0.animal.hasCommonName)
+            (!hideSeen || !(hiddenSeen ?? seen).contains($0.animal.id)) && (!onlyNamed || $0.animal.hasCommonName)
         }
         switch sortOrder {
         case .bestMatch:
@@ -468,6 +470,8 @@ struct AnimalFinderResultsView: View {
             }
         }
         .task { await catalog.loadTraits() }
+        .onAppear { hiddenSeen = Set(seenRecords.map(\.taxonID)) }
+        .onChange(of: hideSeen) { hiddenSeen = Set(seenRecords.map(\.taxonID)) }
         .toolbar(.hidden, for: .tabBar)
         .unmarkSeenConfirmation($pendingUnmark)
         .sheet(isPresented: $isShowingFilters) {

@@ -120,7 +120,8 @@ struct CardSeenButton: View {
                 if isSeen {
                     isOfferingSighting = true
                 } else {
-                    withAnimation { modelContext.toggleSeen(animal) }
+                    // No list-wide animation: it can make a long list jump away from the card.
+                    modelContext.toggleSeen(animal)
                 }
             }
         } label: {
@@ -130,6 +131,7 @@ struct CardSeenButton: View {
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 44, height: 44)
                 .glassEffect(isSeen ? .regular.tint(.green).interactive() : .regular.interactive(), in: .circle)
+                .animation(.default, value: isSeen)
                 .contentShape(.circle)
         }
         .buttonStyle(.borderless) // tapping the button must not open the detail page
