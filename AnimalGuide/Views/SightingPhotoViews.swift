@@ -220,7 +220,7 @@ struct SightingPhotosSection: View {
     private func load(_ items: [PhotosPickerItem]) async {
         isLoading = true
         defer { isLoading = false }
-        for item in items {
+        for item in items where photos.count < Self.maxPhotos {
             guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
             let processed = await Task.detached { SightingPhotoProcessing.process(data) }.value
             guard let processed else { continue }

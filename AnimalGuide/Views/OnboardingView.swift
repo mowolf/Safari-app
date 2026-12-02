@@ -39,7 +39,7 @@ struct OnboardingView: View {
                       ("tag.fill", "Group animals with tags, like your wishlist")]),
         Page(id: 4, image: "Onboarding-Meerkat",
              title: "Ready for the Trip",
-             text: "Animal lists, range maps and characteristics are on your phone and work without a connection.",
+             text: "Animal lists, range maps and characteristics are on your device and work without a connection.",
              points: [("arrow.down.circle.fill", "Download photos for offline use before you leave"),
                       ("icloud.fill", "Your life list syncs through iCloud"),
                       ("rectangle.grid.2x2.fill", "Add the widget to follow your progress")]),

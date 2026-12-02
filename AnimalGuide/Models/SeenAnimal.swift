@@ -193,7 +193,7 @@ extension ModelContext {
             return false
         }
         var kept: [Int: SeenAnimal] = [:]
-        var merged = false
+        var duplicates: [SeenAnimal] = []
         for record in records {
             guard let keeper = kept[record.taxonID] else {
                 kept[record.taxonID] = record
@@ -203,10 +203,13 @@ extension ModelContext {
                 sighting.animal = keeper
             }
             if keeper.commonName == nil { keeper.commonName = record.commonName }
-            delete(record)
-            merged = true
+            duplicates.append(record)
         }
-        if merged { try? save() }
-        return merged
+        guard !duplicates.isEmpty else { return false }
+        // Move the sightings first and save, so the cascade on delete can't take them along.
+        try? save()
+        for record in duplicates { delete(record) }
+        try? save()
+        return true
     }
 }

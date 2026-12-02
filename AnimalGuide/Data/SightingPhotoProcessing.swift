@@ -60,6 +60,12 @@ enum SightingPhotoProcessing {
               let text = exif[kCGImagePropertyExifDateTimeOriginal] as? String else { return nil }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        // The camera's local time; its UTC offset (e.g. "+03:00") is stored separately when
+        // known. Without it, the photo is taken as shot in the device's current time zone.
+        if let offset = exif[kCGImagePropertyExifOffsetTimeOriginal] as? String {
+            formatter.dateFormat = "yyyy:MM:dd HH:mm:ssxxx"
+            if let date = formatter.date(from: text + offset) { return date }
+        }
         formatter.dateFormat = "yyyy:MM:dd HH:mm:ss"
         return formatter.date(from: text)
     }

@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(AnimalLibrary.self) private var library
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(SyncMonitor.self) private var syncMonitor
     @Query private var records: [SeenAnimal]
     @Query private var tags: [AnimalTag]
 
@@ -34,7 +35,9 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section {
-                    AppIconRow()
+                    if UIApplication.shared.supportsAlternateIcons {
+                        AppIconRow()
+                    }
                     Button("Show Introduction", systemImage: "sparkles") { isShowingIntroduction = true }
                 }
                 lifeListSection
@@ -78,6 +81,7 @@ struct SettingsView: View {
         Section {
             LabeledContent("Animals", value: records.count.formatted())
             LabeledContent("Sightings", value: sightingCount.formatted())
+            SyncStatusRow(status: syncMonitor.effectiveStatus)
             Button("Export Life List", systemImage: "square.and.arrow.up", action: export)
                 .disabled(records.isEmpty)
             Button("Import Life List", systemImage: "square.and.arrow.down") { isImporting = true }
@@ -155,6 +159,39 @@ struct SettingsView: View {
                 message: String(localized: "New animals: \(imported.newAnimals)\nNew sightings: \(imported.newSightings)\nNew tagged animals: \(imported.newTaggedAnimals)"))
         } catch {
             alert = AlertMessage(title: String(localized: "Import Failed"), message: error.localizedDescription)
+        }
+    }
+}
+
+/// Whether the life list syncs through iCloud, and when it last did.
+private struct SyncStatusRow: View {
+    let status: SyncMonitor.Status
+
+    var body: some View {
+        LabeledContent {
+            switch status {
+            case .unavailable:
+                Text("Off")
+            case .waiting:
+                Text("Waiting…")
+            case .syncing:
+                Text("Syncing…")
+            case .synced(let date):
+                Text("Synced \(date, format: .relative(presentation: .named))")
+            case .failed(let message):
+                Text(message).foregroundStyle(.red).lineLimit(3)
+            }
+        } label: {
+            Label("iCloud Sync", systemImage: symbol)
+        }
+    }
+
+    private var symbol: String {
+        switch status {
+        case .unavailable: "icloud.slash"
+        case .waiting, .syncing: "arrow.triangle.2.circlepath.icloud"
+        case .synced: "checkmark.icloud"
+        case .failed: "exclamationmark.icloud"
         }
     }
 }

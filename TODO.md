@@ -35,13 +35,17 @@ sighting notes and photos.
   build once from Xcode on a device signed in to iCloud (creates the schema in development),
   then deploy it in the CloudKit Console (iCloud.com.mowolf.AnimalGuide → Deploy Schema Changes).
   Do this again after model changes (tags and sighting photos added new record types).
-- **Screenshots** (iPhone only), including the widget and the icon picker.
+- **Screenshots** for iPhone and iPad (13"), including the widget and the icon picker. In App Store
+  Connect, keep *Make this app available on Mac* (Apple silicon) enabled under Pricing and Availability.
 - **Photo licences.** Animal photos are loaded from iNaturalist with the photographer's licence;
   some are CC BY-NC. Keep the app free (or switch to commercially licensed photos) and credit
   iNaturalist in the App Store description. The credit on the animal page is cut to one line.
 - **Accessibility pass** with large text and VoiceOver, especially the animal finder tiles.
 
 ## Code
+
+- **Native Mac app.** The Mac currently runs the iPad app. A Mac Catalyst build would get a real Mac
+  window, menus and alternate icons, but needs its own archive and upload in the TestFlight workflow.
 
 - **Tests.** Unit tests for the animal finder's ranking, life list import/export and
   duplicate merging, and the merging of several selected regions.

@@ -41,6 +41,8 @@ struct RootView: View {
                         LifeListView()
                     }
                 }
+                // A sidebar on iPad and Mac (switchable to tabs), the tab bar on iPhone.
+                .tabViewStyle(.sidebarAdaptable)
                 .tabBarMinimizeBehavior(.onScrollDown)
                 .environment(catalog)
                 .providesSeenStore(seenStore)

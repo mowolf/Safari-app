@@ -5,6 +5,8 @@ import SwiftData
 struct AnimalGuideApp: App {
     @State private var library = AnimalLibrary()
     @State private var offlineDownloader = OfflineDownloader()
+    /// Created before the container, so it sees the first sync events.
+    @State private var syncMonitor = SyncMonitor()
     private let container = Self.makeContainer()
 
     var body: some Scene {
@@ -12,6 +14,7 @@ struct AnimalGuideApp: App {
             RootView()
                 .environment(library)
                 .environment(offlineDownloader)
+                .environment(syncMonitor)
         }
         .modelContainer(container)
     }
@@ -28,6 +31,7 @@ struct AnimalGuideApp: App {
                 schema: schema, groupContainer: .none, cloudKitDatabase: .automatic))
         } catch {
             // CloudKit could not be set up (e.g. missing container): keep working locally.
+            SyncMonitor.cloudKitDisabled = true
             do {
                 return try ModelContainer(for: schema, configurations: ModelConfiguration(
                     schema: schema, groupContainer: .none, cloudKitDatabase: .none))

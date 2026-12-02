@@ -237,8 +237,10 @@ de = {
  "Add date, place, notes and photos to each sighting": "Ergänze jede Sichtung um Datum, Ort, Notizen und Fotos",
  "Group animals with tags, like your wishlist": "Gruppiere Tiere mit Tags, etwa auf deiner Wunschliste",
  "Ready for the Trip": "Bereit für die Reise",
- "Animal lists, range maps and characteristics are on your phone and work without a connection.":
-   "Tierlisten, Verbreitungskarten und Merkmale sind auf deinem iPhone und funktionieren ohne Verbindung.",
+ "Animal lists, range maps and characteristics are on your device and work without a connection.":
+   "Tierlisten, Verbreitungskarten und Merkmale sind auf deinem Gerät und funktionieren ohne Verbindung.",
+ "iCloud Sync": "iCloud-Sync", "Off": "Aus", "Waiting…": "Warten …", "Syncing…": "Wird abgeglichen …",
+ "Synced %@": "Abgeglichen %@", "Unknown error": "Unbekannter Fehler",
  "Download photos for offline use before you leave": "Lade Fotos vor der Abreise für die Offline-Nutzung",
  "Your life list syncs through iCloud": "Deine Liste wird über iCloud abgeglichen",
  "Add the widget to follow your progress": "Füge das Widget hinzu, um deinen Fortschritt zu sehen",

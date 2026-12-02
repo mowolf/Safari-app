@@ -68,6 +68,9 @@ final class OfflineDownloader {
                 failed += min(photoFailures, batch.count)
                 completed += batch.count
             }
+            // A cancelled task leaves the phase to whoever cancelled it: `cancel()`, or
+            // `start` replacing it with a download of another region.
+            guard !Task.isCancelled else { return }
             finish()
         }
     }

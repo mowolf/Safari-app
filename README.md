@@ -1,6 +1,7 @@
 # Animal Guide
 
-A native iPhone app (iOS 27+, SwiftUI + SwiftData) for looking up which animals live in a
+A native iPhone and iPad app (iOS/iPadOS 27+, SwiftUI + SwiftData; on Apple silicon Macs it runs as
+the iPad app) for looking up which animals live in a
 country or region and keeping a single lifetime list of the animals you've seen. It is the
 base for a safari and wildlife app.
 
@@ -69,6 +70,9 @@ base for a safari and wildlife app.
   The app writes the widget's data into a shared App Group container.
 - **iCloud sync.** The life list and sightings sync between devices through CloudKit (SwiftData).
   Records, wishlists and tag entries that two devices both added are merged into one.
+  *Settings → Life List → iCloud Sync* shows whether sync is on, when it last synced, or its error.
+- **iPhone, iPad and Mac.** On iPad (and on Mac) the tabs become a sidebar. The Mac runs the iPad
+  app ("Designed for iPad", Apple silicon); alternate app icons are not available there.
 - **Offline download.** *Download for Offline Use* on the region overview saves the photos
   and descriptions of all the region's animals (or only the 500 most observed, with or without
   large photos) before a trip. Filters narrow it down to some animal groups (e.g. only fish)
@@ -159,6 +163,9 @@ device). In the [developer portal](https://developer.apple.com/account/resources
    `APP_CAPABILITIES` = `enabled`, then re-run the TestFlight workflow.
 6. Deploy the CloudKit schema to production (see [TODO.md](TODO.md)), otherwise TestFlight
    builds cannot sync.
+7. Check *Settings → Life List → iCloud Sync* in the app: "Off" means the build has no iCloud
+   entitlement (steps 1–5), an error usually means the schema is missing (step 6) or the device
+   is not signed in to iCloud.
 
 The archive is built unsigned, so the workflow ad-hoc signs it with the entitlement files before
 exporting; otherwise the export would drop the entitlements.

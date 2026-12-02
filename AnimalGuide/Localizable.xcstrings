@@ -802,12 +802,12 @@
         }
       }
     },
-    "Animal lists, range maps and characteristics are on your phone and work without a connection.": {
+    "Animal lists, range maps and characteristics are on your device and work without a connection.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tierlisten, Verbreitungskarten und Merkmale sind auf deinem iPhone und funktionieren ohne Verbindung."
+            "value": "Tierlisten, Verbreitungskarten und Merkmale sind auf deinem Gerät und funktionieren ohne Verbindung."
           }
         }
       }
@@ -3100,6 +3100,16 @@
       },
       "extractionState": "manual"
     },
+    "Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus"
+          }
+        }
+      }
+    },
     "Offline Photos": {
       "localizations": {
         "de": {
@@ -4507,6 +4517,26 @@
         }
       }
     },
+    "Synced %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgeglichen %@"
+          }
+        }
+      }
+    },
+    "Syncing…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird abgeglichen …"
+          }
+        }
+      }
+    },
     "Tag": {
       "localizations": {
         "de": {
@@ -4767,6 +4797,16 @@
         }
       }
     },
+    "Unknown error": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Fehler"
+          }
+        }
+      }
+    },
     "Unknown location": {
       "localizations": {
         "de": {
@@ -4843,6 +4883,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf iNaturalist ansehen"
+          }
+        }
+      }
+    },
+    "Waiting…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warten …"
           }
         }
       }
@@ -5156,6 +5206,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiere gesehen"
+          }
+        }
+      }
+    },
+    "iCloud Sync": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud-Sync"
           }
         }
       }
