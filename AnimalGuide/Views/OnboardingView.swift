@@ -70,7 +70,6 @@ struct OnboardingView: View {
                     .padding(.vertical, 8)
             }
             .buttonStyle(.glassProminent)
-            .tint(.green)
             .padding(.horizontal, 24)
             .padding(.bottom, 8)
         }
@@ -113,7 +112,7 @@ struct OnboardingView: View {
                                 HStack(alignment: .top, spacing: 14) {
                                     Image(systemName: point.symbol)
                                         .font(.title3)
-                                        .foregroundStyle(.green)
+                                        .foregroundStyle(.tint)
                                         .frame(width: 28)
                                     Text(point.text)
                                         .font(.body)

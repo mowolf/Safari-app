@@ -153,7 +153,7 @@ struct TagBarButton: View {
                            systemImage: onWishlist ? "star.fill" : mine.isEmpty ? "tag" : "tag.fill")
         }
         .buttonStyle(.glass)
-        .tint(onWishlist ? .yellow : nil)
+        .tint(onWishlist ? .wishlist : nil)
         .accessibilityLabel(mine.isEmpty ? Text("Add Tag") : Text("Edit Tags"))
         .sensoryFeedback(.selection, trigger: mine.count)
         .sheet(isPresented: $isPicking) {
@@ -242,7 +242,7 @@ struct SeenBarButton: View {
                 .frame(maxWidth: .infinity, minHeight: 54)
             }
             .buttonStyle(.glassProminent)
-            .tint(isSeen ? .green : nil)
+            .tint(isSeen ? .seen : nil)
             .accessibilityLabel(isExpanded ? Text("Add Current Date & Location")
                                 : isSeen ? Text("Add Sighting") : Text("Mark as Seen"))
             .accessibilityHint(isSeen ? Text("Records another sighting") : Text("Adds the animal to your life list"))

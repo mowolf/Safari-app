@@ -276,7 +276,7 @@ struct OfflineDownloadProgress: View {
             Text("Downloading \(downloader.regionName)…")
                 .font(.headline)
             ProgressView(value: downloader.fraction)
-                .tint(.green)
+                .tint(.accentColor)
             Text("\(downloader.completed) of \(downloader.total) animals")
                 .font(.subheadline)
                 .monospacedDigit()
@@ -297,7 +297,7 @@ struct OfflineButton: View {
             if downloader.isRunning {
                 ProgressView(value: downloader.fraction)
                     .progressViewStyle(.circular)
-                    .tint(.green)
+                    .tint(.accentColor)
             } else {
                 Image(systemName: "arrow.down.circle")
             }

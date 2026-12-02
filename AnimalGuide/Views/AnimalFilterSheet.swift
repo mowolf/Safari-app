@@ -28,7 +28,7 @@ struct SortMenu<Option: SortOption>: View {
 
 // MARK: - Filter button
 
-/// Toolbar button that opens the filter sheet; filled and orange while a filter is on.
+/// Toolbar button that opens the filter sheet; its icon is filled while a filter is on.
 struct FilterButton: View {
     let isFiltering: Bool
     let action: () -> Void
@@ -36,7 +36,6 @@ struct FilterButton: View {
     var body: some View {
         Button("Filter", systemImage: isFiltering ? "line.3.horizontal.decrease.circle.fill"
                                                     : "line.3.horizontal.decrease", action: action)
-            .tint(isFiltering ? .orange : nil)
     }
 }
 
@@ -53,7 +52,7 @@ struct ActiveFilter: Identifiable {
 
 extension ActiveFilter {
     static func habitat(_ habitat: HabitatFilter, remove: @escaping () -> Void) -> ActiveFilter {
-        ActiveFilter(id: "habitat", title: habitat.title, symbol: habitat.symbol, color: .teal, remove: remove)
+        ActiveFilter(id: "habitat", title: habitat.title, symbol: habitat.symbol, color: .habitat, remove: remove)
     }
 
     static func tag(_ tag: AnimalTag, remove: @escaping () -> Void) -> ActiveFilter {
@@ -75,11 +74,11 @@ extension ActiveFilter {
         var filters: [ActiveFilter] = []
         if catalog.endemicOnly {
             filters.append(ActiveFilter(id: "endemic", title: String(localized: "Endemic"), symbol: "star.fill",
-                                        color: .orange) { catalog.endemicOnly = false })
+                                        color: .endemic) { catalog.endemicOnly = false })
         }
         if let location = catalog.locationFilter {
             filters.append(ActiveFilter(id: "location", title: location.title, symbol: "mappin.and.ellipse",
-                                        color: .red) { catalog.clearLocationFilter() })
+                                        color: .accentColor) { catalog.clearLocationFilter() })
         }
         return filters
     }
@@ -196,7 +195,7 @@ struct AnimalFilterSheet: View {
                                     habitatCounts[$0, default: 0] > 0 || catalog.habitatFilter == $0
                                 }) { habitat in
                                     FilterChip(title: habitat.title, symbol: habitat.symbol,
-                                               count: habitatCounts[habitat, default: 0], color: .teal,
+                                               count: habitatCounts[habitat, default: 0], color: .habitat,
                                                isSelected: catalog.habitatFilter == habitat) {
                                         withAnimation(.snappy) {
                                             catalog.habitatFilter = catalog.habitatFilter == habitat ? nil : habitat

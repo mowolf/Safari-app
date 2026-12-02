@@ -106,7 +106,7 @@ private struct SeenToggleButton: View {
                 Label("Mark Seen", systemImage: "checkmark.circle")
             }
         }
-        .tint(isSeen ? .gray : .green)
+        .tint(isSeen ? .gray : .seen)
     }
 }
 
@@ -141,10 +141,10 @@ struct EndemicBadge: View {
     var body: some View {
         CompactLabel(text, systemImage: "star.fill")
             .font(font)
-            .foregroundStyle(.orange)
+            .foregroundStyle(Color.endemic)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(.orange.opacity(0.15), in: .capsule)
+            .background(Color.endemic.opacity(0.15), in: .capsule)
     }
 }
 

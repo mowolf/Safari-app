@@ -91,7 +91,7 @@ struct LocationFilterBanner: View {
             HStack {
                 CompactLabel(String(localized: "Only animals living near \(filter.title)"), systemImage: "mappin.and.ellipse")
                     .font(.subheadline)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.tint)
                     .lineLimit(2)
                 Spacer()
                 Button("Show All") { catalog.clearLocationFilter() }

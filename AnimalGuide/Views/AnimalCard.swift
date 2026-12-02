@@ -130,7 +130,7 @@ struct CardSeenButton: View {
                 .foregroundStyle(isSeen ? .white : .primary)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 44, height: 44)
-                .glassEffect(isSeen ? .regular.tint(.green).interactive() : .regular.interactive(), in: .circle)
+                .glassEffect(isSeen ? .regular.tint(.seen).interactive() : .regular.interactive(), in: .circle)
                 .animation(.default, value: isSeen)
                 .contentShape(.circle)
         }
