@@ -165,7 +165,6 @@ struct AnimalFilterSheet: View {
 
     @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
     @Environment(\.dismiss) private var dismiss
-    @State private var isPickingLocation = false
 
     var body: some View {
         NavigationStack {
@@ -239,21 +238,7 @@ struct AnimalFilterSheet: View {
                                  : String(localized: "\(catalog.endemicCount) animals live nowhere else"))
                         }
                         .disabled(catalog.endemicCount == 0 && !catalog.endemicOnly)
-                        Menu {
-                            LocationFilterMenuItems(isPickingOnMap: $isPickingLocation)
-                        } label: {
-                            LabeledContent {
-                                if catalog.isUpdatingLocation {
-                                    ProgressView()
-                                } else {
-                                    Text(catalog.locationFilter?.title ?? String(localized: "Anywhere"))
-                                        .lineLimit(1)
-                                }
-                            } label: {
-                                Label("Only Animals Living Here", systemImage: "mappin.and.ellipse")
-                            }
-                        }
-                        .foregroundStyle(.primary)
+                        LocationFilterRow()
                     }
                 }
 
@@ -290,7 +275,6 @@ struct AnimalFilterSheet: View {
                 .padding(.horizontal)
                 .padding(.bottom, 8)
             }
-            .locationFilterMapSheet(isPresented: $isPickingLocation)
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)

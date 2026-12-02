@@ -154,6 +154,10 @@ de = {
  "Offline Photos": "Offline-Fotos", "Other Regions": "Andere Regionen", "On This Device": "Auf diesem Gerät",
  "Saves the **photos** and descriptions of the animals in %@ on this device. Lists, range maps and characteristics work offline anyway.":
    "Speichert die **Fotos** und Beschreibungen der Tiere in %@ auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline.",
+ "Saves the **photos** and descriptions of the animals living near %@ on this device. Lists, range maps and characteristics work offline anyway.":
+   "Speichert die **Fotos** und Beschreibungen der Tiere, die bei %@ leben, auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline.",
+ "Use your position or a place on the map, e.g. your lodge, to save only the animals living there.":
+   "Wähle deinen Standort oder einen Ort auf der Karte, z. B. deine Lodge, um nur die Tiere zu speichern, die dort leben.",
  "Large photos": "Große Fotos", "For animal pages; small ones are always saved.": "Für Tierseiten; kleine werden immer gespeichert.",
  "Download size": "Downloadgröße", "Photos to Save": "Zu speichernde Fotos",
  "Keep the app open while it downloads. Saved photos are skipped, so you can stop and continue later.":

@@ -21,6 +21,39 @@ struct LocationFilterMenuItems: View {
     }
 }
 
+/// "Only Animals Living Here": a menu row to set the catalog's location filter (current
+/// position or a point on the map), with the lookup's progress and errors.
+struct LocationFilterRow: View {
+    @Environment(RegionCatalog.self) private var catalog
+    @State private var isPickingOnMap = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Menu {
+                LocationFilterMenuItems(isPickingOnMap: $isPickingOnMap)
+            } label: {
+                LabeledContent {
+                    if catalog.isUpdatingLocation {
+                        ProgressView()
+                    } else {
+                        Text(catalog.locationFilter?.title ?? String(localized: "Anywhere"))
+                            .lineLimit(1)
+                    }
+                } label: {
+                    Label("Only Animals Living Here", systemImage: "mappin.and.ellipse")
+                }
+            }
+            .foregroundStyle(.primary)
+            if let error = catalog.locationError {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+        }
+        .locationFilterMapSheet(isPresented: $isPickingOnMap)
+    }
+}
+
 extension View {
     /// Presents the map to choose the point for the location filter.
     func locationFilterMapSheet(isPresented: Binding<Bool>) -> some View {

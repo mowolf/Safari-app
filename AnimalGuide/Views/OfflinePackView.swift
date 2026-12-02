@@ -95,7 +95,13 @@ struct OfflinePackForm: View {
         Form {
             Section {
                 Label {
-                    Text("Saves the **photos** and descriptions of the animals in \(regionName) on this device. Lists, range maps and characteristics work offline anyway.")
+                    Group {
+                        if let location = catalog.locationFilter {
+                            Text("Saves the **photos** and descriptions of the animals living near \(location.title) on this device. Lists, range maps and characteristics work offline anyway.")
+                        } else {
+                            Text("Saves the **photos** and descriptions of the animals in \(regionName) on this device. Lists, range maps and characteristics work offline anyway.")
+                        }
+                    }
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 } icon: {
@@ -116,9 +122,11 @@ struct OfflinePackForm: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                    if catalog.isUpdatingLocation || catalog.locationError != nil {
-                        LocationFilterBanner()
-                    }
+                }
+                Section {
+                    LocationFilterRow()
+                } footer: {
+                    Text("Use your position or a place on the map, e.g. your lodge, to save only the animals living there.")
                 }
                 optionsSection
                 resultSection
