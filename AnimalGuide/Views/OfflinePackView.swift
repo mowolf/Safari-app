@@ -80,7 +80,7 @@ struct OfflinePackForm: View {
     private var isFiltering: Bool { groupFilter != nil || !activeFilters.isEmpty }
 
     private var estimatedBytes: Int64 {
-        let perAnimal = OfflineDownloader.detailsBytes + OfflineDownloader.thumbnailBytes
+        let perAnimal = OfflineDownloader.detailsBytes + OfflineDownloader.articleBytes + OfflineDownloader.thumbnailBytes
             + (includeLargePhotos ? OfflineDownloader.largePhotoBytes : 0)
         return Int64(selectedAnimals.count) * perAnimal
     }
@@ -97,9 +97,9 @@ struct OfflinePackForm: View {
                 Label {
                     Group {
                         if let location = catalog.locationFilter {
-                            Text("Saves the **photos** and descriptions of the animals living near \(location.title) on this device. Lists, range maps and characteristics work offline anyway.")
+                            Text("Saves the **photos** and full Wikipedia articles of the animals living near \(location.title) on this device. Lists, range maps and characteristics work offline anyway.")
                         } else {
-                            Text("Saves the **photos** and descriptions of the animals in \(regionName) on this device. Lists, range maps and characteristics work offline anyway.")
+                            Text("Saves the **photos** and full Wikipedia articles of the animals in \(regionName) on this device. Lists, range maps and characteristics work offline anyway.")
                         }
                     }
                         .font(.subheadline)

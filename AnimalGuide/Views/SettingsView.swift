@@ -125,11 +125,13 @@ struct SettingsView: View {
             Link("FishBase (fish)", destination: URL(string: "https://www.fishbase.se")!)
             Link("Plumage colouration, Dale et al. 2015", destination: URL(string: "https://doi.org/10.1038/nature15509")!)
             Link("RESOLVE Ecoregions 2017", destination: URL(string: "https://ecoregions.appspot.com")!)
+            Link("Meiri 2018, lizard life history", destination: URL(string: "https://doi.org/10.5061/dryad.55610")!)
+            Link("IUCN Red List (via Wikidata)", destination: URL(string: "https://www.wikidata.org")!)
             Link("Wikipedia", destination: URL(string: "https://en.wikipedia.org")!)
         } header: {
             Text("Animal Characteristics")
         } footer: {
-            Text("Size, sex differences, habitat, activity and diet come from these open trait datasets, matched by scientific name. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates.")
+            Text("Size, sex differences, habitat, activity, diet, lifespan, young and social life come from these open trait datasets, matched by scientific name or, through Wikidata, by the species' ids in other databases. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates. Full articles are loaded from Wikipedia (CC BY-SA 4.0) in your language when available and saved for offline use.")
         }
     }
 

@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 import UIKit
 
-/// Photos and their iNaturalist details (photo URLs, attribution, description) are
+/// Photos, their iNaturalist details (photo URLs, attribution, description) and Wikipedia articles are
 /// saved on the device after loading once, so they show again later, also offline.
 /// They live in Application Support rather than Caches so iOS does not purge them;
 /// Settings shows their size and can clear them.
@@ -61,6 +61,30 @@ enum OfflineCache {
         try? data.write(to: mediaFile(taxonID: taxonID, language: language), options: .atomic)
     }
 
+    // MARK: Wikipedia articles
+
+    /// Saved per taxon and preferred language (the article may be the English one when
+    /// there is none in that language). Compressed: a long article is 10–20 KB.
+    private static func articleFile(taxonID: Int, language: String) -> URL {
+        subdirectory("Articles").appending(path: "\(taxonID)-\(language).lzfse")
+    }
+
+    static func article(taxonID: Int, language: String) -> WikipediaArticle? {
+        guard let compressed = try? Data(contentsOf: articleFile(taxonID: taxonID, language: language)),
+              let data = try? (compressed as NSData).decompressed(using: .lzfse) as Data else { return nil }
+        return try? JSONDecoder().decode(WikipediaArticle.self, from: data)
+    }
+
+    static func hasArticle(taxonID: Int, language: String) -> Bool {
+        FileManager.default.fileExists(atPath: articleFile(taxonID: taxonID, language: language).path())
+    }
+
+    static func storeArticle(_ article: WikipediaArticle, taxonID: Int, language: String) {
+        guard let data = try? JSONEncoder().encode(article),
+              let compressed = try? (data as NSData).compressed(using: .lzfse) as Data else { return }
+        try? compressed.write(to: articleFile(taxonID: taxonID, language: language), options: .atomic)
+    }
+
     // MARK: Size / clearing
 
     /// Bytes used on disk.
@@ -84,6 +108,7 @@ enum OfflineCache {
         PhotoLoader.clearMemory()
         URLCache.shared.removeAllCachedResponses()
         await TaxonMediaService.shared.clearCache()
+        await WikipediaService.shared.clearMemory()
     }
 }
 

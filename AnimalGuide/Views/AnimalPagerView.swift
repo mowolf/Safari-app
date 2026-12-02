@@ -303,52 +303,53 @@ struct SeenBarButton: View {
 
 // MARK: - Full-screen photo
 
-/// The animal's photo on black, with pinch and double-tap zoom.
+/// The animal's photos full screen: swipe sideways through its iNaturalist photos (loaded
+/// when online), pinch or double-tap to zoom, swipe down to close.
 struct TaxonPhotoViewer: View {
     let media: TaxonMedia
     let group: AnimalGroup
+    let taxonID: Int
 
     @Environment(\.dismiss) private var dismiss
-    @State private var image: UIImage?
-    @State private var scale: CGFloat = 1
-    @State private var baseScale: CGFloat = 1
-    @State private var offset: CGSize = .zero
-    @State private var baseOffset: CGSize = .zero
+    @State private var photos: [TaxonPhoto]
+    @State private var selection = 0
+    @State private var isZoomed = false
+
+    init(media: TaxonMedia, group: AnimalGroup, taxonID: Int) {
+        self.media = media
+        self.group = group
+        self.taxonID = taxonID
+        let first = media.photoURL.map { [TaxonPhoto(url: $0, attribution: media.photoAttribution)] } ?? []
+        _photos = State(initialValue: media.photos.flatMap { $0.isEmpty ? nil : $0 } ?? first)
+    }
 
     var body: some View {
         NavigationStack {
-            GeometryReader { geometry in
-                Group {
-                    if let image {
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFit()
-                            .scaleEffect(scale)
-                            .offset(offset)
-                            .gesture(magnify.simultaneously(with: pan(in: geometry.size)))
-                            .onTapGesture(count: 2) {
-                                withAnimation(.snappy) {
-                                    scale = scale > 1 ? 1 : 2.5
-                                    baseScale = scale
-                                    offset = .zero
-                                    baseOffset = .zero
-                                }
-                            }
-                    } else {
-                        ProgressView()
-                    }
+            TabView(selection: $selection) {
+                ForEach(Array(photos.enumerated()), id: \.element.url) { index, photo in
+                    ZoomablePhoto(photo: photo, isZoomed: $isZoomed, close: { dismiss() })
+                        .tag(index)
                 }
-                .frame(width: geometry.size.width, height: geometry.size.height)
             }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .scrollDisabled(isZoomed)
             .background(.black)
             .overlay(alignment: .bottom) {
-                if let attribution = media.photoCredit {
-                    Text(attribution)
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.8))
-                        .multilineTextAlignment(.center)
-                        .padding()
+                VStack(spacing: 4) {
+                    if photos.count > 1 {
+                        Text("\(selection + 1) of \(photos.count)")
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                    }
+                    if photos.indices.contains(selection), let credit = photos[selection].credit {
+                        Text(credit)
+                            .font(.caption)
+                            .multilineTextAlignment(.center)
+                    }
                 }
+                .foregroundStyle(.white.opacity(0.8))
+                .padding()
+                .allowsHitTesting(false)
             }
             .ignoresSafeArea(edges: .bottom)
             .toolbar {
@@ -360,22 +361,83 @@ struct TaxonPhotoViewer: View {
         }
         .preferredColorScheme(.dark)
         .task {
-            // The medium photo is cached already; show it at once, then the large one.
-            if let medium = media.photoURL {
-                image = PhotoLoader.cachedImage(for: medium)
-                if image == nil { image = await PhotoLoader.image(for: medium) }
+            // More photos when online; the one on screen stays first.
+            let gallery = await TaxonMediaService.shared.gallery(for: taxonID)
+            guard gallery.count > photos.count else { return }
+            let current = photos.first
+            photos = (current.map { [$0] } ?? []) + gallery.filter { $0.url != current?.url }
+        }
+    }
+}
+
+/// One photo of the viewer: shows the medium size at once, then the large one.
+private struct ZoomablePhoto: View {
+    let photo: TaxonPhoto
+    @Binding var isZoomed: Bool
+    let close: () -> Void
+
+    @State private var image: UIImage?
+    @State private var scale: CGFloat = 1
+    @State private var baseScale: CGFloat = 1
+    @State private var offset: CGSize = .zero
+    @State private var baseOffset: CGSize = .zero
+
+    var body: some View {
+        GeometryReader { geometry in
+            Group {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .scaleEffect(scale)
+                        .offset(offset)
+                        .gesture(magnify)
+                        // Zoomed: drag moves the photo (paging is off). Not zoomed: a
+                        // vertical drag closes the viewer while sideways ones page.
+                        .gesture(pan, including: scale > 1 ? .all : .subviews)
+                        .simultaneousGesture(dismissDrag(in: geometry.size), including: scale > 1 ? .subviews : .all)
+                        .onTapGesture(count: 2) {
+                            withAnimation(.snappy) {
+                                setScale(scale > 1 ? 1 : 2.5)
+                                offset = .zero
+                                baseOffset = .zero
+                            }
+                        }
+                } else {
+                    ProgressView()
+                }
             }
-            if let large = media.largePhotoURL, let loaded = await PhotoLoader.image(for: large) {
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+        .task(id: photo.url) {
+            image = PhotoLoader.cachedImage(for: photo.url)
+            if image == nil { image = await PhotoLoader.image(for: photo.url) }
+            if let large = photo.largeURL, let loaded = await PhotoLoader.image(for: large) {
                 image = loaded
             }
         }
+        .onDisappear {
+            // Swiped to another photo: leave this one unzoomed.
+            setScale(1)
+            offset = .zero
+            baseOffset = .zero
+        }
+    }
+
+    private func setScale(_ value: CGFloat) {
+        scale = value
+        baseScale = value
+        isZoomed = value > 1
     }
 
     private var magnify: some Gesture {
         MagnifyGesture()
-            .onChanged { scale = min(max(baseScale * $0.magnification, 1), 6) }
+            .onChanged {
+                scale = min(max(baseScale * $0.magnification, 1), 6)
+                isZoomed = scale > 1
+            }
             .onEnded { _ in
-                baseScale = scale
+                setScale(scale)
                 if scale == 1 {
                     withAnimation(.snappy) { offset = .zero }
                     baseOffset = .zero
@@ -383,26 +445,43 @@ struct TaxonPhotoViewer: View {
             }
     }
 
-    /// Moves a zoomed photo; on an unzoomed one a downward swipe closes the viewer.
-    private func pan(in size: CGSize) -> some Gesture {
+    private var pan: some Gesture {
         DragGesture()
             .onChanged { value in
-                if scale > 1 {
-                    offset = CGSize(width: baseOffset.width + value.translation.width,
-                                    height: baseOffset.height + value.translation.height)
-                } else {
-                    offset = CGSize(width: 0, height: max(0, value.translation.height))
-                }
+                offset = CGSize(width: baseOffset.width + value.translation.width,
+                                height: baseOffset.height + value.translation.height)
+            }
+            .onEnded { _ in baseOffset = offset }
+    }
+
+    private func dismissDrag(in size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 20)
+            .onChanged { value in
+                guard abs(value.translation.height) > abs(value.translation.width) else { return }
+                offset = CGSize(width: 0, height: max(0, value.translation.height))
             }
             .onEnded { value in
-                if scale > 1 {
-                    baseOffset = offset
-                } else if value.translation.height > size.height * 0.15 {
-                    dismiss()
+                if value.translation.height > size.height * 0.15,
+                   abs(value.translation.height) > abs(value.translation.width) {
+                    close()
                 } else {
                     withAnimation(.snappy) { offset = .zero }
                 }
             }
+    }
+}
+
+extension TaxonPhoto {
+    /// iNaturalist serves each photo in several sizes; the list keeps the medium one.
+    var largeURL: URL? {
+        guard url.lastPathComponent.hasPrefix("medium.") else { return nil }
+        let name = url.lastPathComponent.replacingOccurrences(of: "medium.", with: "large.")
+        return url.deletingLastPathComponent().appendingPathComponent(name)
+    }
+
+    /// The photographer and licence, without ", uploaded by …".
+    var credit: String? {
+        TaxonMedia.credit(from: attribution)
     }
 }
 
@@ -419,8 +498,12 @@ extension TaxonMedia {
     /// The photographer and licence, without iNaturalist's ", uploaded by …" (who uploaded
     /// the photo is not part of the credit).
     var photoCredit: String? {
-        guard let photoAttribution else { return nil }
-        let credit = photoAttribution
+        Self.credit(from: photoAttribution)
+    }
+
+    static func credit(from attribution: String?) -> String? {
+        guard let attribution else { return nil }
+        let credit = attribution
             .replacing(/,?\s*uploaded by .*$/.ignoresCase(), with: "")
             .trimmingCharacters(in: .whitespaces)
         return credit.isEmpty ? nil : credit

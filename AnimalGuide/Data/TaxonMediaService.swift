@@ -7,6 +7,15 @@ struct TaxonMedia: Sendable, Hashable, Codable {
     let photoAttribution: String?
     let summary: String?
     let wikipediaURL: URL?
+    /// The taxon's photos on iNaturalist (about a dozen), the default photo first. Nil in
+    /// details saved before the gallery existed.
+    var photos: [TaxonPhoto]? = nil
+}
+
+/// One of a taxon's photos (the medium size; `TaxonPhoto.largeURL` is the full-screen size).
+struct TaxonPhoto: Sendable, Hashable, Codable {
+    let url: URL
+    let attribution: String?
 }
 
 /// Loads taxon photos lazily. Requests made within a short window are
@@ -115,6 +124,20 @@ actor TaxonMediaService {
         return result
     }
 
+    /// All photos of a taxon, for the full-screen viewer: the saved list, else loaded now.
+    /// Empty when offline (or the taxon has no photos).
+    func gallery(for taxonID: Int) async -> [TaxonPhoto] {
+        let language = ContentLanguage.preferred
+        if let photos = (cache[taxonID] ?? OfflineCache.media(taxonID: taxonID, language: language))?.photos {
+            return photos
+        }
+        await waitForRequestSlot()
+        guard let fetched = await fetch([taxonID], language: language), let media = fetched[taxonID] else { return [] }
+        cache[taxonID] = media
+        OfflineCache.storeMedia(media, taxonID: taxonID, language: language)
+        return media.photos ?? []
+    }
+
     /// Forgets the details loaded so far (the saved copies are cleared by `OfflineCache`).
     func clearCache() {
         cache.removeAll()
@@ -135,12 +158,23 @@ actor TaxonMediaService {
             let decoded = try decoder.decode(TaxaResponse.self, from: data)
             var media: [Int: TaxonMedia] = [:]
             for taxon in decoded.results {
+                let photoURL = taxon.defaultPhoto?.mediumUrl.flatMap(URL.init(string:))
+                var photos: [TaxonPhoto] = []
+                if let photoURL {
+                    photos.append(TaxonPhoto(url: photoURL, attribution: taxon.defaultPhoto?.attribution))
+                }
+                for entry in taxon.taxonPhotos ?? [] {
+                    guard let url = entry.photo.mediumUrl.flatMap(URL.init(string:)),
+                          !photos.contains(where: { $0.url == url }) else { continue }
+                    photos.append(TaxonPhoto(url: url, attribution: entry.photo.attribution))
+                }
                 media[taxon.id] = TaxonMedia(
-                    photoURL: taxon.defaultPhoto?.mediumUrl.flatMap(URL.init(string:)),
+                    photoURL: photoURL,
                     thumbnailURL: taxon.defaultPhoto?.squareUrl.flatMap(URL.init(string:)),
                     photoAttribution: taxon.defaultPhoto?.attribution,
                     summary: taxon.wikipediaSummary.map(Self.plainText),
-                    wikipediaURL: taxon.wikipediaUrl.flatMap(URL.init(string:))
+                    wikipediaURL: taxon.wikipediaUrl.flatMap(URL.init(string:)),
+                    photos: photos
                 )
             }
             return media
@@ -167,8 +201,13 @@ private struct TaxaResponse: Decodable {
             let attribution: String?
         }
 
+        struct TaxonPhotoEntry: Decodable {
+            let photo: Photo
+        }
+
         let id: Int
         let defaultPhoto: Photo?
+        let taxonPhotos: [TaxonPhotoEntry]?
         let wikipediaSummary: String?
         let wikipediaUrl: String?
     }

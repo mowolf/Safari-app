@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ times a year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-mal im Jahr"
+          }
+        }
+      }
+    },
     "%lld animal seen": {
       "localizations": {
         "de": {
@@ -251,6 +261,86 @@
         }
       }
     },
+    "%lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld months": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld month"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld months"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Monat"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Monate"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld most observed": {
       "localizations": {
         "de": {
@@ -421,6 +511,46 @@
         }
       }
     },
+    "%lld years": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld year"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld years"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Jahr"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Jahre"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "+%lld": {
       "localizations": {
         "de": {
@@ -457,6 +587,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Info"
+          }
+        }
+      }
+    },
+    "About %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %@"
+          }
+        }
+      }
+    },
+    "About %@ per clutch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %@ pro Gelege"
+          }
+        }
+      }
+    },
+    "About %@ per litter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %@ pro Wurf"
+          }
+        }
+      }
+    },
+    "About %@ per litter or clutch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %@ pro Wurf oder Gelege"
           }
         }
       }
@@ -1105,6 +1275,16 @@
         }
       }
     },
+    "Can bite or injure": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kann beißen oder verletzen"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "de": {
@@ -1142,6 +1322,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Katalog"
+          }
+        }
+      }
+    },
+    "Caution": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorsicht"
           }
         }
       }
@@ -1388,6 +1578,16 @@
         }
       }
     },
+    "Contents": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhalt"
+          }
+        }
+      }
+    },
     "Continents": {
       "localizations": {
         "de": {
@@ -1468,12 +1668,32 @@
         }
       }
     },
+    "Critically Endangered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom Aussterben bedroht"
+          }
+        }
+      }
+    },
     "Current Location": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Aktueller Standort"
+          }
+        }
+      }
+    },
+    "Data Deficient": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungenügende Datenlage"
           }
         }
       }
@@ -1544,6 +1764,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diesen Tag löschen?"
+          }
+        }
+      }
+    },
+    "Depth": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiefe"
           }
         }
       }
@@ -1731,6 +1961,26 @@
         }
       }
     },
+    "Eggs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eier"
+          }
+        }
+      }
+    },
+    "Eggs hatch into larvae or tadpoles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus den Eiern schlüpfen Larven oder Kaulquappen"
+          }
+        }
+      }
+    },
     "Elephant": {
       "localizations": {
         "de": {
@@ -1747,6 +1997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "EltonTraits (Vögel und Säugetiere)"
+          }
+        }
+      }
+    },
+    "Endangered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stark gefährdet"
           }
         }
       }
@@ -1781,6 +2041,16 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Every %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %@"
+          }
+        }
+      }
     },
     "Explore": {
       "localizations": {
@@ -1818,6 +2088,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Liste exportieren"
+          }
+        }
+      }
+    },
+    "Extinct": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgestorben"
+          }
+        }
+      }
+    },
+    "Extinct in the Wild": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Natur ausgestorben"
           }
         }
       }
@@ -2062,6 +2352,16 @@
         }
       }
     },
+    "Gives birth to live young": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bringt lebende Junge zur Welt"
+          }
+        }
+      }
+    },
     "Goose or bigger": {
       "localizations": {
         "de": {
@@ -2132,6 +2432,16 @@
         }
       }
     },
+    "Groups of about %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruppen von etwa %@ Tieren"
+          }
+        }
+      }
+    },
     "Habitat": {
       "localizations": {
         "de": {
@@ -2182,12 +2492,42 @@
         }
       }
     },
+    "Home Range": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streifgebiet"
+          }
+        }
+      }
+    },
     "How many animals of your region you have seen, and the latest ones.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Wie viele Tiere deiner Region du gesehen hast, und die neuesten."
+          }
+        }
+      }
+    },
+    "IUCN Red List": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rote Liste der IUCN"
+          }
+        }
+      }
+    },
+    "IUCN Red List (via Wikidata)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rote Liste der IUCN (über Wikidata)"
           }
         }
       }
@@ -2278,6 +2618,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "In Bäumen und Büschen"
+          }
+        }
+      }
+    },
+    "Incubation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brutdauer"
           }
         }
       }
@@ -2382,6 +2732,26 @@
         }
       }
     },
+    "Lays eggs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legt Eier"
+          }
+        }
+      }
+    },
+    "Least Concern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gefährdet"
+          }
+        }
+      }
+    },
     "Leaves, grass and other plants": {
       "localizations": {
         "de": {
@@ -2458,6 +2828,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fortschritt deiner Liste"
+          }
+        }
+      }
+    },
+    "Lifespan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebensdauer"
           }
         }
       }
@@ -2662,6 +3042,16 @@
         }
       }
     },
+    "Meiri 2018, lizard life history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meiri 2018, Lebensdaten von Echsen"
+          }
+        }
+      }
+    },
     "Melanesia": {
       "localizations": {
         "de": {
@@ -2765,6 +3155,16 @@
         }
       }
     },
+    "Mostly alone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meist allein"
+          }
+        }
+      }
+    },
     "Mottled": {
       "localizations": {
         "de": {
@@ -2831,6 +3231,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ländergrenzen von Natural Earth"
+          }
+        }
+      }
+    },
+    "Near Threatened": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potenziell gefährdet"
           }
         }
       }
@@ -3120,6 +3530,16 @@
         }
       }
     },
+    "Offspring": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachwuchs"
+          }
+        }
+      }
+    },
     "On This Device": {
       "localizations": {
         "de": {
@@ -3146,6 +3566,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf deiner Liste"
+          }
+        }
+      }
+    },
+    "Once a year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einmal im Jahr"
           }
         }
       }
@@ -3220,12 +3650,42 @@
         }
       }
     },
+    "Open on Wikipedia": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Wikipedia öffnen"
+          }
+        }
+      }
+    },
     "Open sea": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Offenes Meer"
+          }
+        }
+      }
+    },
+    "Opens the English Wikipedia article, also available offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet den englischen Wikipedia-Artikel, auch offline verfügbar"
+          }
+        }
+      }
+    },
+    "Opens the Wikipedia article, also available offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet den Wikipedia-Artikel, auch offline verfügbar"
           }
         }
       }
@@ -3430,6 +3890,16 @@
         }
       }
     },
+    "Poisonous to eat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giftig beim Verzehr"
+          }
+        }
+      }
+    },
     "Polynesia": {
       "localizations": {
         "de": {
@@ -3457,6 +3927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mögliche Treffer"
+          }
+        }
+      }
+    },
+    "Pregnancy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tragzeit"
           }
         }
       }
@@ -3527,6 +4007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ratte bis Katze"
+          }
+        }
+      }
+    },
+    "Read Full Article": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzen Artikel lesen"
           }
         }
       }
@@ -3831,22 +4321,22 @@
         }
       }
     },
-    "Saves the **photos** and descriptions of the animals in %@ on this device. Lists, range maps and characteristics work offline anyway.": {
+    "Saves the **photos** and full Wikipedia articles of the animals in %@ on this device. Lists, range maps and characteristics work offline anyway.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichert die **Fotos** und Beschreibungen der Tiere in %@ auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline."
+            "value": "Speichert die **Fotos** und vollständigen Wikipedia-Artikel der Tiere in %@ auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline."
           }
         }
       }
     },
-    "Saves the **photos** and descriptions of the animals living near %@ on this device. Lists, range maps and characteristics work offline anyway.": {
+    "Saves the **photos** and full Wikipedia articles of the animals living near %@ on this device. Lists, range maps and characteristics work offline anyway.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichert die **Fotos** und Beschreibungen der Tiere, die bei %@ leben, auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline."
+            "value": "Speichert die **Fotos** und vollständigen Wikipedia-Artikel der Tiere, die bei %@ leben, auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline."
           }
         }
       }
@@ -3971,6 +4461,16 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Sexual Maturity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschlechtsreife"
+          }
+        }
+      }
     },
     "Shiny or Metallic": {
       "localizations": {
@@ -4302,12 +4802,12 @@
         }
       }
     },
-    "Size, sex differences, habitat, activity and diet come from these open trait datasets, matched by scientific name. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates.": {
+    "Size, sex differences, habitat, activity, diet, lifespan, young and social life come from these open trait datasets, matched by scientific name or, through Wikidata, by the species' ids in other databases. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates. Full articles are loaded from Wikipedia (CC BY-SA 4.0) in your language when available and saved for offline use.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Größe, Geschlechtsunterschiede, Lebensraum, Aktivität und Nahrung stammen aus diesen offenen Merkmalsdatensätzen, zugeordnet über den wissenschaftlichen Namen. Die Biome werden ermittelt, indem jede Verbreitungskarte über die Karte RESOLVE Ecoregions 2017 (CC BY 4.0) gelegt wird. Farben und Muster stammen aus den Beschreibungen der englischen Wikipedia. Die Werte sind typisch für die Art und können fehlen, besonders bei Insekten und anderen Wirbellosen."
+            "value": "Größe, Geschlechtsunterschiede, Lebensraum, Aktivität, Nahrung, Lebensdauer, Nachwuchs und Sozialleben stammen aus diesen offenen Merkmalsdatensätzen, zugeordnet über den wissenschaftlichen Namen oder, über Wikidata, über die Kennungen der Art in anderen Datenbanken. Die Biome werden ermittelt, indem jede Verbreitungskarte über die Karte RESOLVE Ecoregions 2017 (CC BY 4.0) gelegt wird. Farben und Muster stammen aus den Beschreibungen der englischen Wikipedia. Die Werte sind typisch für die Art und können fehlen, besonders bei Insekten und anderen Wirbellosen. Vollständige Artikel werden von Wikipedia (CC BY-SA 4.0) in deiner Sprache geladen, wenn vorhanden, und für die Offline-Nutzung gespeichert."
           }
         }
       }
@@ -4348,6 +4848,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schnauze bis Kloake"
+          }
+        }
+      }
+    },
+    "Social Life": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sozialleben"
           }
         }
       }
@@ -4637,6 +5147,16 @@
         }
       }
     },
+    "Text from Wikipedia, available under the Creative Commons Attribution-ShareAlike licence (CC BY-SA 4.0). Images, references and tables are left out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text aus Wikipedia, verfügbar unter der Lizenz Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen (CC BY-SA 4.0). Bilder, Einzelnachweise und Tabellen sind weggelassen."
+          }
+        }
+      }
+    },
     "The animals stay on your life list; only the tag is removed.": {
       "localizations": {
         "de": {
@@ -4653,6 +5173,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieses Tier ist nicht mehr im Katalog."
+          }
+        }
+      }
+    },
+    "This article is not available in your language.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Artikel gibt es nicht in deiner Sprache."
           }
         }
       }
@@ -4827,6 +5357,16 @@
         }
       }
     },
+    "Up to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis zu %@"
+          }
+        }
+      }
+    },
     "Use Current Location": {
       "localizations": {
         "de": {
@@ -4857,6 +5397,16 @@
         }
       }
     },
+    "Venomous": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giftig"
+          }
+        }
+      }
+    },
     "Version": {
       "localizations": {
         "de": {
@@ -4883,6 +5433,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf iNaturalist ansehen"
+          }
+        }
+      }
+    },
+    "Vulnerable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefährdet"
           }
         }
       }
@@ -5136,6 +5696,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du hast jedes Tier mit diesem Tag gesehen."
+          }
+        }
+      }
+    },
+    "Young": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Junge"
           }
         }
       }

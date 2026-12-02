@@ -8,6 +8,20 @@ struct AnimalTraitsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if traits.redListStatus != nil || traits.danger != nil {
+                HStack(alignment: .top, spacing: 12) {
+                    if let status = traits.redListStatus {
+                        fact("IUCN Red List", systemImage: "leaf") {
+                            RedListBadge(status: status)
+                        }
+                    }
+                    if let danger = traits.danger {
+                        fact("Caution", systemImage: "exclamationmark.triangle") {
+                            Text(danger.title).foregroundStyle(.orange)
+                        }
+                    }
+                }
+            }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12, alignment: .topLeading),
                                 GridItem(.flexible(), spacing: 12, alignment: .topLeading)],
                       alignment: .leading, spacing: 12) {
@@ -66,6 +80,38 @@ struct AnimalTraitsSection: View {
                 }
                 if let migration = traits.migration {
                     fact("Migration", systemImage: "arrow.triangle.swap") { Text(migration.title) }
+                }
+                if let depth = traits.depthRange {
+                    fact("Depth", systemImage: "arrow.down.to.line") { Text(Self.formatDepth(depth)) }
+                }
+                if let group = groupText {
+                    fact("Social Life", systemImage: "person.3") { Text(group) }
+                }
+                if let area = traits.homeRangeSquareKilometers {
+                    fact("Home Range", systemImage: "map") {
+                        Text(String(localized: "About \(Self.formatArea(area))"))
+                    }
+                }
+                if !youngTexts.isEmpty {
+                    fact(youngTitle, systemImage: traits.birth == .live ? "figure.and.child.holdinghands" : "oval.portrait") {
+                        Text(youngTexts.joined(separator: "\n"))
+                    }
+                }
+                if let days = traits.gestationDays {
+                    fact("Pregnancy", systemImage: "calendar") { Text(Self.formatDuration(days: days)) }
+                }
+                if let days = traits.incubationDays {
+                    fact("Incubation", systemImage: "calendar") { Text(Self.formatDuration(days: days)) }
+                }
+                if let days = traits.maturityDays {
+                    fact("Sexual Maturity", systemImage: "chart.line.uptrend.xyaxis") {
+                        Text(Self.formatDuration(days: days))
+                    }
+                }
+                if let years = traits.lifespanYears {
+                    fact("Lifespan", systemImage: "hourglass") {
+                        Text(String(localized: "Up to \(Self.formatDuration(days: years * 365.25))"))
+                    }
                 }
             }
             if !traits.biomes.isEmpty {
@@ -127,6 +173,43 @@ struct AnimalTraitsSection: View {
         return texts
     }
 
+    /// "Mostly alone" or "About 20 animals".
+    private var groupText: String? {
+        guard let size = traits.groupSize else { return nil }
+        if size < 1.5 { return String(localized: "Mostly alone") }
+        return String(localized: "Groups of about \(Self.formatCount(size))")
+    }
+
+    private var youngTitle: LocalizedStringKey {
+        switch traits.birth {
+        case .live: "Young"
+        case .eggs, .larvae: "Eggs"
+        case nil: "Offspring"
+        }
+    }
+
+    /// Eggs or young per clutch or litter, and how often.
+    private var youngTexts: [String] {
+        var texts: [String] = []
+        if let birth = traits.birth { texts.append(birth.title) }
+        if let young = traits.young {
+            let count = Self.formatCount(young)
+            switch traits.birth {
+            case .live: texts.append(String(localized: "About \(count) per litter"))
+            case .eggs, .larvae: texts.append(String(localized: "About \(count) per clutch"))
+            case nil: texts.append(String(localized: "About \(count) per litter or clutch"))
+            }
+        }
+        if let broods = traits.broodsPerYear {
+            switch broods {
+            case ..<0.85: texts.append(String(localized: "Every \(Self.formatDuration(days: 365.25 / broods))"))
+            case ..<1.5: texts.append(String(localized: "Once a year"))
+            default: texts.append(String(localized: "\(Self.formatCount(broods)) times a year"))
+            }
+        }
+        return texts
+    }
+
     /// Where the characteristics come from, for the end of the page.
     static func sourceNote(for traits: AnimalTraits) -> String {
         let names = traits.sources.map { Self.sourceNames[$0] ?? $0 }
@@ -142,7 +225,45 @@ struct AnimalTraitsSection: View {
         "Amniote": "Amniote Life History Database",
         "Dale plumage": "Dale et al. 2015",
         "Meiri lizards": "Meiri 2018",
+        "IUCN via Wikidata": "IUCN Red List (via Wikidata)",
     ]
+
+    /// Whole numbers below 10 ("3"), two significant digits above ("7,700").
+    static func formatCount(_ value: Double) -> String {
+        if value < 9.5 { return max(1, Int(value.rounded())).formatted() }
+        return value.formatted(.number.precision(.significantDigits(1...2)))
+    }
+
+    /// "16 days", "5 months" or "30 years".
+    static func formatDuration(days: Double) -> String {
+        switch days {
+        case ..<60:
+            let count = max(1, Int(days.rounded()))
+            return String(localized: "\(count) days")
+        case ..<730:
+            let count = max(2, Int((days / 30.44).rounded()))
+            return String(localized: "\(count) months")
+        default:
+            let count = Int((days / 365.25).rounded())
+            return String(localized: "\(count) years")
+        }
+    }
+
+    static func formatArea(_ squareKilometers: Double) -> String {
+        let measurement: Measurement<UnitArea> = squareKilometers < 1
+            ? Measurement(value: squareKilometers * 100, unit: .hectares)
+            : Measurement(value: squareKilometers, unit: .squareKilometers)
+        return measurement.formatted(.measurement(width: .abbreviated, usage: .asProvided,
+                                                  numberFormatStyle: .number.precision(.significantDigits(1...2))))
+    }
+
+    /// "2–55 m"
+    static func formatDepth(_ range: ClosedRange<Double>) -> String {
+        let deepest = Measurement(value: range.upperBound, unit: UnitLength.meters)
+            .formatted(.measurement(width: .abbreviated, usage: .asProvided,
+                                    numberFormatStyle: .number.precision(.significantDigits(1...3))))
+        return "\(range.lowerBound.formatted(.number.precision(.significantDigits(1...3))))–\(deepest)"
+    }
 
     static func formatLength(_ centimeters: Double) -> String {
         let measurement: Measurement<UnitLength> = switch centimeters {
@@ -201,6 +322,25 @@ private struct BiomeBar: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+        }
+    }
+}
+
+/// The IUCN Red List category as a coloured capsule with its code ("EN Endangered").
+struct RedListBadge: View {
+    let status: RedListStatus
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(status.rawValue)
+                .font(.caption2.weight(.heavy))
+                .foregroundStyle(status == .vulnerable || status == .nearThreatened ? Color.black : Color.white)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(status.color, in: .rect(cornerRadius: 4))
+                .accessibilityHidden(true)
+            Text(status.title)
+                .fontWeight(status.isThreatened ? .semibold : nil)
         }
     }
 }

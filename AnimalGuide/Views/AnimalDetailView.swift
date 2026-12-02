@@ -19,6 +19,8 @@ struct AnimalDetailView: View {
     @State private var isAddingSighting = false
     @State private var editingSighting: Sighting?
     @State private var isShowingPhoto = false
+    @State private var article: WikipediaArticle?
+    @State private var isShowingArticle = false
     @AppStorage("showsTaxonomy") private var showsTaxonomy = false
 
     init(animal: Animal, showsToolbar: Bool = true) {
@@ -66,7 +68,12 @@ struct AnimalDetailView: View {
         .toolbar(.hidden, for: .tabBar)
         .fullScreenCover(isPresented: $isShowingPhoto) {
             if let media {
-                TaxonPhotoViewer(media: media, group: animal.group)
+                TaxonPhotoViewer(media: media, group: animal.group, taxonID: animal.id)
+            }
+        }
+        .sheet(isPresented: $isShowingArticle) {
+            if let article {
+                WikipediaArticleView(article: article)
             }
         }
         .sheet(isPresented: $isAddingSighting) {
@@ -78,10 +85,14 @@ struct AnimalDetailView: View {
         .task(id: animal.id) {
             // The photo details come from the network: don't queue them behind the database.
             async let loadedMedia = TaxonMediaService.shared.media(for: animal.id)
+            article = await WikipediaService.shared.savedArticle(for: animal.id)
             countries = (try? await library.countries(for: animal)) ?? []
             range = try? await library.range(for: animal)
             traits = try? await library.traits(for: animal)
             media = await loadedMedia
+            if article == nil {
+                article = await WikipediaService.shared.article(for: animal.id, fallbackURL: media?.wikipediaURL)
+            }
         }
     }
 
@@ -198,8 +209,23 @@ struct AnimalDetailView: View {
     private var about: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("About").font(.title2.bold())
+            // iNaturalist's summary is short; offline the saved article's introduction stands in.
             if let summary = media?.summary, !summary.isEmpty {
                 Text(summary)
+            } else if let lead = article?.lead {
+                Text(lead)
+                    .lineLimit(10)
+            }
+            if let article, article.hasSections || media?.summary?.isEmpty == false {
+                Button { isShowingArticle = true } label: {
+                    Label("Read Full Article", systemImage: "book")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
+                .accessibilityHint(article.language == ContentLanguage.preferred
+                    ? Text("Opens the Wikipedia article, also available offline")
+                    : Text("Opens the English Wikipedia article, also available offline"))
+                .padding(.vertical, 4)
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 20) { links }
@@ -217,7 +243,7 @@ struct AnimalDetailView: View {
 
     @ViewBuilder
     private var links: some View {
-        if let url = media?.wikipediaURL {
+        if let url = article?.url ?? media?.wikipediaURL {
             Link("Read more on Wikipedia", destination: url)
         }
         Link("View on iNaturalist", destination: animal.iNaturalistURL)

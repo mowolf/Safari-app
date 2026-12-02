@@ -21,12 +21,38 @@ struct AnimalTraits: Hashable, Sendable {
     var migration: Migration?
     /// Share of the range in each biome, largest first.
     var biomes: [BiomeShare] = []
+
+    // How it lives and breeds (life history datasets; mostly vertebrates).
+    /// Maximum recorded lifespan (often from captivity).
+    var lifespanYears: Double?
+    /// Young or eggs per litter or clutch, on average.
+    var young: Double?
+    var broodsPerYear: Double?
+    var gestationDays: Double?
+    var incubationDays: Double?
+    /// Age at sexual maturity.
+    var maturityDays: Double?
+    /// Usual social group size (mammals).
+    var groupSize: Double?
+    var homeRangeSquareKilometers: Double?
+    var birth: BirthMode?
+    /// Depth range in metres (fish).
+    var depthRange: ClosedRange<Double>?
+    var danger: Danger?
+    var redListStatus: RedListStatus?
+
     var sources: [String] = []
 
     var isEmpty: Bool {
         massGrams == nil && lengthCentimeters == nil && wingspanCentimeters == nil && sexSize == nil
             && sexLooks == nil && colors.isEmpty && patterns.isEmpty && habitats.isEmpty && lifestyle.isEmpty
-            && activity.isEmpty && diet.isEmpty && migration == nil && biomes.isEmpty
+            && activity.isEmpty && diet.isEmpty && migration == nil && biomes.isEmpty && !hasLifeHistory
+            && depthRange == nil && danger == nil && redListStatus == nil
+    }
+
+    var hasLifeHistory: Bool {
+        lifespanYears != nil || young != nil || gestationDays != nil || incubationDays != nil
+            || maturityDays != nil || groupSize != nil || homeRangeSquareKilometers != nil || birth != nil
     }
 
     /// Biomes covering at least `minimumShare` % of the range.
@@ -415,4 +441,71 @@ enum Migration: Int, Sendable {
         case .migratory: String(localized: "Migratory")
         }
     }
+}
+
+// MARK: - Life history
+
+enum BirthMode: String, Sendable {
+    case eggs, live, larvae
+
+    var title: String {
+        switch self {
+        case .eggs: String(localized: "Lays eggs")
+        case .live: String(localized: "Gives birth to live young")
+        case .larvae: String(localized: "Eggs hatch into larvae or tadpoles")
+        }
+    }
+}
+
+enum Danger: String, Sendable {
+    case venomous, bites, poisonous
+
+    var title: String {
+        switch self {
+        case .venomous: String(localized: "Venomous")
+        case .bites: String(localized: "Can bite or injure")
+        case .poisonous: String(localized: "Poisonous to eat")
+        }
+    }
+}
+
+/// IUCN Red List category.
+enum RedListStatus: String, Sendable {
+    case leastConcern = "LC"
+    case nearThreatened = "NT"
+    case vulnerable = "VU"
+    case endangered = "EN"
+    case criticallyEndangered = "CR"
+    case extinctInTheWild = "EW"
+    case extinct = "EX"
+    case dataDeficient = "DD"
+
+    var title: String {
+        switch self {
+        case .leastConcern: String(localized: "Least Concern")
+        case .nearThreatened: String(localized: "Near Threatened")
+        case .vulnerable: String(localized: "Vulnerable")
+        case .endangered: String(localized: "Endangered")
+        case .criticallyEndangered: String(localized: "Critically Endangered")
+        case .extinctInTheWild: String(localized: "Extinct in the Wild")
+        case .extinct: String(localized: "Extinct")
+        case .dataDeficient: String(localized: "Data Deficient")
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .leastConcern: .green
+        case .nearThreatened: Color(red: 0.6, green: 0.75, blue: 0.2)
+        case .vulnerable: .yellow
+        case .endangered: .orange
+        case .criticallyEndangered: .red
+        case .extinctInTheWild: .purple
+        case .extinct: .black
+        case .dataDeficient: .gray
+        }
+    }
+
+    /// Vulnerable, endangered or critically endangered.
+    var isThreatened: Bool { [.vulnerable, .endangered, .criticallyEndangered].contains(self) }
 }

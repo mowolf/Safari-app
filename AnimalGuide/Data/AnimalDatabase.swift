@@ -81,6 +81,10 @@ actor AnimalDatabase {
     private let regionObservationsSQL: String
     /// Catalogs built before `build_traits.py` existed have no trait table.
     private let hasTraits: Bool
+    /// Trait columns selected (life history columns are NULL in older catalogs).
+    private let traitColumns: String
+    /// Wikipedia article titles per language (`build_links.py`); older catalogs have none.
+    private let hasWikipediaTitles: Bool
 
     init(url: URL, rangesURL: URL?, languageCode: String) throws {
         let connection = try SQLiteConnection(url: url)
@@ -91,7 +95,11 @@ actor AnimalDatabase {
         let regionTaxonColumns = Self.columns(of: "region_taxon", in: connection)
         self.taxonObservationsSQL = taxonColumns.contains("observation_count") ? "t.observation_count" : "0"
         self.regionObservationsSQL = regionTaxonColumns.contains("observation_count") ? "rt.observation_count" : "0"
-        self.hasTraits = !Self.columns(of: "taxon_trait", in: connection).isEmpty
+        let traitTableColumns = Self.columns(of: "taxon_trait", in: connection)
+        self.hasTraits = !traitTableColumns.isEmpty
+        let lifeColumns = Self.lifeHistoryColumns.map { traitTableColumns.contains($0) ? "tt.\($0)" : "NULL" }
+        self.traitColumns = ([Self.baseTraitColumns] + lifeColumns).joined(separator: ", ")
+        self.hasWikipediaTitles = !Self.columns(of: "taxon_wiki", in: connection).isEmpty
     }
 
     /// Column names of a table (empty if it does not exist).
@@ -188,16 +196,22 @@ actor AnimalDatabase {
         }
     }
 
-    private static let traitColumns = """
+    private static let baseTraitColumns = """
         tt.taxon_id, tt.mass_g, tt.length_cm, tt.length_kind, tt.wingspan_cm, tt.sex_size, tt.sex_looks,
         tt.colors, tt.patterns, tt.habitats, tt.lifestyle, tt.activity, tt.diet, tt.migration, tt.biomes, tt.sources
         """
+
+    /// Read after the base columns, from index 16 on.
+    private static let lifeHistoryColumns = [
+        "lifespan_y", "young", "broods_per_year", "gestation_d", "incubation_d", "maturity_d", "group_size",
+        "home_range_km2", "birth", "depth_min_m", "depth_max_m", "danger", "iucn_status",
+    ]
 
     /// Traits of every animal living in a region, keyed by taxon id.
     func traits(in regionID: String) throws -> [Int: AnimalTraits] {
         guard hasTraits else { return [:] }
         let rows = try query("""
-            SELECT \(Self.traitColumns)
+            SELECT \(traitColumns)
             FROM region r
             JOIN region_taxon rt ON rt.region_key = r.key
             JOIN taxon_trait tt ON tt.taxon_id = rt.taxon_id
@@ -208,8 +222,16 @@ actor AnimalDatabase {
 
     func traits(for taxonID: Int) throws -> AnimalTraits? {
         guard hasTraits else { return nil }
-        return try query("SELECT \(Self.traitColumns) FROM taxon_trait tt WHERE tt.taxon_id = ?1",
+        return try query("SELECT \(traitColumns) FROM taxon_trait tt WHERE tt.taxon_id = ?1",
                          bindings: [.int(taxonID)], map: Self.traits).first
+    }
+
+    /// Wikipedia article titles of a taxon by language code ("en": "Lion", "de": "Löwe").
+    func wikipediaTitles(for taxonID: Int) throws -> [String: String] {
+        guard hasWikipediaTitles else { return [:] }
+        let rows = try query("SELECT language, title FROM taxon_wiki WHERE taxon_id = ?1",
+                             bindings: [.int(taxonID)]) { ($0.string(0), $0.string(1)) }
+        return Dictionary(rows, uniquingKeysWith: { first, _ in first })
     }
 
     /// Countries whose area overlaps the range of the given taxon.
@@ -315,6 +337,18 @@ actor AnimalDatabase {
             diet: AnimalTraits.list(row.text(12)),
             migration: row.optionalDouble(13).flatMap { Migration(rawValue: Int($0)) },
             biomes: AnimalTraits.biomeShares(row.text(14)),
+            lifespanYears: row.optionalDouble(16),
+            young: row.optionalDouble(17),
+            broodsPerYear: row.optionalDouble(18),
+            gestationDays: row.optionalDouble(19),
+            incubationDays: row.optionalDouble(20),
+            maturityDays: row.optionalDouble(21),
+            groupSize: row.optionalDouble(22),
+            homeRangeSquareKilometers: row.optionalDouble(23),
+            birth: row.text(24).flatMap(BirthMode.init(rawValue:)),
+            depthRange: row.optionalDouble(26).map { deep in min(row.optionalDouble(25) ?? 0, deep)...deep },
+            danger: row.text(27).flatMap(Danger.init(rawValue:)),
+            redListStatus: row.text(28).flatMap(RedListStatus.init(rawValue:)),
             sources: row.text(15)?.split(separator: ",").map(String.init) ?? []
         )
     }

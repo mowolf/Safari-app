@@ -138,8 +138,32 @@ de = {
  "Amniote Life History Database": "Amniote Life History Database", "AmphiBIO (amphibians)": "AmphiBIO (Amphibien)",
  "FishBase (fish)": "FishBase (Fische)", "Plumage colouration, Dale et al. 2015": "Gefiederfärbung, Dale et al. 2015",
  "RESOLVE Ecoregions 2017": "RESOLVE Ecoregions 2017", "Wikipedia": "Wikipedia",
- "Size, sex differences, habitat, activity and diet come from these open trait datasets, matched by scientific name. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates.":
-   "Größe, Geschlechtsunterschiede, Lebensraum, Aktivität und Nahrung stammen aus diesen offenen Merkmalsdatensätzen, zugeordnet über den wissenschaftlichen Namen. Die Biome werden ermittelt, indem jede Verbreitungskarte über die Karte RESOLVE Ecoregions 2017 (CC BY 4.0) gelegt wird. Farben und Muster stammen aus den Beschreibungen der englischen Wikipedia. Die Werte sind typisch für die Art und können fehlen, besonders bei Insekten und anderen Wirbellosen.",
+ "Size, sex differences, habitat, activity, diet, lifespan, young and social life come from these open trait datasets, matched by scientific name or, through Wikidata, by the species' ids in other databases. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates. Full articles are loaded from Wikipedia (CC BY-SA 4.0) in your language when available and saved for offline use.":
+   "Größe, Geschlechtsunterschiede, Lebensraum, Aktivität, Nahrung, Lebensdauer, Nachwuchs und Sozialleben stammen aus diesen offenen Merkmalsdatensätzen, zugeordnet über den wissenschaftlichen Namen oder, über Wikidata, über die Kennungen der Art in anderen Datenbanken. Die Biome werden ermittelt, indem jede Verbreitungskarte über die Karte RESOLVE Ecoregions 2017 (CC BY 4.0) gelegt wird. Farben und Muster stammen aus den Beschreibungen der englischen Wikipedia. Die Werte sind typisch für die Art und können fehlen, besonders bei Insekten und anderen Wirbellosen. Vollständige Artikel werden von Wikipedia (CC BY-SA 4.0) in deiner Sprache geladen, wenn vorhanden, und für die Offline-Nutzung gespeichert.",
+ "Meiri 2018, lizard life history": "Meiri 2018, Lebensdaten von Echsen",
+ "IUCN Red List (via Wikidata)": "Rote Liste der IUCN (über Wikidata)",
+ # Life history and Red List
+ "Lays eggs": "Legt Eier", "Gives birth to live young": "Bringt lebende Junge zur Welt",
+ "Eggs hatch into larvae or tadpoles": "Aus den Eiern schlüpfen Larven oder Kaulquappen",
+ "Venomous": "Giftig", "Can bite or injure": "Kann beißen oder verletzen", "Poisonous to eat": "Giftig beim Verzehr",
+ "Least Concern": "Nicht gefährdet", "Near Threatened": "Potenziell gefährdet", "Vulnerable": "Gefährdet",
+ "Endangered": "Stark gefährdet", "Critically Endangered": "Vom Aussterben bedroht",
+ "Extinct in the Wild": "In der Natur ausgestorben", "Extinct": "Ausgestorben", "Data Deficient": "Ungenügende Datenlage",
+ "IUCN Red List": "Rote Liste der IUCN", "Caution": "Vorsicht", "Depth": "Tiefe", "Social Life": "Sozialleben",
+ "Home Range": "Streifgebiet", "About %@": "Etwa %@", "Young": "Junge", "Offspring": "Nachwuchs", "Eggs": "Eier",
+ "Pregnancy": "Tragzeit", "Incubation": "Brutdauer", "Sexual Maturity": "Geschlechtsreife", "Lifespan": "Lebensdauer",
+ "Up to %@": "Bis zu %@", "Mostly alone": "Meist allein", "Groups of about %@": "Gruppen von etwa %@ Tieren",
+ "About %@ per litter": "Etwa %@ pro Wurf", "About %@ per clutch": "Etwa %@ pro Gelege",
+ "About %@ per litter or clutch": "Etwa %@ pro Wurf oder Gelege", "Every %@": "Alle %@",
+ "Once a year": "Einmal im Jahr", "%@ times a year": "%@-mal im Jahr",
+ # Wikipedia article
+ "Read Full Article": "Ganzen Artikel lesen",
+ "Opens the Wikipedia article, also available offline": "Öffnet den Wikipedia-Artikel, auch offline verfügbar",
+ "Opens the English Wikipedia article, also available offline": "Öffnet den englischen Wikipedia-Artikel, auch offline verfügbar",
+ "This article is not available in your language.": "Diesen Artikel gibt es nicht in deiner Sprache.",
+ "Contents": "Inhalt", "Open on Wikipedia": "Auf Wikipedia öffnen",
+ "Text from Wikipedia, available under the Creative Commons Attribution-ShareAlike licence (CC BY-SA 4.0). Images, references and tables are left out.":
+   "Text aus Wikipedia, verfügbar unter der Lizenz Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen (CC BY-SA 4.0). Bilder, Einzelnachweise und Tabellen sind weggelassen.",
  "Sighting Location": "Ort der Sichtung", "Current Location": "Aktueller Standort",
  "Only animals whose range map includes this place are matched. Animals without a range map stay in the list as possible matches.":
    "Es passen nur Tiere, deren Verbreitungskarte diesen Ort enthält. Tiere ohne Verbreitungskarte bleiben als mögliche Treffer in der Liste.",
@@ -152,10 +176,10 @@ de = {
  "Lilac-breasted Roller": "Gabelracke", "Meerkat": "Erdmännchen", "Hippo": "Flusspferd",
  # Offline photos sheet
  "Offline Photos": "Offline-Fotos", "Other Regions": "Andere Regionen", "On This Device": "Auf diesem Gerät",
- "Saves the **photos** and descriptions of the animals in %@ on this device. Lists, range maps and characteristics work offline anyway.":
-   "Speichert die **Fotos** und Beschreibungen der Tiere in %@ auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline.",
- "Saves the **photos** and descriptions of the animals living near %@ on this device. Lists, range maps and characteristics work offline anyway.":
-   "Speichert die **Fotos** und Beschreibungen der Tiere, die bei %@ leben, auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline.",
+ "Saves the **photos** and full Wikipedia articles of the animals in %@ on this device. Lists, range maps and characteristics work offline anyway.":
+   "Speichert die **Fotos** und vollständigen Wikipedia-Artikel der Tiere in %@ auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline.",
+ "Saves the **photos** and full Wikipedia articles of the animals living near %@ on this device. Lists, range maps and characteristics work offline anyway.":
+   "Speichert die **Fotos** und vollständigen Wikipedia-Artikel der Tiere, die bei %@ leben, auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline.",
  "Use your position or a place on the map, e.g. your lodge, to save only the animals living there.":
    "Wähle deinen Standort oder einen Ort auf der Karte, z. B. deine Lodge, um nur die Tiere zu speichern, die dort leben.",
  "Large photos": "Große Fotos", "For animal pages; small ones are always saved.": "Für Tierseiten; kleine werden immer gespeichert.",
@@ -266,6 +290,9 @@ plurals = {
                                     "%lld Tier lebt nur hier", "%lld Tiere leben nur hier"),
  "%lld sightings": ("%lld sighting", "%lld sightings", "%lld Sichtung", "%lld Sichtungen"),
  "%lld seen": ("%lld seen", "%lld seen", "%lld gesehen", "%lld gesehen"),
+ "%lld days": ("%lld day", "%lld days", "%lld Tag", "%lld Tage"),
+ "%lld months": ("%lld month", "%lld months", "%lld Monat", "%lld Monate"),
+ "%lld years": ("%lld year", "%lld years", "%lld Jahr", "%lld Jahre"),
  "Showing %lld of %lld matches. Refine your search to see more.": None,
  "Show All %lld Animals": ("Show %lld Animal", "Show All %lld Animals", "%lld Tier zeigen", "Alle %lld Tiere zeigen"),
  "Show %lld Animals": ("Show %lld Animal", "Show %lld Animals", "%lld Tier zeigen", "%lld Tiere zeigen"),

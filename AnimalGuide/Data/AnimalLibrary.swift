@@ -33,6 +33,7 @@ final class AnimalLibrary {
             let info = try await database.info()
             let higher = try await database.higherTaxa()
             self.database = database
+            await WikipediaService.shared.setDatabase(database)
             self.regions = regions
             self.regionsByID = Dictionary(regions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             self.info = info

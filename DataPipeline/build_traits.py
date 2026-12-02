@@ -120,11 +120,21 @@ class Matcher:
             stems[stem(t["name"])].append(tid)
         self.stems = {k: v[0] for k, v in stems.items() if len(v) == 1}
         self.matched: Counter = Counter()
+        # External ids from build_links.py: {"fishbase": {"123": taxon_id}, ...}
+        self.ids: dict[str, dict[str, int]] = defaultdict(dict)
 
-    def __call__(self, name: str | None, source: str) -> int | None:
-        if not name:
-            return None
-        tid = self.exact.get(norm(name)) or self.stems.get(stem(name))
+    def __call__(self, name: str | None, source: str, ids: dict[str, object] | None = None) -> int | None:
+        """The taxon for a dataset row: by an external id (e.g. {"fishbase": SpecCode}) when the
+        row has one that Wikidata links to a catalog taxon, else by scientific name."""
+        tid = None
+        for database, value in (ids or {}).items():
+            if value is not None and value == value:  # skip NaN
+                key = str(int(value)) if isinstance(value, float) else str(value)
+                tid = self.ids[database].get(key)
+                if tid:
+                    break
+        if not tid and name:
+            tid = self.exact.get(norm(name)) or self.stems.get(stem(name))
         if tid:
             self.matched[source] += 1
         return tid
@@ -136,10 +146,15 @@ class Matcher:
 LIST_FIELDS = ("habitats", "lifestyle", "activity", "diet", "colors", "patterns")
 
 
+# How it lives and breeds (life history), fish depth and danger, Red List category.
+LIFE_FIELDS = ("lifespan_y", "young", "broods_per_year", "gestation_d", "incubation_d", "maturity_d",
+               "group_size", "home_range_km2", "birth", "depth_min_m", "depth_max_m", "danger", "iucn_status")
+
+
 class Traits:
     __slots__ = ("mass_g", "length_cm", "length_kind", "wingspan_cm", "male_mass_g", "female_mass_g",
                  "male_length_cm", "female_length_cm", "sex_size", "sex_looks", "migration",
-                 *LIST_FIELDS, "biomes", "sources")
+                 *LIST_FIELDS, *LIFE_FIELDS, "biomes", "sources")
 
     def __init__(self):
         for f in self.__slots__:
@@ -268,6 +283,15 @@ def load_pantheria(path: Path, match: Matcher, traits) -> None:
             t.length_kind = "body"
         cycle = number(row.get("1-1_ActivityCycle"))
         t.set("activity", {1: ["night"], 2: ["twilight"], 3: ["day"]}.get(int(cycle)) if cycle else None, "PanTHERIA")
+        longevity = number(row.get("17-1_MaxLongevity_m"))
+        t.set("lifespan_y", longevity and round(longevity / 12, 1), "PanTHERIA")
+        t.set("young", number(row.get("15-1_LitterSize")), "PanTHERIA")
+        t.set("broods_per_year", number(row.get("16-1_LittersPerYear")), "PanTHERIA")
+        t.set("gestation_d", number(row.get("9-1_GestationLen_d")), "PanTHERIA")
+        t.set("maturity_d", number(row.get("23-1_SexualMaturityAge_d")), "PanTHERIA")
+        t.set("group_size", number(row.get("10-2_SocialGrpSize")), "PanTHERIA")
+        t.set("home_range_km2", number(row.get("22-2_HomeRange_Indiv_km2")) or number(row.get("22-1_HomeRange_km2")),
+              "PanTHERIA")
 
 
 def load_amniote(path: Path, match: Matcher, traits) -> None:
@@ -283,6 +307,15 @@ def load_amniote(path: Path, match: Matcher, traits) -> None:
             t.set("female_mass_g", number(row.get("female_body_mass_g")), "Amniote")
             t.set("male_length_cm", number(row.get("male_svl_cm")), "Amniote")
             t.set("female_length_cm", number(row.get("female_svl_cm")), "Amniote")
+            t.set("lifespan_y", number(row.get("maximum_longevity_y")), "Amniote")
+            t.set("young", number(row.get("litter_or_clutch_size_n")), "Amniote")
+            t.set("broods_per_year", number(row.get("litters_or_clutches_per_y")), "Amniote")
+            if row["class"] == "Mammalia":
+                t.set("gestation_d", number(row.get("gestation_d")), "Amniote")
+            else:
+                t.set("incubation_d", number(row.get("incubation_d")), "Amniote")
+            t.set("maturity_d", number(row.get("female_maturity_d")) or number(row.get("male_maturity_d"))
+                  or number(row.get("no_sex_maturity_d")), "Amniote")
             svl = number(row.get("adult_svl_cm"))
             if svl and t.length_cm is None and row["class"] != "Aves":
                 t.set("length_cm", svl, "Amniote")
@@ -308,6 +341,12 @@ def load_amphibio(path: Path, match: Matcher, traits) -> None:
                                          ("Flowers", "plants"), ("Seeds", "seeds"), ("Fruits", "fruit")) if flag(c)]
             t.set("diet", list(dict.fromkeys(diet)), "AmphiBIO")
             t.set("mass_g", number(row.get("Body_mass_g")), "AmphiBIO")
+            t.set("lifespan_y", number(row.get("Longevity_max_y")), "AmphiBIO")
+            t.set("young", mean(number(row.get("Litter_size_min_n")), number(row.get("Litter_size_max_n"))), "AmphiBIO")
+            maturity = mean(number(row.get("Age_at_maturity_min_y")), number(row.get("Age_at_maturity_max_y")))
+            t.set("maturity_d", maturity and round(maturity * 365), "AmphiBIO")
+            t.set("birth", "live" if flag("Viv") else "larvae" if flag("Lar") else "eggs" if flag("Dir") else None,
+                  "AmphiBIO")
             size = number(row.get("Body_size_mm"))
             if size and t.length_cm is None:
                 t.set("length_cm", round(size / 10, 1), "AmphiBIO")
@@ -320,8 +359,16 @@ def load_lizards(path: Path, match: Matcher, traits) -> None:
     votes: dict[int, Counter] = defaultdict(Counter)
     for row in read_tsv(path.read_bytes()):
         tid = match(row.get("Species"), "Meiri lizards")
+        if not tid:
+            continue
+        # Populations of a species: the first one with a value wins.
+        t = traits[tid]
+        mode = (row.get("Mode of reproduction") or "").strip().lower()
+        t.set("birth", {"oviparous": "eggs", "viviparous": "live"}.get(mode), "Meiri lizards")
+        t.set("young", number(row.get("Mean Clutch Size")), "Meiri lizards")
+        t.set("broods_per_year", number(row.get("Clutches per year")), "Meiri lizards")
         value = (row.get("Prefered Habitat Type") or "").strip().lower()
-        if tid and value in habitat:
+        if value in habitat:
             votes[tid][value] += 1
     for tid, counter in votes.items():
         traits[tid].set("lifestyle", habitat[counter.most_common(1)[0][0]], "Meiri lizards")
@@ -334,14 +381,45 @@ FISH_FEEDING = {
 }
 
 
+FISH_DANGER = {
+    "venomous": "venomous", "traumatogenic": "bites", "poisonous to eat": "poisonous",
+    "reports of ciguatera poisoning": "poisonous",
+}
+
+
+def mean(low: float | None, high: float | None) -> float | None:
+    values = [v for v in (low, high) if v]
+    return round(sum(values) / len(values), 1) if values else None
+
+
+def load_links(con: sqlite3.Connection, match: Matcher, traits) -> None:
+    """External ids and Red List categories from build_links.py (taxon_link)."""
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'taxon_link'").fetchone():
+        log("  no taxon_link table: run build_links.py for id matching and Red List categories")
+        return
+    for tid, fishbase, status in con.execute("SELECT taxon_id, fishbase, iucn_status FROM taxon_link"):
+        if fishbase:
+            match.ids["fishbase"].setdefault(fishbase, tid)
+        if status:
+            traits[tid].set("iucn_status", status, "IUCN via Wikidata")
+
+
 def load_fishbase(species: Path, ecology: Path, match: Matcher, traits) -> None:
     import pandas as pd
     eco = pd.read_parquet(ecology).drop_duplicates("SpecCode").set_index("SpecCode")
     for row in pd.read_parquet(species).to_dict("records"):
-        tid = match(f"{row['Genus']} {row['Species']}", "FishBase")
+        tid = match(f"{row['Genus']} {row['Species']}", "FishBase", {"fishbase": row["SpecCode"]})
         if not tid:
             continue
         t = traits[tid]
+        t.set("lifespan_y", number(row.get("LongevityWild")), "FishBase")
+        shallow = row.get("DepthRangeShallow")
+        deep = number(row.get("DepthRangeDeep"))
+        if deep:
+            t.set("depth_max_m", deep, "FishBase")
+            t.set("depth_min_m", float(shallow) if shallow is not None and shallow == shallow and shallow >= 0 else 0.0,
+                  "FishBase")
+        t.set("danger", FISH_DANGER.get(str(row.get("Dangerous") or "").strip().lower()), "FishBase")
         length = number(row.get("Length"))
         if length:
             t.set("length_cm", length, "FishBase")
@@ -794,6 +872,19 @@ CREATE TABLE taxon_trait (
                                     --   seeds,nectar,plants,plankton,omnivore
     migration INTEGER,              -- 1 sedentary, 2 partial migrant, 3 migratory (birds)
     biomes TEXT,                    -- "savanna:62,desert:20": share (%) of the range in each biome
+    lifespan_y REAL,                -- maximum recorded lifespan (years; often in captivity)
+    young REAL,                     -- young (or eggs) per litter or clutch, average
+    broods_per_year REAL,           -- litters or clutches per year
+    gestation_d REAL,               -- pregnancy (days, mammals)
+    incubation_d REAL,              -- egg incubation (days, birds and reptiles)
+    maturity_d REAL,                -- age at sexual maturity (days)
+    group_size REAL,                -- usual social group size (mammals)
+    home_range_km2 REAL,            -- home range of one animal or group (mammals)
+    birth TEXT,                     -- eggs | live | larvae (eggs hatching into tadpoles or larvae)
+    depth_min_m REAL,               -- depth range (fish)
+    depth_max_m REAL,
+    danger TEXT,                    -- venomous | bites | poisonous (to eat; fish)
+    iucn_status TEXT,               -- IUCN Red List: LC | NT | VU | EN | CR | EW | EX | DD
     sources TEXT                    -- comma list of datasets that contributed
 ) WITHOUT ROWID;
 """
@@ -819,13 +910,14 @@ def main() -> None:
     cache = args.cache_dir
 
     con = sqlite3.connect(args.database)
-    taxa = {tid: {"name": name, "group": group, "obs": obs}
-            for tid, name, group, obs in con.execute(
-                "SELECT id, scientific_name, iconic_group, observation_count FROM taxon")}
+    taxa = {tid: {"name": name, "group": group, "obs": obs, "order": order}
+            for tid, name, group, obs, order in con.execute(
+                'SELECT id, scientific_name, iconic_group, observation_count, "order" FROM taxon')}
     log(f"{len(taxa)} taxa in {args.database.name}")
     traits: dict[int, Traits] = defaultdict(Traits)
     match = Matcher(taxa)
 
+    load_links(con, match, traits)
     # Order matters: the first source to set a field wins (unless it overrides).
     load_avonet(fetch(cache, "avonet"), match, traits)
     load_elton_birds(fetch(cache, "elton_birds"), match, traits)
@@ -840,6 +932,15 @@ def main() -> None:
         log(f"  {source}: {n} rows matched")
     for t in traits.values():
         derive_sex_size(t, args.size_ratio)
+    # Birds (and reptiles with an incubation time) lay eggs; mammals give birth, except the
+    # egg-laying monotremes.
+    for tid, taxon in taxa.items():
+        if tid in traits and traits[tid].birth is None and (traits[tid].young or traits[tid].incubation_d
+                                                             or traits[tid].gestation_d):
+            if taxon["group"] == "Aves" or taxon["order"] == "Monotremata" or traits[tid].incubation_d:
+                traits[tid].birth = "eggs"
+            elif taxon["group"] == "Mammalia":
+                traits[tid].birth = "live"
 
     raster = build_biome_raster(fetch(cache, "ecoregions"), cache)
     for tid, shares in compute_biomes(args.ranges, raster, set(taxa), args.jobs).items():
@@ -868,18 +969,19 @@ def main() -> None:
             continue
         lists = {f: ",".join(getattr(t, f)) if getattr(t, f) else None for f in LIST_FIELDS}
         biomes = ",".join(f"{k}:{v}" for k, v in t.biomes.items()) if t.biomes else None
+        life = tuple(round(v, 1) if isinstance(v, float) else v for v in (getattr(t, f) for f in LIFE_FIELDS))
         rows.append((tid, t.mass_g and round(t.mass_g, 3 if t.mass_g < 10 else 1), t.length_cm, t.length_kind,
                      t.wingspan_cm, t.sex_size, t.sex_looks, lists["colors"], lists["patterns"], lists["habitats"],
-                     lists["lifestyle"], lists["activity"], lists["diet"], t.migration, biomes,
+                     lists["lifestyle"], lists["activity"], lists["diet"], t.migration, biomes, *life,
                      ",".join(t.sources) or None))
     con.executescript(SCHEMA)
-    con.executemany(f"INSERT INTO taxon_trait VALUES ({','.join('?' * 16)})", rows)
+    con.executemany(f"INSERT INTO taxon_trait VALUES ({','.join('?' * len(rows[0]))})", rows)
     con.execute("INSERT OR REPLACE INTO meta VALUES ('traits_built_at', ?)",
                 (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),))
     con.commit()
 
     columns = ["mass_g", "length_cm", "sex_size", "sex_looks", "colors", "patterns", "habitats", "lifestyle",
-               "activity", "diet", "migration", "biomes"]
+               "activity", "diet", "migration", "biomes", *LIFE_FIELDS]
     for column in columns:
         n = con.execute(f"SELECT count(*) FROM taxon_trait WHERE {column} IS NOT NULL").fetchone()[0]
         log(f"  {column}: {n} taxa")

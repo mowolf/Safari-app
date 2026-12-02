@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import UIKit
 
-/// Saves photos and descriptions of a region's animals on the device before a trip, so
+/// Saves photos, descriptions and full Wikipedia articles of a region's animals on the device before a trip, so
 /// lists and animal pages show them without a connection. The catalog, range maps and
 /// trait data are bundled with the app and always work offline.
 ///
@@ -31,7 +31,9 @@ final class OfflineDownloader {
     /// Rough sizes on disk, for the estimate shown before downloading.
     static let thumbnailBytes: Int64 = 9_000
     static let largePhotoBytes: Int64 = 90_000
-    static let detailsBytes: Int64 = 2_000
+    static let detailsBytes: Int64 = 4_000
+    /// A compressed Wikipedia article (well-known animals 10–20 KB, many far less).
+    static let articleBytes: Int64 = 8_000
 
     /// Parallel photo downloads (from iNaturalist's photo storage, not its API).
     private nonisolated static let photoConcurrency = 6
@@ -63,7 +65,9 @@ final class OfflineDownloader {
                     guard let item = media[id] else { return [] }
                     return [item.thumbnailURL, includeLargePhotos ? item.photoURL : nil].compactMap { $0 }
                 }
+                async let articleFailures = Self.saveArticles(batch.map { ($0, media[$0]?.wikipediaURL) })
                 let photoFailures = await Self.savePhotos(urls)
+                _ = await articleFailures
                 guard !Task.isCancelled else { break }
                 failed += min(photoFailures, batch.count)
                 completed += batch.count
@@ -102,6 +106,26 @@ final class OfflineDownloader {
                 if !saved { failures += 1 }
                 if let url = iterator.next() {
                     group.addTask { await PhotoLoader.save(url) }
+                }
+            }
+            return failures
+        }
+    }
+
+    /// Saves the Wikipedia articles two at a time (Wikipedia asks apps to keep requests
+    /// modest); returns how many failed. An animal without an article is no failure.
+    private nonisolated static func saveArticles(_ items: [(Int, URL?)]) async -> Int {
+        await withTaskGroup(of: Bool.self) { group in
+            var failures = 0
+            var iterator = items.makeIterator()
+            for _ in 0..<2 {
+                guard let item = iterator.next() else { break }
+                group.addTask { await WikipediaService.shared.save(taxonID: item.0, fallbackURL: item.1) }
+            }
+            for await saved in group {
+                if !saved { failures += 1 }
+                if let item = iterator.next() {
+                    group.addTask { await WikipediaService.shared.save(taxonID: item.0, fallbackURL: item.1) }
                 }
             }
             return failures
