@@ -187,48 +187,23 @@ struct SimilarBarButton: View {
     }
 }
 
-/// A paw print with a "≈" badge: animals roughly like this one. Kept apart from the
-/// Identify tab's magnifier so the button doesn't read as a search. The badge and the
-/// ring around it are cut out, so the glass shows through as with an SF Symbol badge.
+/// A magnifier with a paw print in its lens: find animals like this one. Kept apart from
+/// the Identify tab's sparkle magnifier so the two don't read as the same action.
 struct SimilarAnimalsSymbol: View {
-    @ScaledMetric(relativeTo: .title3) private var badge: CGFloat = 12
-
     var body: some View {
-        Image(systemName: "pawprint.fill")
-            .overlay(alignment: .bottomTrailing) {
-                ZStack {
-                    Circle()
-                        .padding(-1.5)
-                        .blendMode(.destinationOut)
-                    Circle()
-                    ApproximatelyEqualShape()
-                        .stroke(style: StrokeStyle(lineWidth: badge * 0.13, lineCap: .round))
-                        .padding(badge * 0.22)
-                        .blendMode(.destinationOut)
+        Image(systemName: "magnifyingglass")
+            .overlay {
+                GeometryReader { proxy in
+                    let side = min(proxy.size.width, proxy.size.height)
+                    // The lens sits up and to the left of the symbol's centre.
+                    Image(systemName: "pawprint.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: side * 0.34, height: side * 0.34)
+                        .position(x: proxy.size.width * 0.42, y: proxy.size.height * 0.42)
                 }
-                .frame(width: badge, height: badge)
-                .offset(x: badge * 0.35, y: badge * 0.3)
             }
-            .compositingGroup()
             .accessibilityHidden(true)
-    }
-}
-
-/// Two waves, as in "≈".
-private struct ApproximatelyEqualShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        for y in [rect.minY + rect.height * 0.3, rect.minY + rect.height * 0.75] {
-            let amp = rect.height * 0.14
-            path.move(to: CGPoint(x: rect.minX, y: y))
-            path.addCurve(to: CGPoint(x: rect.midX, y: y),
-                          control1: CGPoint(x: rect.minX + rect.width * 0.15, y: y - amp),
-                          control2: CGPoint(x: rect.midX - rect.width * 0.15, y: y - amp))
-            path.addCurve(to: CGPoint(x: rect.maxX, y: y),
-                          control1: CGPoint(x: rect.midX + rect.width * 0.15, y: y + amp),
-                          control2: CGPoint(x: rect.maxX - rect.width * 0.15, y: y + amp))
-        }
-        return path
     }
 }
 
