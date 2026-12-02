@@ -112,7 +112,7 @@ Run `python3 build_links.py` after `build_database.py` and before `build_traits.
 asks the [Wikidata query service](https://query.wikidata.org) which items carry each
 taxon's iNaturalist id (property P3151), 1,500 taxa per query, and writes:
 
-- `taxon_link`: the species' ids in GBIF (P846), NCBI (P685), ITIS (P815), IUCN (P627),
+- `DataPipeline/taxon_links.csv.gz` (committed, not bundled with the app, which doesn't need it): the species' ids in GBIF (P846), NCBI (P685), ITIS (P815), IUCN (P627),
   FishBase (P938), EOL (P830) and Avibase (P2026), its Wikidata item, and its IUCN Red
   List category (P141). When an iNaturalist id is on several items, the one with the most
   ids wins.
@@ -120,9 +120,9 @@ taxon's iNaturalist id (property P3151), 1,500 taxa per query, and writes:
   nl, pt). The app loads the full article in the user's language from it, falling back to
   English, then to iNaturalist's Wikipedia link.
 
-`build_traits.py` matches FishBase rows by `SpecCode` through `taxon_link.fishbase` before
-trying the name. A new dataset can do the same with `match(name, source, {"gbif": key})`
-after loading the ids into `Matcher.ids` (see `load_links`). Answers are cached in
+`build_traits.py` loads every id from it into `Matcher.ids` and matches FishBase rows by
+`SpecCode` before trying the name. A new dataset does the same with
+`match(name, source, {"gbif": key})` (any of the id columns). Answers are cached in
 `.cache/wikidata/` (`--refresh` asks again). The query service allows about a minute of
 query time per minute, so the script pauses as long as each query took; a full run takes
 about 1.5 hours. Wikidata is CC0.
@@ -140,7 +140,7 @@ Where several sources have a field, the first in this order wins:
 
 | source | groups | fields |
 |--------|--------|--------|
-| IUCN Red List via Wikidata (`taxon_link`, CC0) | all on Wikidata | Red List category |
+| IUCN Red List via Wikidata (`taxon_links.csv.gz`, CC0) | all on Wikidata | Red List category |
 | [AVONET](https://doi.org/10.1111/ele.13898) (eBird, then BirdLife and BirdTree taxonomy; CC BY 4.0) | birds | mass, habitat, migration, lifestyle, diet |
 | [EltonTraits 1.0](https://doi.org/10.1890/13-1917.1) | birds, mammals | foraging strata → lifestyle (replaces AVONET's), diet shares → diet, nocturnal / activity |
 | [PanTHERIA](https://doi.org/10.1890/08-1494.1) | mammals | mass, head-body length, activity cycle, max. longevity, litter size and litters per year, gestation, sexual maturity, social group size, home range |
@@ -190,7 +190,6 @@ get permission from FishBase.
 | `region`          | `key` (integer), `id` (`country:KE`, `subregion:eastern-africa`, `continent:africa`), `kind`, `name`, `iso_code`, `continent`, `subregion`, `parent_id`, `label_lat`, `label_lon`, `taxon_count` |
 | `region_taxon`    | `region_key`, `taxon_id` (indexed both ways), `observation_count` (iNaturalist observations in that region) |
 | `taxon_trait`     | `taxon_id`, `mass_g`, `length_cm`, `length_kind` (`total`/`body`/`svl`/`standard`/`fork`), `wingspan_cm`, `sex_size` (`male_larger`/`female_larger`/`similar`), `sex_looks` (`different`/`similar`), comma lists `colors`, `patterns`, `habitats`, `lifestyle`, `activity`, `diet`, `migration` (1–3), `biomes` (`savanna:62,desert:20`), `lifespan_y`, `young`, `broods_per_year`, `gestation_d`, `incubation_d`, `maturity_d`, `group_size`, `home_range_km2`, `birth` (`eggs`/`live`/`larvae`), `depth_min_m`, `depth_max_m`, `danger` (`venomous`/`bites`/`poisonous`), `iucn_status` (`LC` … `EX`, `DD`), `sources` — written by `build_traits.py` |
-| `taxon_link`      | `taxon_id`, `wikidata`, `gbif`, `ncbi`, `itis`, `iucn`, `fishbase`, `eol`, `avibase`, `iucn_status` — written by `build_links.py` |
 | `taxon_wiki`      | `taxon_id`, `language`, `title` (Wikipedia article title) — written by `build_links.py` |
 
 `AnimalRanges.sqlite` holds `meta` (`quantum`, ...) and `taxon_range(taxon_id, min_lon,
@@ -202,10 +201,10 @@ the ring count (exterior first, then holes); per ring the point count followed b
 ## More sources worth adding
 
 - **Encyclopedia of Life TraitBank** (bulk download, mixed CC licences): behaviour and
-  ecology records for many invertebrates; join through `taxon_link.eol`.
-- **GBIF** occurrences (see the main README) through `taxon_link.gbif`.
+  ecology records for many invertebrates; join through the `eol` ids.
+- **GBIF** occurrences (see the main README) through the `gbif` ids.
 - **IUCN Red List API** (needs a token, non-commercial terms): population trend, threats
-  and habitats in more detail than the Wikidata category; join through `taxon_link.iucn`.
+  and habitats in more detail than the Wikidata category; join through the `iucn` ids.
 - **Animal Diversity Web** has rich behaviour texts but no bulk licence for reuse.
 
 ## Licenses

@@ -6,14 +6,14 @@ The iNaturalist taxon id stays the app's only animal id (it keys the life list, 
 tags and every table). This step writes, for each taxon that Wikidata links to iNaturalist
 (property P3151):
 
-- `taxon_link`: the same species' ids in GBIF, NCBI, ITIS, IUCN, FishBase, EOL and Avibase,
+- `taxon_links.csv.gz` (in this folder, committed; not bundled with the app): the same species' ids in GBIF, NCBI, ITIS, IUCN, FishBase, EOL and Avibase,
   and its IUCN Red List category. A new data source is joined through one of these ids
   (or by scientific name as a fallback), so its rows land on the same animal.
 - `taxon_wiki`: the exact Wikipedia article title in each catalog language, so the app opens
   the right article (in the user's language) without guessing from the scientific name.
 
 Run after build_database.py and before build_traits.py (which reads the FishBase ids and
-the Red List category). Answers are cached in .cache/wikidata/.
+the Red List category from taxon_links.csv.gz). Answers are cached in .cache/wikidata/.
 
 Usage:
   python3 build_links.py
@@ -22,6 +22,8 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import csv
+import gzip
 import http.client
 import json
 import sqlite3
@@ -61,12 +63,6 @@ IUCN_STATUS = {
 
 SCHEMA = """
 DROP TABLE IF EXISTS taxon_link;
-CREATE TABLE taxon_link (
-    taxon_id INTEGER PRIMARY KEY,   -- iNaturalist taxon id (the app's animal id)
-    wikidata TEXT,                  -- Q-id
-    gbif TEXT, ncbi TEXT, itis TEXT, iucn TEXT, fishbase TEXT, eol TEXT, avibase TEXT,
-    iucn_status TEXT                -- LC | NT | VU | EN | CR | EW | EX | DD
-) WITHOUT ROWID;
 DROP TABLE IF EXISTS taxon_wiki;
 CREATE TABLE taxon_wiki (
     taxon_id INTEGER NOT NULL,
@@ -168,6 +164,8 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--database", type=Path, default=here.parent / "AnimalGuide" / "Resources" / "AnimalGuide.sqlite")
     p.add_argument("--cache-dir", type=Path, default=here / ".cache" / "wikidata")
+    p.add_argument("--links", type=Path, default=here / "taxon_links.csv.gz",
+                   help="Where to write the ids in other databases")
     p.add_argument("--batch", type=int, default=1500, help="iNaturalist ids per SPARQL query")
     p.add_argument("--refresh", action="store_true", help="Ignore cached Wikidata answers")
     args = p.parse_args()
@@ -200,19 +198,23 @@ def main() -> None:
         titles.setdefault((int(value(row, "inat")), value(row, "lang")), value(row, "title"))
 
     columns = ["wikidata", *ID_PROPERTIES, "iucn_status"]
+    # The id table is only needed by the pipeline: a compressed CSV in the repo keeps the
+    # crosswalk without making the app bigger.
+    with gzip.open(args.links, "wt", newline="", encoding="utf-8") as out:
+        writer = csv.writer(out)
+        writer.writerow(["taxon_id", *columns])
+        for tid in sorted(links):
+            writer.writerow([tid, *(links[tid][c] or "" for c in columns)])
     con.executescript(SCHEMA)
-    con.executemany(f"INSERT INTO taxon_link VALUES (?, {', '.join('?' * len(columns))})",
-                    [(tid, *(e[c] for c in columns)) for tid, e in links.items()])
     con.executemany("INSERT INTO taxon_wiki VALUES (?, ?, ?)",
                     [(tid, lang, title) for (tid, lang), title in titles.items()])
     con.execute("INSERT OR REPLACE INTO meta VALUES ('links_built_at', ?)",
                 (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),))
     con.commit()
 
-    log(f"{len(links)} of {len(ids)} taxa are on Wikidata")
+    log(f"{len(links)} of {len(ids)} taxa are on Wikidata; ids written to {args.links.name}")
     for column in columns[1:]:
-        n = con.execute(f"SELECT count(*) FROM taxon_link WHERE {column} IS NOT NULL").fetchone()[0]
-        log(f"  {column}: {n}")
+        log(f"  {column}: {sum(1 for e in links.values() if e[column])}")
     for lang in LANGUAGES:
         n = con.execute("SELECT count(*) FROM taxon_wiki WHERE language = ?", (lang,)).fetchone()[0]
         log(f"  Wikipedia {lang}: {n} articles")

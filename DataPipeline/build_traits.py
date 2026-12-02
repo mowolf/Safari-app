@@ -392,16 +392,20 @@ def mean(low: float | None, high: float | None) -> float | None:
     return round(sum(values) / len(values), 1) if values else None
 
 
-def load_links(con: sqlite3.Connection, match: Matcher, traits) -> None:
-    """External ids and Red List categories from build_links.py (taxon_link)."""
-    if not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'taxon_link'").fetchone():
-        log("  no taxon_link table: run build_links.py for id matching and Red List categories")
+def load_links(path: Path, match: Matcher, traits) -> None:
+    """External ids and Red List categories from build_links.py (taxon_links.csv.gz)."""
+    if not path.exists():
+        log(f"  no {path.name}: run build_links.py for id matching and Red List categories")
         return
-    for tid, fishbase, status in con.execute("SELECT taxon_id, fishbase, iucn_status FROM taxon_link"):
-        if fishbase:
-            match.ids["fishbase"].setdefault(fishbase, tid)
-        if status:
-            traits[tid].set("iucn_status", status, "IUCN via Wikidata")
+    import gzip
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            tid = int(row["taxon_id"])
+            for database in ("gbif", "ncbi", "itis", "iucn", "fishbase", "eol", "avibase"):
+                if row.get(database):
+                    match.ids[database].setdefault(row[database], tid)
+            if row.get("iucn_status"):
+                traits[tid].set("iucn_status", row["iucn_status"], "IUCN via Wikidata")
 
 
 def load_fishbase(species: Path, ecology: Path, match: Matcher, traits) -> None:
@@ -896,6 +900,8 @@ def main() -> None:
     p.add_argument("--cache-dir", type=Path, default=here / ".cache" / "traits")
     p.add_argument("--database", type=Path, default=here.parent / "AnimalGuide" / "Resources" / "AnimalGuide.sqlite")
     p.add_argument("--ranges", type=Path, default=here.parent / "AnimalGuide" / "Resources" / "AnimalRanges.sqlite")
+    p.add_argument("--links", type=Path, default=here / "taxon_links.csv.gz",
+                   help="Ids in other databases, written by build_links.py")
     p.add_argument("--skip-wikipedia", action="store_true", help="Leave out colours etc. from Wikipedia")
     p.add_argument("--wikipedia-min-observations", type=int, default=500,
                    help="Invertebrates need this many iNaturalist observations to be looked up "
@@ -917,7 +923,7 @@ def main() -> None:
     traits: dict[int, Traits] = defaultdict(Traits)
     match = Matcher(taxa)
 
-    load_links(con, match, traits)
+    load_links(args.links, match, traits)
     # Order matters: the first source to set a field wins (unless it overrides).
     load_avonet(fetch(cache, "avonet"), match, traits)
     load_elton_birds(fetch(cache, "elton_birds"), match, traits)
