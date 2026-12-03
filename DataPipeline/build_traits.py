@@ -52,6 +52,9 @@ SOURCES = {
                          "fishbase_v25.04_ecology.parquet"),
     "combine": ("https://ndownloader.figshare.com/files/27703263", "COMBINE_trait_data_reported.csv"),
     "anage": ("https://genomics.senescence.info/species/dataset.zip", "AnAge_dataset.zip"),
+    "squambase": ("https://zenodo.org/records/10602503/files/Supplementary_Table_S1_-_squamBase1.xlsx?download=1",
+                  "SquamBase1.xlsx"),
+    "nests": ("https://zenodo.org/records/10128906/files/NestTrait_v2.csv?download=1", "NestTrait_v2.csv"),
     "plumage": ("https://zenodo.org/api/records/5006927/files/plumage_scores.csv/content", "Dale2015_plumage_scores.csv"),
     "ecoregions": ("https://storage.googleapis.com/teow2016/Ecoregions2017.zip", "Ecoregions2017.zip"),
 }
@@ -151,7 +154,7 @@ LIST_FIELDS = ("habitats", "lifestyle", "activity", "diet", "colors", "patterns"
 # How it lives and breeds (life history), fish depth and danger, Red List category.
 LIFE_FIELDS = ("lifespan_y", "young", "broods_per_year", "gestation_d", "incubation_d", "maturity_d",
                "group_size", "home_range_km2", "birth", "depth_min_m", "depth_max_m", "danger", "iucn_status",
-               "weaning_d", "hibernates", "elevation_min_m", "elevation_max_m", "openness")
+               "weaning_d", "hibernates", "elevation_min_m", "elevation_max_m", "openness", "nest")
 
 
 class Traits:
@@ -424,6 +427,82 @@ def load_lizards(path: Path, match: Matcher, traits) -> None:
             votes[tid][value] += 1
     for tid, counter in votes.items():
         traits[tid].set("lifestyle", habitat[counter.most_common(1)[0][0]], "Meiri lizards")
+
+
+SQUAMBASE_SUBSTRATE = {"terrestrial": "ground", "arboreal": "trees", "saxicolous": "ground", "fossorial": "underground",
+                       "semi-aquatic": "water", "aquatic": "water"}
+SQUAMBASE_ACTIVITY = {"diurnal": ["day"], "nocturnal": ["night"], "cathemeral": ["day", "night"],
+                      "crepuscular": ["twilight"]}
+
+
+def load_squambase(path: Path, match: Matcher, traits) -> None:
+    """SquamBase 1.0 (Meiri 2024, CC0): all 11,744 lizards and snakes."""
+    import openpyxl
+    sheet = openpyxl.load_workbook(path, read_only=True).worksheets[0]
+    rows = sheet.iter_rows(values_only=True)
+    header = next(rows)
+    for values in rows:
+        row = dict(zip(header, values))
+        tid = match(row.get("Species name (Binomial)"), "SquamBase")
+        if not tid:
+            continue
+        t = traits[tid]
+        n = lambda c: number(row.get(c))  # noqa: E731
+        text = lambda c: str(row.get(c) or "").strip().lstrip("*").lower()  # noqa: E731  (* = imputed)
+        total, svl = n("maximum total length (mm)"), n("maximum SVL (mm)")
+        if t.length_cm is None and (total or svl):
+            t.set("length_cm", round((total or svl) / 10, 1), "SquamBase")
+            t.length_kind = "total" if total else "svl"
+        t.set("mass_g", n("mean female mass (g)"), "SquamBase")
+        substrate = text("substrate").replace(" (imputed)", "")
+        lifestyle = [SQUAMBASE_SUBSTRATE[part] for part in substrate.split("&") if part in SQUAMBASE_SUBSTRATE]
+        t.set("lifestyle", list(dict.fromkeys(lifestyle)), "SquamBase")
+        if "saxicolous" in substrate:
+            t.set("habitats", ["rock"], "SquamBase")
+        t.set("activity", SQUAMBASE_ACTIVITY.get(text("Activity time")), "SquamBase")
+        # "Carnivorous" covers insects to mammals, so only plant eaters are told apart.
+        t.set("diet", {"herbivorous": ["plants"], "omnivorous": ["omnivore"]}.get(text("Diet")), "SquamBase")
+        t.set("birth", {"oviparous": "eggs", "viviparous": "live"}.get(text("Mode of reproduction")), "SquamBase")
+        t.set("lifespan_y", n("Maximum Longevity (years)"), "SquamBase")
+        maturity = mean(n("youngest age at first breeding (female, months)"),
+                        n("oldest age at first breeding (female, months)"))
+        t.set("maturity_d", maturity and round(maturity * 30.44), "SquamBase")
+        t.set("young", mean(n("minimum mean brood size"), n("maximum mean brood size")), "SquamBase")
+        t.set("broods_per_year", mean(n("Yearly broods (minimum)"), n("Yearly broods (maximum)")), "SquamBase")
+        home = mean(n("Average home range size (minimum; m^2)"), n("Average home range size (maximum; m^2)"))
+        t.set("home_range_km2", home and home / 1e6, "SquamBase")
+        high = n("Maximum elevation (m)")
+        if high:
+            low = row.get("Minimum elevation (m)")
+            t.set("elevation_max_m", high, "SquamBase")
+            t.set("elevation_min_m", float(low) if isinstance(low, (int, float)) and low >= 0 else 0.0, "SquamBase")
+
+
+# Bird nest database (Chia et al. 2023): column → code. Where the nest is, then what it is.
+NEST_SITES = {"NestSite_ground": "ground", "NestSite_tree": "trees", "NestSite_nontree": "shrubs",
+              "NestSite_cliff_bank": "cliffs", "NestSite_underground": "burrow", "NestSite_waterbody": "water",
+              "NestSite_termite_ant": "termite"}
+NEST_STRUCTURES = {"NestStr_scrape": "scrape", "NestStr_platform": "platform", "NestStr_cup": "cup",
+                   "NestStr_dome": "dome", "NestStr_dome_tunnel": "tunnel", "NestStr_primary_cavity": "excavated",
+                   "NestStr_second_cavity": "cavity", "NestAtt_pensile": "hanging"}
+
+
+def load_nests(path: Path, match: Matcher, traits) -> None:
+    """Global bird nest traits (Chia et al. 2023, CC BY 4.0): nest site and type of 9,248 birds.
+    Stored as `nest`: "parasite" (lays in other birds' nests), "mound", or nest types then sites."""
+    with open(path, encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            tid = match(row.get("Scientific_name"), "Bird nests", {"avibase": row.get("AvibaseID")})
+            if not tid:
+                continue
+            if row.get("Parasite") == "1":
+                nest = ["parasite"]
+            elif row.get("Mound") == "1":
+                nest = ["mound"]
+            else:
+                nest = [code for column, code in NEST_STRUCTURES.items() if row.get(column) == "1"]
+                nest += [code for column, code in NEST_SITES.items() if row.get(column) == "1"]
+            traits[tid].set("nest", nest or None, "Bird nests")
 
 
 FISH_FEEDING = {
@@ -946,6 +1025,9 @@ CREATE TABLE taxon_trait (
     elevation_min_m REAL,           -- elevation range (mammals)
     elevation_max_m REAL,
     openness TEXT,                  -- dense | semi_open | open habitat (birds)
+    nest TEXT,                      -- birds: parasite | mound | nest types (scrape,platform,cup,dome,tunnel,
+                                    --   excavated,cavity,hanging) then sites (ground,trees,shrubs,cliffs,
+                                    --   burrow,water,termite)
     sources TEXT                    -- comma list of datasets that contributed
 ) WITHOUT ROWID;
 """
@@ -987,6 +1069,8 @@ def main() -> None:
     load_combine(fetch(cache, "combine"), match, traits)
     load_pantheria(fetch(cache, "pantheria"), match, traits)
     load_elton_mammals(fetch(cache, "elton_mammals"), match, traits)
+    load_nests(fetch(cache, "nests"), match, traits)
+    load_squambase(fetch(cache, "squambase"), match, traits)
     load_amniote(fetch(cache, "amniote"), match, traits)
     load_amphibio(fetch(cache, "amphibio"), match, traits)
     load_anage(fetch(cache, "anage"), match, traits)
@@ -1034,7 +1118,8 @@ def main() -> None:
             continue
         lists = {f: ",".join(getattr(t, f)) if getattr(t, f) else None for f in LIST_FIELDS}
         biomes = ",".join(f"{k}:{v}" for k, v in t.biomes.items()) if t.biomes else None
-        life = tuple(round(v, 1) if isinstance(v, float) else v for v in (getattr(t, f) for f in LIFE_FIELDS))
+        life = tuple(round(v, 1) if isinstance(v, float) else ",".join(v) if isinstance(v, list) else v
+                     for v in (getattr(t, f) for f in LIFE_FIELDS))
         rows.append((tid, t.mass_g and round(t.mass_g, 3 if t.mass_g < 10 else 1), t.length_cm, t.length_kind,
                      t.wingspan_cm, t.sex_size, t.sex_looks, lists["colors"], lists["patterns"], lists["habitats"],
                      lists["lifestyle"], lists["activity"], lists["diet"], t.migration, biomes, *life,

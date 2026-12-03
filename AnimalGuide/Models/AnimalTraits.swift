@@ -47,6 +47,8 @@ struct AnimalTraits: Hashable, Sendable {
     var elevationRange: ClosedRange<Double>?
     /// Dense, semi-open or open habitat (birds).
     var openness: HabitatOpenness?
+    /// How it nests (birds).
+    var nest: Nest?
 
     var sources: [String] = []
 
@@ -55,6 +57,7 @@ struct AnimalTraits: Hashable, Sendable {
             && sexLooks == nil && colors.isEmpty && patterns.isEmpty && habitats.isEmpty && lifestyle.isEmpty
             && activity.isEmpty && diet.isEmpty && migration == nil && biomes.isEmpty && !hasLifeHistory
             && depthRange == nil && danger == nil && redListStatus == nil && elevationRange == nil && openness == nil
+            && nest == nil
     }
 
     var hasLifeHistory: Bool {
@@ -462,6 +465,74 @@ enum BirthMode: String, Sendable {
         case .live: String(localized: "Gives birth to live young")
         case .larvae: String(localized: "Eggs hatch into larvae or tadpoles")
         }
+    }
+}
+
+/// How a bird nests (global bird nest database): stored as "parasite", "mound", or nest
+/// types followed by sites ("cup,trees,shrubs").
+struct Nest: Hashable, Sendable {
+    enum Kind: String, Sendable {
+        case scrape, platform, cup, dome, tunnel, excavated, cavity, hanging
+
+        var title: String {
+            switch self {
+            case .scrape: String(localized: "Scrape on the ground")
+            case .platform: String(localized: "Platform nest")
+            case .cup: String(localized: "Cup nest")
+            case .dome: String(localized: "Domed nest")
+            case .tunnel: String(localized: "Domed nest with entrance tunnel")
+            case .excavated: String(localized: "Hole it digs itself")
+            case .cavity: String(localized: "Existing hole")
+            case .hanging: String(localized: "Hanging nest")
+            }
+        }
+    }
+
+    enum Site: String, Sendable {
+        case ground, trees, shrubs, cliffs, burrow, water, termite
+
+        var title: String {
+            switch self {
+            case .ground: String(localized: "on the ground")
+            case .trees: String(localized: "in trees")
+            case .shrubs: String(localized: "in bushes, reeds or grass")
+            case .cliffs: String(localized: "on cliffs, banks or buildings")
+            case .burrow: String(localized: "underground")
+            case .water: String(localized: "on water")
+            case .termite: String(localized: "in termite or ant nests")
+            }
+        }
+    }
+
+    var isBroodParasite = false
+    var isMound = false
+    var kinds: [Kind] = []
+    var sites: [Site] = []
+
+    init?(_ text: String?) {
+        guard let text, !text.isEmpty else { return nil }
+        let codes = text.split(separator: ",").map(String.init)
+        isBroodParasite = codes.contains("parasite")
+        isMound = codes.contains("mound")
+        kinds = codes.compactMap(Kind.init(rawValue:))
+        // "Hanging" describes the type; a hanging nest is also a cup or dome, so list it last.
+        if kinds.count > 1, let index = kinds.firstIndex(of: .hanging) {
+            kinds.append(kinds.remove(at: index))
+        }
+        sites = codes.compactMap(Site.init(rawValue:))
+        if !isBroodParasite && !isMound && kinds.isEmpty && sites.isEmpty { return nil }
+    }
+
+    /// One or two lines for the animal page.
+    var lines: [String] {
+        if isBroodParasite { return [String(localized: "Lays its eggs in other birds' nests")] }
+        if isMound { return [String(localized: "Buries its eggs in a mound that keeps them warm")] }
+        var lines: [String] = []
+        if !kinds.isEmpty { lines.append(kinds.map(\.title).formatted(.list(type: .or))) }
+        if !sites.isEmpty {
+            lines.append(String(localized: "Built \(sites.map(\.title).formatted(.list(type: .or)))"))
+        }
+        return lines
     }
 }
 

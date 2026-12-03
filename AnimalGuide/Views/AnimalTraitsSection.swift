@@ -86,6 +86,9 @@ struct AnimalTraitsSection: View {
                 if let migration = traits.migration {
                     fact("Migration", systemImage: "arrow.triangle.swap") { Text(migration.title) }
                 }
+                if let nest = traits.nest {
+                    fact("Nest", systemImage: "bird") { Text(nest.lines.joined(separator: "\n")) }
+                }
                 if let elevation = traits.elevationRange {
                     fact("Elevation", systemImage: "mountain.2.fill") { Text(Self.formatDepth(elevation)) }
                 }
@@ -241,6 +244,8 @@ struct AnimalTraitsSection: View {
         "Meiri lizards": "Meiri 2018",
         "IUCN via Wikidata": "IUCN Red List (via Wikidata)",
         "AnAge": "AnAge (HAGR)",
+        "SquamBase": "SquamBase 1.0",
+        "Bird nests": "Chia et al. 2023 (bird nests)",
     ]
 
     /// Whole numbers below 10 ("3"), two significant digits above ("7,700").

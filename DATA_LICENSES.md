@@ -15,7 +15,7 @@ Licences can change; check again before adding in-app purchases.
 
 | Status | Sources |
 |---|---|
-| Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, RESOLVE Ecoregions, COMBINE, AnAge |
+| Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, RESOLVE Ecoregions, COMBINE, AnAge, SquamBase, bird nest database |
 | Fine now, **must change before in-app purchases** | FishBase (CC BY-NC), iNaturalist photos with NC licences |
 | Never shown | iNaturalist photos without a licence ("all rights reserved") |
 | Accepted | Using the iNaturalist API and its open data exports (photos still follow each photo's own licence) |
@@ -37,6 +37,8 @@ Licences can change; check again before adding in-app purchases.
 | COMBINE (Soria et al. 2021) | mammal life history, group size, hibernation, weaning, elevation | CC BY 4.0 | Yes, credit | figshare 10.6084/m9.figshare.13028255 |
 | AnAge (HAGR, de Magalhães) | lifespans and life history of about 4,600 animals | CC BY 3.0: "free for all purposes, including commercial … provided you mention the use of HAGR" | Yes, credit | genomics.senescence.info/legal.html |
 | AmphiBIO (Oliveira et al. 2017) | amphibian traits | CC BY 4.0 | Yes, credit | figshare |
+| SquamBase 1.0 (Meiri 2024) | size, activity, lifestyle, breeding, lifespan, elevation of all lizards and snakes | CC0 | Yes | Zenodo 10602503 |
+| Global bird nest traits (Chia et al. 2023) | nest type and site, brood parasites of 9,248 birds | CC BY 4.0 | Yes, credit | Zenodo 10128906 |
 | Meiri 2018, lizard life history | lizard habitat, reproduction | CC0 | Yes | Zenodo 4942721 |
 | Dale et al. 2015, plumage scores | male/female plumage | CC0 | Yes | Zenodo 5006927 |
 | RESOLVE Ecoregions 2017 | biomes | CC BY 4.0 | Yes, credit | ecoregions.appspot.com |
@@ -74,7 +76,9 @@ The 12 app icon photos are CC0 iNaturalist observations (see `AppIconPicker.swif
 | IUCN Red List data and API (habitats, threats, population trend) | Non-commercial terms; commercial use needs a licence from IUCN. The Red List *category* comes from Wikidata (CC0) instead |
 | EOL trait export (`traits_all.zip`, Zenodo 13305577) | No overall licence ("not specified"); each record inherits its source's terms. Mostly country lists and datasets used here already |
 | Tobias et al. 2016, territoriality and social bonds of 10,328 bird species | CC BY 4.0 and a good fit ("how it lives" for birds), but the supplementary spreadsheet could not be downloaded automatically. Download `DataSheet2.xlsx` from the article's Supplementary Material tab (doi 10.3389/fevo.2016.00074) into `DataPipeline/.cache/traits/` to add it |
-| Co-BreeD (cooperative breeding, 2025) | Population-level records for 324 species; licence not stated on the record |
+| Co-BreeD (cooperative breeding, 2025) | CC BY 4.0, but only 324 species with population-level records; not added yet |
+| Parental care type of 5,438 birds (Dryad) | CC0, but Dryad downloads need a login token; download `GeneralDataFrame.csv` by hand to add it |
+| LepTraits 1.0 (butterflies: wingspan, flight months, host plants) | The GitHub repository has no licence file; ask the authors before using it |
 
 ## Credits shown in the app
 

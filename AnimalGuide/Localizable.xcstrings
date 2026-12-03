@@ -1195,6 +1195,16 @@
         }
       }
     },
+    "Bird nest traits, Chia et al. 2023": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vogelnester, Chia et al. 2023"
+          }
+        }
+      }
+    },
     "Birds": {
       "localizations": {
         "de": {
@@ -1271,6 +1281,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erstellt"
+          }
+        }
+      }
+    },
+    "Built %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nistplatz: %@"
+          }
+        }
+      }
+    },
+    "Buries its eggs in a mound that keeps them warm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergräbt seine Eier in einem Hügel, der sie warm hält"
           }
         }
       }
@@ -1698,6 +1728,16 @@
         }
       }
     },
+    "Cup nest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Napfnest"
+          }
+        }
+      }
+    },
     "Current Location": {
       "localizations": {
         "de": {
@@ -1824,6 +1864,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wüste und Trockenbusch"
+          }
+        }
+      }
+    },
+    "Domed nest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kugelnest"
+          }
+        }
+      }
+    },
+    "Domed nest with entrance tunnel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kugelnest mit Eingangsröhre"
           }
         }
       }
@@ -2088,6 +2148,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle %@"
+          }
+        }
+      }
+    },
+    "Existing hole": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorhandene Höhle"
           }
         }
       }
@@ -2502,6 +2572,16 @@
         }
       }
     },
+    "Hanging nest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hängenest"
+          }
+        }
+      }
+    },
     "Head and body": {
       "localizations": {
         "de": {
@@ -2538,6 +2618,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Flusspferd"
+          }
+        }
+      }
+    },
+    "Hole it digs itself": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selbst gegrabene Höhle"
           }
         }
       }
@@ -2788,6 +2878,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Legt Eier"
+          }
+        }
+      }
+    },
+    "Lays its eggs in other birds' nests": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legt seine Eier in die Nester anderer Vögel"
           }
         }
       }
@@ -3301,6 +3401,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nektar"
+          }
+        }
+      }
+    },
+    "Nest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nest"
           }
         }
       }
@@ -3940,6 +4050,16 @@
         }
       }
     },
+    "Platform nest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plattformnest"
+          }
+        }
+      }
+    },
     "Plumage colouration, Dale et al. 2015": {
       "localizations": {
         "de": {
@@ -4407,6 +4527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wissenschaftlicher Name"
+          }
+        }
+      }
+    },
+    "Scrape on the ground": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mulde im Boden"
           }
         }
       }
@@ -5043,6 +5173,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Flecken"
+          }
+        }
+      }
+    },
+    "SquamBase (lizards and snakes)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SquamBase (Echsen und Schlangen)"
           }
         }
       }
@@ -5900,6 +6040,36 @@
         }
       }
     },
+    "in bushes, reeds or grass": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in Büschen, Schilf oder Gras"
+          }
+        }
+      }
+    },
+    "in termite or ant nests": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in Termiten- oder Ameisenbauten"
+          }
+        }
+      }
+    },
+    "in trees": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in Bäumen"
+          }
+        }
+      }
+    },
     "of %lld %@": {
       "localizations": {
         "de": {
@@ -5916,6 +6086,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "von %lld gesehen"
+          }
+        }
+      }
+    },
+    "on cliffs, banks or buildings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "an Felsen, Steilufern oder Gebäuden"
+          }
+        }
+      }
+    },
+    "on the ground": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf dem Boden"
+          }
+        }
+      }
+    },
+    "on water": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf dem Wasser"
           }
         }
       }
@@ -5946,6 +6146,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "seit %@"
+          }
+        }
+      }
+    },
+    "underground": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unter der Erde"
           }
         }
       }

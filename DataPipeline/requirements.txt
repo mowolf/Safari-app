@@ -3,3 +3,4 @@ pyogrio>=0.10
 shapely>=2.0
 pandas>=2.2
 rasterio>=1.4
+openpyxl>=3.1
