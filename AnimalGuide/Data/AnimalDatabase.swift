@@ -85,13 +85,15 @@ actor AnimalDatabase {
     private let traitColumns: String
     /// Wikipedia article titles per language (`build_links.py`); older catalogs have none.
     private let hasWikipediaTitles: Bool
-    /// Notes read from Wikipedia (`taxon_note`); older catalogs have none.
-    private let hasNotes: Bool
+    /// Where the notes read from Wikipedia (`taxon_note`) are: `AnimalNotes.sqlite`, else the
+    /// catalog itself (older builds); nil when there are none.
+    private let notesConnection: SQLiteConnection?
 
-    init(url: URL, rangesURL: URL?, languageCode: String) throws {
+    init(url: URL, rangesURL: URL?, notesURL: URL? = nil, languageCode: String) throws {
         let connection = try SQLiteConnection(url: url)
         self.connection = connection
         self.rangesConnection = try rangesURL.map(SQLiteConnection.init(url:))
+        let notes = try notesURL.map(SQLiteConnection.init(url:))
         self.languageCode = languageCode
         let taxonColumns = Self.columns(of: "taxon", in: connection)
         let regionTaxonColumns = Self.columns(of: "region_taxon", in: connection)
@@ -102,7 +104,11 @@ actor AnimalDatabase {
         let lifeColumns = Self.lifeHistoryColumns.map { traitTableColumns.contains($0) ? "tt.\($0)" : "NULL" }
         self.traitColumns = ([Self.baseTraitColumns] + lifeColumns).joined(separator: ", ")
         self.hasWikipediaTitles = !Self.columns(of: "taxon_wiki", in: connection).isEmpty
-        self.hasNotes = !Self.columns(of: "taxon_note", in: connection).isEmpty
+        if let notes, !Self.columns(of: "taxon_note", in: notes).isEmpty {
+            self.notesConnection = notes
+        } else {
+            self.notesConnection = Self.columns(of: "taxon_note", in: connection).isEmpty ? nil : connection
+        }
     }
 
     /// Column names of a table (empty if it does not exist).
@@ -229,11 +235,11 @@ actor AnimalDatabase {
         guard hasTraits else { return nil }
         guard var traits = try query("SELECT \(traitColumns) FROM taxon_trait tt WHERE tt.taxon_id = ?1",
                                      bindings: [.int(taxonID)], map: Self.traits).first else { return nil }
-        if hasNotes {
+        if let notesConnection {
             let language = ContentLanguage.preferred == "de" ? "de" : "en"
             traits.notes = try query("""
                 SELECT kind, text FROM taxon_note WHERE taxon_id = ?1 AND language = ?2 ORDER BY position
-                """, bindings: [.int(taxonID), .text(language)]) { row in
+                """, on: notesConnection, bindings: [.int(taxonID), .text(language)]) { row in
                 AnimalNote.Kind(rawValue: row.string(0)).map { AnimalNote(kind: $0, text: row.string(1)) }
             }.compactMap { $0 }
         }

@@ -544,13 +544,15 @@ def normalize_facts(f: dict, group: str) -> dict:
 
 
 def load_wikipedia_facts(path: Path, taxa: dict, traits, notes: list) -> None:
-    """Facts an AI reader took from English Wikipedia articles (wikipedia_facts.jsonl, see
+    """Facts an AI reader took from English Wikipedia articles (wikipedia_facts/, see
     WIKIPEDIA_FACTS.md). Datasets loaded before win; these fill the gaps."""
     if not path.exists():
         return
     source = "Wikipedia facts"
     count = 0
-    for line in path.read_text().splitlines():
+    lines = [line for shard in sorted(path.glob("facts_*.jsonl")) for line in shard.read_text().splitlines()
+             if line.strip()]
+    for line in lines:
         record = json.loads(line)
         tid, f = record["taxon_id"], record.get("facts") or {}
         if tid not in taxa or record.get("skip"):
@@ -1061,6 +1063,18 @@ def fetch_wikipedia(taxa: dict[int, dict], wanted: list[int], cache: Path) -> di
 
 # ---------------------------------------------------------------------------
 
+NOTE_SCHEMA = """
+DROP TABLE IF EXISTS taxon_note;
+CREATE TABLE taxon_note (
+    taxon_id INTEGER NOT NULL,
+    language TEXT NOT NULL,         -- en | de
+    position INTEGER NOT NULL,
+    kind TEXT NOT NULL,             -- sexes | defence | behaviour | notable
+    text TEXT NOT NULL,             -- one sentence, from wikipedia_facts/
+    PRIMARY KEY (taxon_id, language, position)
+) WITHOUT ROWID;
+"""
+
 SCHEMA = """
 DROP TABLE IF EXISTS taxon_trait;
 CREATE TABLE taxon_trait (
@@ -1111,15 +1125,6 @@ CREATE TABLE taxon_trait (
     lifespan_typical_y REAL,        -- usual lifespan in the wild
     sources TEXT                    -- comma list of datasets that contributed
 ) WITHOUT ROWID;
-DROP TABLE IF EXISTS taxon_note;
-CREATE TABLE taxon_note (
-    taxon_id INTEGER NOT NULL,
-    language TEXT NOT NULL,         -- en | de
-    position INTEGER NOT NULL,
-    kind TEXT NOT NULL,             -- sexes | defence | behaviour | notable
-    text TEXT NOT NULL,             -- one sentence, from wikipedia_facts.jsonl
-    PRIMARY KEY (taxon_id, language, position)
-) WITHOUT ROWID;
 """
 
 
@@ -1131,7 +1136,9 @@ def main() -> None:
     p.add_argument("--ranges", type=Path, default=here.parent / "AnimalGuide" / "Resources" / "AnimalRanges.sqlite")
     p.add_argument("--links", type=Path, default=here / "taxon_links.csv.gz",
                    help="Ids in other databases, written by build_links.py")
-    p.add_argument("--wikipedia-facts", type=Path, default=here / "wikipedia_facts.jsonl",
+    p.add_argument("--notes", type=Path, default=here.parent / "AnimalGuide" / "Resources" / "AnimalNotes.sqlite",
+                   help="Where to write the notes read from Wikipedia (a separate file keeps the catalog small)")
+    p.add_argument("--wikipedia-facts", type=Path, default=here / "wikipedia_facts",
                    help="Facts read from Wikipedia articles (wikipedia_facts.py)")
     p.add_argument("--skip-wikipedia", action="store_true", help="Leave out colours etc. from Wikipedia")
     p.add_argument("--wikipedia-min-observations", type=int, default=500,
@@ -1221,7 +1228,14 @@ def main() -> None:
                      ",".join(t.sources) or None))
     con.executescript(SCHEMA)
     con.executemany(f"INSERT INTO taxon_trait VALUES ({','.join('?' * len(rows[0]))})", rows)
-    con.executemany("INSERT INTO taxon_note VALUES (?, ?, ?, ?, ?)", notes)
+    con.execute("DROP TABLE IF EXISTS taxon_note")
+    notes_db = sqlite3.connect(args.notes)
+    notes_db.executescript(NOTE_SCHEMA)
+    notes_db.executemany("INSERT INTO taxon_note VALUES (?, ?, ?, ?, ?)", notes)
+    notes_db.commit()
+    notes_db.execute("VACUUM")
+    notes_db.close()
+    log(f"Wrote {len(notes)} notes to {args.notes.name}")
     con.execute("INSERT OR REPLACE INTO meta VALUES ('traits_built_at', ?)",
                 (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),))
     con.commit()

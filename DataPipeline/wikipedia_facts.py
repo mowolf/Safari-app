@@ -2,11 +2,12 @@
 """
 Facts read from English Wikipedia articles by an AI reader (see WIKIPEDIA_FACTS.md).
 
+  python3 wikipedia_facts.py download                # fetch all English articles (50 per request)
   python3 wikipedia_facts.py prepare --count 200     # pick animals, download articles, write batches
   python3 wikipedia_facts.py check out_01.jsonl ...  # report problems without merging
-  python3 wikipedia_facts.py merge out_01.jsonl ...  # add valid records to wikipedia_facts.jsonl
+  python3 wikipedia_facts.py merge out_01.jsonl ...  # add valid records to wikipedia_facts/
 
-build_traits.py reads wikipedia_facts.jsonl.
+build_traits.py reads wikipedia_facts/.
 """
 from __future__ import annotations
 
@@ -22,7 +23,8 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DATASET = HERE / "wikipedia_facts.jsonl"
+DATASET = HERE / "wikipedia_facts"   # facts_00.jsonl … facts_19.jsonl, by taxon id modulo 20
+SHARDS = 20
 DATABASE = HERE.parent / "AnimalGuide" / "Resources" / "AnimalGuide.sqlite"
 USER_AGENT = "AnimalGuideDataPipeline/1.0 (offline field guide; open-data build script)"
 
@@ -70,9 +72,22 @@ def log(msg: str) -> None:
 
 
 def load_dataset() -> dict[int, dict]:
-    if not DATASET.exists():
-        return {}
-    return {r["taxon_id"]: r for r in map(json.loads, DATASET.read_text().splitlines()) if r}
+    records = {}
+    for path in sorted(DATASET.glob("facts_*.jsonl")):
+        for line in path.read_text().splitlines():
+            if line.strip():
+                record = json.loads(line)
+                records[record["taxon_id"]] = record
+    return records
+
+
+def write_dataset(dataset: dict[int, dict]) -> None:
+    DATASET.mkdir(exist_ok=True)
+    shards: dict[int, list[str]] = {n: [] for n in range(SHARDS)}
+    for tid in sorted(dataset):
+        shards[tid % SHARDS].append(json.dumps(dataset[tid], ensure_ascii=False, sort_keys=True) + "\n")
+    for n, lines in shards.items():
+        (DATASET / f"facts_{n:02d}.jsonl").write_text("".join(lines))
 
 
 # ---------------------------------------------------------------------------
@@ -113,44 +128,190 @@ def strip_sections(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
 
-def prepare(args) -> None:
+# Templates kept as text when turning wikitext into plain text (everything else is dropped).
+RANGE_WORDS = {"-", "–", "to", "and", "or", "by", "x", "×", "+/-", "±"}
+
+
+def convert_template(t) -> str:
+    """{{convert|10|cm|in}} → "10 cm", {{convert|2|-|3|in|cm}} → "2–3 in"."""
+    params = [str(p.value).strip() for p in t.params if not p.showkey]
+    if len(params) >= 4 and params[1] in RANGE_WORDS:
+        dash = "–" if params[1] in ("-", "–") else f" {params[1]} "
+        return f"{params[0]}{dash}{params[2]} {params[3]}"
+    if len(params) >= 2:
+        return f"{params[0]} {params[1]}"
+    return params[0] if params else ""
+
+
+def wikitext_to_plain(wikitext: str) -> str:
+    import mwparserfromhell
+    wikitext = re.sub(r"<ref[^>/]*/>", "", wikitext)
+    wikitext = re.sub(r"<ref[^>]*>.*?</ref>", "", wikitext, flags=re.S)
+    wikitext = re.sub(r"<!--.*?-->", "", wikitext, flags=re.S)
+    for _ in range(3):  # tables, innermost first
+        wikitext = re.sub(r"\{\|(?:(?!\{\|).)*?\|\}", "", wikitext, flags=re.S)
+    code = mwparserfromhell.parse(wikitext)
+    for t in code.filter_templates(recursive=False):
+        name = str(t.name).strip().lower()
+        try:
+            if name in ("convert", "cvt"):
+                code.replace(t, convert_template(t))
+            elif name.startswith("lang") or name in ("nowrap", "nobr", "small", "em", "lang-la", "transl", "linktext"):
+                params = [p for p in t.params if not p.showkey]
+                code.replace(t, str(params[-1].value) if params else "")
+            elif name in ("nbsp", "snd", "spaced ndash"):
+                code.replace(t, " – " if name != "nbsp" else " ")
+            elif name in ("frac",):
+                params = [str(p.value) for p in t.params]
+                code.replace(t, "/".join(params))
+            elif name in ("sic", "not a typo", "as written"):
+                params = [p for p in t.params if not p.showkey]
+                code.replace(t, str(params[0].value) if params else "")
+            elif name in ("taxon italics", "taxonomy italics", "species", "genus", "noitalic"):
+                params = [p for p in t.params if not p.showkey]
+                code.replace(t, str(params[0].value) if params else "")
+            else:
+                code.remove(t)
+        except ValueError:
+            pass
+    for heading in code.filter_headings(recursive=False):
+        title = heading.title.strip_code().strip()
+        try:
+            code.replace(heading, f"\nHEADING{heading.level}\u2063{title}\u2063\n")
+        except ValueError:
+            pass
+    text = code.strip_code(normalize=True, collapse=True)
+    text = re.sub(r"HEADING(\d)\u2063(.*?)\u2063", lambda m: f"{'=' * int(m.group(1))} {m.group(2).strip()} "
+                  f"{'=' * int(m.group(1))}", text)
+    text = re.sub(r"(?m)^\s*(thumb|upright|left|right)\|.*$", "", text)
+    text = re.sub(r"\[\[(File|Image|Category):[^\]]*\]\]", "", text)
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r" ([,.;:])", r"\1", text)
+    text = re.sub(r"\(\s*[,;]?\s*\)", "", text)
+    return strip_sections(re.sub(r"\n{3,}", "\n\n", text)).strip()
+
+
+def download(args) -> None:
+    """All English articles of catalog taxa, 50 per request, as plain text. Writes
+    .cache/wikipedia_articles/<id>.json for articles of at least --min-words words and
+    an index of every article's length."""
     con = sqlite3.connect(args.database)
-    done = set(load_dataset())
     rows = con.execute("""
-        SELECT t.id, t.scientific_name, t.common_name, t.iconic_group, w.title
+        SELECT t.id, w.title FROM taxon t JOIN taxon_wiki w ON w.taxon_id = t.id AND w.language = 'en'
+        ORDER BY t.observation_count DESC""").fetchall()
+    articles = args.cache / "wikipedia_articles"
+    articles.mkdir(parents=True, exist_ok=True)
+    index_path = args.cache / "wikipedia_index.jsonl"
+    index = {r["taxon_id"]: r for r in map(json.loads, index_path.read_text().splitlines())} if index_path.exists() else {}
+    for path in articles.glob("*.json"):  # articles fetched before the index existed
+        tid = int(path.stem)
+        if tid not in index:
+            meta = json.loads(path.read_text())
+            index[tid] = {"taxon_id": tid, "title": meta["title"], "revision": meta["revision"],
+                          "words": len(meta["text"].split())}
+    todo = [(tid, title) for tid, title in rows if tid not in index]
+    log(f"{len(rows)} English articles, {len(index)} done, {len(todo)} to fetch")
+    out = open(index_path, "a")
+    for start in range(0, len(todo), 50):
+        chunk = todo[start:start + 50]
+        params = {"action": "query", "prop": "revisions", "rvprop": "content|ids", "rvslots": "main",
+                  "redirects": "1", "format": "json", "formatversion": "2",
+                  "titles": "|".join(title for _, title in chunk)}
+        request = urllib.request.Request("https://en.wikipedia.org/w/api.php",
+                                         data=urllib.parse.urlencode(params).encode(),
+                                         headers={"User-Agent": USER_AGENT})
+        for attempt in range(30):
+            try:
+                with urllib.request.urlopen(request, timeout=120) as response:
+                    query = json.load(response).get("query", {})
+                break
+            except urllib.error.HTTPError as error:
+                wait = int(error.headers.get("Retry-After") or 0) + 2 if error.code == 429 else 10 * (attempt + 1)
+                time.sleep(min(wait, 120))
+            except (urllib.error.URLError, OSError, json.JSONDecodeError):
+                time.sleep(10 * (attempt + 1))
+        else:
+            log("  giving up for now (keeps failing)")
+            break
+        mapping = {n["from"]: n["to"] for key in ("normalized", "redirects") for n in query.get(key, [])}
+        pages = {p["title"]: p for p in query.get("pages", [])}
+        for tid, title in chunk:
+            final = mapping.get(mapping.get(title, title), mapping.get(title, title))
+            page = pages.get(final)
+            entry = {"taxon_id": tid, "title": final, "revision": None, "words": 0}
+            if page and not page.get("missing") and page.get("revisions"):
+                revision = page["revisions"][0]
+                try:
+                    text = wikitext_to_plain(revision["slots"]["main"]["content"])
+                except Exception as error:  # noqa: BLE001
+                    log(f"  {final}: {error}")
+                    text = ""
+                entry.update(revision=revision["revid"], words=len(text.split()))
+                if entry["words"] >= args.min_words and not (articles / f"{tid}.json").exists():
+                    (articles / f"{tid}.json").write_text(json.dumps(
+                        {"title": final, "revision": revision["revid"], "text": text}))
+            index[tid] = entry
+            out.write(json.dumps(entry) + "\n")
+        out.flush()
+        if (start // 50) % 20 == 0:
+            long = sum(1 for e in index.values() if e["words"] >= args.min_words)
+            log(f"  {len(index)}/{len(rows)} checked, {long} with at least {args.min_words} words")
+        time.sleep(1)
+    log(f"done: {sum(1 for e in index.values() if e['words'] >= args.min_words)} articles with at least "
+        f"{args.min_words} words")
+
+
+def pending_ids(waves: Path) -> set[int]:
+    """Animals in waves that are prepared but not merged yet."""
+    ids = set()
+    for wave in waves.glob("*"):
+        if wave.is_dir() and not (wave / "merged").exists():
+            for path in wave.glob("batch_*.json"):
+                ids |= {e["taxon_id"] for e in json.loads(path.read_text())}
+    return ids
+
+
+def prepare(args) -> None:
+    """Writes the next wave: batches of downloaded articles (most observed animals first,
+    those without a diet first), at most --batch animals and --batch-words words each."""
+    con = sqlite3.connect(args.database)
+    articles = args.cache / "wikipedia_articles"
+    waves = args.cache / "waves"
+    wave = waves / args.wave
+    if wave.exists():
+        sys.exit(f"{wave} exists already")
+    skip = set(load_dataset()) | pending_ids(waves)
+    rows = con.execute("""
+        SELECT t.id, t.scientific_name, t.common_name, t.iconic_group
         FROM taxon t
         JOIN taxon_wiki w ON w.taxon_id = t.id AND w.language = 'en'
         LEFT JOIN taxon_trait tt ON tt.taxon_id = t.id
         ORDER BY (tt.diet IS NULL) DESC, t.observation_count DESC""").fetchall()
-    chosen = [r for r in rows if r[0] not in done][:args.count]
-    articles = args.cache / "wikipedia_articles"
-    batches = args.cache / "wikipedia_batches"
-    articles.mkdir(parents=True, exist_ok=True)
-    batches.mkdir(parents=True, exist_ok=True)
-    for old in batches.glob("batch_*.json"):
-        old.unlink()
     entries = []
-    for n, (tid, name, common, group, title) in enumerate(chosen, 1):
+    for tid, name, common, group in rows:
+        if len(entries) >= args.count:
+            break
         path = articles / f"{tid}.json"
-        if not path.exists():
-            found = fetch_article(title)
-            time.sleep(0.2)
-            if not found:
-                continue
-            path.write_text(json.dumps({"title": found[0], "revision": found[2], "text": found[1]}))
+        if tid in skip or not path.exists():
+            continue
         meta = json.loads(path.read_text())
         text_path = articles / f"{tid}.txt"
         text_path.write_text(meta["text"])
         entries.append({"taxon_id": tid, "name": name, "common_name": common, "group": group,
                         "article": {"language": "en", "title": meta["title"], "revision": meta["revision"]},
                         "text_file": str(text_path), "words": len(meta["text"].split())})
-        if n % 50 == 0:
-            log(f"  {n}/{len(chosen)} articles")
-    for i in range(0, len(entries), args.batch):
-        (batches / f"batch_{i // args.batch + 1:02d}.json").write_text(
-            json.dumps(entries[i:i + args.batch], indent=1, ensure_ascii=False))
-    log(f"{len(entries)} animals in {(len(entries) + args.batch - 1) // args.batch} batches in {batches}; "
-        f"{sum(e['words'] for e in entries):,} words")
+    wave.mkdir(parents=True)
+    batches, current = [], []
+    for entry in entries:
+        if current and (len(current) >= args.batch or sum(e["words"] for e in current) + entry["words"] > args.batch_words):
+            batches.append(current)
+            current = []
+        current.append(entry)
+    if current:
+        batches.append(current)
+    for n, batch in enumerate(batches, 1):
+        (wave / f"batch_{n:03d}.json").write_text(json.dumps(batch, indent=1, ensure_ascii=False))
+    log(f"{wave.name}: {len(entries)} animals in {len(batches)} batches, {sum(e['words'] for e in entries):,} words")
 
 
 # ---------------------------------------------------------------------------
@@ -260,9 +421,8 @@ def check(args, merge: bool) -> None:
         for record in valid:
             record.setdefault("read_at", time.strftime("%Y-%m-%d"))
             dataset[record["taxon_id"]] = record
-        DATASET.write_text("".join(json.dumps(dataset[k], ensure_ascii=False, sort_keys=True) + "\n"
-                                   for k in sorted(dataset)))
-        log(f"{DATASET.name}: {len(dataset)} animals")
+        write_dataset(dataset)
+        log(f"{DATASET.name}/: {len(dataset)} animals")
 
 
 def main() -> None:
@@ -270,14 +430,20 @@ def main() -> None:
     p.add_argument("--database", type=Path, default=DATABASE)
     p.add_argument("--cache", type=Path, default=HERE / ".cache")
     sub = p.add_subparsers(dest="command", required=True)
+    pd = sub.add_parser("download")
+    pd.add_argument("--min-words", type=int, default=150, help="Keep articles of at least this many words")
     pp = sub.add_parser("prepare")
-    pp.add_argument("--count", type=int, default=200)
-    pp.add_argument("--batch", type=int, default=25)
+    pp.add_argument("wave", help="Name of the wave (folder in .cache/waves)")
+    pp.add_argument("--count", type=int, default=500)
+    pp.add_argument("--batch", type=int, default=12, help="At most this many animals per batch")
+    pp.add_argument("--batch-words", type=int, default=15000, help="At most this many words per batch")
     for name in ("check", "merge"):
         sub.add_parser(name).add_argument("files", type=Path, nargs="+")
     args = p.parse_args()
     if args.command == "prepare":
         prepare(args)
+    elif args.command == "download":
+        download(args)
     else:
         check(args, merge=args.command == "merge")
 

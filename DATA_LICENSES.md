@@ -40,7 +40,7 @@ Licences can change; check again before adding in-app purchases.
 | SquamBase 1.0 (Meiri 2024) | size, activity, lifestyle, breeding, lifespan, elevation of all lizards and snakes | CC0 | Yes | Zenodo 10602503 |
 | Global bird nest traits (Chia et al. 2023) | nest type and site, brood parasites of 9,248 birds | CC BY 4.0 | Yes, credit | Zenodo 10128906 |
 | Co-BreeD (Ben Mocha et al. 2025) | which birds and mammals breed cooperatively (162 species) | CC BY 4.0 | Yes, credit | Zenodo 14697198 |
-| Facts read from English Wikipedia (`wikipedia_facts.jsonl`) | diet, life cycle, lifespan, social life … and short notes, read by an AI model | Facts and own-words notes from CC BY-SA 4.0 articles | Yes, credit Wikipedia | — |
+| Facts read from English Wikipedia (`wikipedia_facts/`) | diet, life cycle, lifespan, social life … and short notes, read by an AI model | Facts and own-words notes from CC BY-SA 4.0 articles | Yes, credit Wikipedia | — |
 | Meiri 2018, lizard life history | lizard habitat, reproduction | CC0 | Yes | Zenodo 4942721 |
 | Dale et al. 2015, plumage scores | male/female plumage | CC0 | Yes | Zenodo 5006927 |
 | RESOLVE Ecoregions 2017 | biomes | CC BY 4.0 | Yes, credit | ecoregions.appspot.com |

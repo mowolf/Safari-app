@@ -1,22 +1,30 @@
-# Facts read from Wikipedia (`wikipedia_facts.jsonl`)
+# Facts read from Wikipedia (`wikipedia_facts/`)
 
 Datasets cover vertebrates well, but insects, spiders, molluscs and other invertebrates
 (about 80 % of the catalog) have almost nothing beyond colours. This dataset fills the
 gap: an AI model reads an animal's English Wikipedia article and writes down what the
 article states, in the fields below. The result is committed as
-`DataPipeline/wikipedia_facts.jsonl`, reviewed like code, and merged into the catalog by
+`DataPipeline/wikipedia_facts/` (20 files, by taxon id), reviewed like code, and merged into the catalog by
 `build_traits.py` (a dataset value always wins over a Wikipedia value).
 
 Workflow (`wikipedia_facts.py`):
 
-1. `python3 wikipedia_facts.py prepare --count 200` picks the most observed animals that
-   have an English article and are not in the dataset yet (animals without a diet first),
-   downloads the articles as plain text into `.cache/wikipedia_articles/` and writes
-   batches of 25 to `.cache/wikipedia_batches/`.
-2. One reader per batch reads each article and writes one JSON line per animal, following
-   this specification.
-3. `python3 wikipedia_facts.py merge <batch outputs>` checks every line against the rules
-   below (unknown codes, numbers out of range, missing evidence) and adds the valid ones.
+1. `python3 wikipedia_facts.py download` fetches the English article of every catalog
+   animal, 50 per request (Wikipedia throttles one-by-one requests), converts the
+   wikitext to plain text (measurements in `{{convert}}` are kept) and keeps articles of
+   at least 150 words in `.cache/wikipedia_articles/`.
+2. `python3 wikipedia_facts.py prepare w002 --count 500` writes the next wave to
+   `.cache/waves/w002/`: batches of at most 12 animals and 15,000 words, most observed
+   animals first (those without a diet before the rest).
+3. One reader per batch (Haiku is good enough, see below) reads each article and writes
+   `out_NNN.jsonl` next to its batch, following this specification.
+4. `python3 wikipedia_facts.py merge .cache/waves/w002/out_*.jsonl` checks every line
+   against the rules below (unknown codes, numbers out of range, quotes that are not in
+   the article) and adds the valid ones; `touch .cache/waves/w002/merged` marks the wave
+   as done. Then run `build_traits.py` (notes go to `AnimalNotes.sqlite`).
+
+Readers: a comparison on 25 animals found Haiku about as good as a larger model (168
+of 247 fields identical, more facts found, two clear mistakes), so waves use Haiku.
 
 Licence: the articles are CC BY-SA 4.0. The dataset stores facts and short notes written
 in our own words, not article text; the app credits Wikipedia as the source.
