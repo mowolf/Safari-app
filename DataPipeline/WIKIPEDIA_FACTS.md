@@ -76,7 +76,7 @@ lists, main one first.
 | `sex_size` | `male_larger` \| `female_larger` \| `similar` | which sex is bigger |
 | `sex_looks` | `different` \| `similar` | whether the sexes look different |
 | `colors` | codes | `black, white, grey, brown, orange, red, yellow, green, blue, purple, pink` — the adult's main colours, max 4 |
-| `patterns` | codes | `spots, stripes, bands, mottled, iridescent` |
+| `patterns` | codes | `spots, stripes, bands, mottled, iridescent` (iridescent = metallic or shimmering) — of the whole animal, not a small mark on one sex |
 | `habitats` | codes | `forest, woodland, shrubland, grassland, desert, rock, wetland, freshwater, coast, sea, reef, urban` (urban = towns, gardens and farmland) |
 | `lifestyle` | codes | `ground, trees, water, air, underground` — where it spends its active time |
 | `activity` | codes | `day, twilight, night` |
@@ -86,15 +86,15 @@ lists, main one first.
 | `group_size` | range | usual group or colony size |
 | `migration` | `sedentary` \| `partial` \| `migratory` | |
 | `hibernates` | `true` | hibernates, overwinters dormant, or goes into diapause or torpor — in any life stage (eggs, larvae, pupae or adults) |
-| `life_cycle` | `complete` \| `incomplete` \| `direct` | insects: egg-larva-pupa-adult (complete) or egg-nymph-adult (incomplete); `direct` = young look like small adults (spiders, snails) |
+| `life_cycle` | `complete` \| `incomplete` \| `direct` | insects: egg-larva-pupa-adult (complete) or egg-nymph-adult (incomplete; a nymph may be called naiad); `direct` = young look like small adults (spiders, snails) |
 | `birth` | `eggs` \| `live` \| `larvae` | `larvae` = eggs hatch into larvae, caterpillars, maggots or tadpoles (amphibians, insects with a complete life cycle); `eggs` for insects whose young are nymphs; `live` when the young are born alive |
-| `young` | range | eggs or young per clutch or litter |
+| `young` | range | eggs or young per clutch, egg mass or litter — not the total a female lays in her life or season |
 | `broods_per_year` | range | clutches, litters or generations per year |
 | `incubation_d` | range | days from laying to hatching |
 | `gestation_d` | range | days of pregnancy (live-bearing animals only) |
 | `development_d` | range | days from egg (or birth) to adult; for larvae that take years, use days too (3 years = 1095) |
 | `maturity_d` | range | age at sexual maturity in days (convert months × 30.4, years × 365) |
-| `parental_care` | `none` \| `female` \| `male` \| `both` \| `cooperative` | who looks after eggs or young; `cooperative` = helpers besides the parents |
+| `parental_care` | `none` \| `female` \| `male` \| `both` \| `cooperative` | who looks after eggs or young (carrying or guarding eggs counts); `cooperative` = helpers besides the parents; social insects whose workers raise the brood = `cooperative` |
 | `lifespan_max_y` | number | maximum recorded age in years (wild or captive) |
 | `lifespan_typical_y` | range | usual lifespan in the wild, whole life |
 | `adult_lifespan_d` | range | how long the adult stage lives, in days (insects, short-lived animals) |
