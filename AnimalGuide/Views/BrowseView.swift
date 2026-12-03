@@ -16,6 +16,8 @@ struct BrowseView: View {
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
     @State private var isShowingFilters = false
+    /// Set by the filter sheet's region row; the picker opens once the sheet is gone.
+    @State private var changesRegionAfterFilters = false
     @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
 
     private static let searchLimit = 150
@@ -103,8 +105,14 @@ struct BrowseView: View {
                 FilterButton(isFiltering: isFiltering) { isShowingFilters = true }
             }
         }
-        .sheet(isPresented: $isShowingFilters) {
+        .sheet(isPresented: $isShowingFilters, onDismiss: {
+            if changesRegionAfterFilters {
+                changesRegionAfterFilters = false
+                changeRegion?()
+            }
+        }) {
             AnimalFilterSheet(showsRegionFilters: true,
+                              changeRegion: changeRegion == nil ? nil : { changesRegionAfterFilters = true } as () -> Void,
                               resultCount: animals.count,
                               isFiltering: isFiltering,
                               clearAll: clearFilters)

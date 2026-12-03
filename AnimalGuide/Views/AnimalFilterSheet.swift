@@ -156,6 +156,8 @@ struct AnimalFilterSheet: View {
     var tags: (tags: [AnimalTag], counts: [PersistentIdentifier: Int], selection: Binding<AnimalTag?>)?
     /// The catalog's endemic and location filters.
     var showsRegionFilters = false
+    /// Offers to change the selected countries or regions (Explore's top level).
+    var changeRegion: (() -> Void)?
     var hideSeen: Binding<Bool>?
     var onlyNamed: Binding<Bool>?
     let resultCount: Int
@@ -230,6 +232,20 @@ struct AnimalFilterSheet: View {
 
                 if showsRegionFilters, let catalog {
                     Section("Where") {
+                        if let changeRegion {
+                            Button {
+                                changeRegion()
+                                dismiss()
+                            } label: {
+                                LabeledContent {
+                                    Text(catalog.displayName)
+                                        .lineLimit(1)
+                                } label: {
+                                    Label("Region", systemImage: "globe.europe.africa")
+                                }
+                            }
+                            .foregroundStyle(.primary)
+                        }
                         Toggle(isOn: Bindable(catalog).endemicOnly) {
                             Label("Endemic to \(catalog.displayName)", systemImage: "star")
                             Text(catalog.endemicCount == 0
