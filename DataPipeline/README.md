@@ -184,6 +184,18 @@ Licence note: FishBase data is CC BY-NC. Before the app earns money (including i
 purchases), drop `load_fishbase` or get permission from FishBase. See
 [`DATA_LICENSES.md`](../DATA_LICENSES.md) for every source.
 
+## Facts read from Wikipedia (`wikipedia_facts.py`)
+
+Insects, spiders and molluscs have almost no trait datasets. `wikipedia_facts.jsonl`
+(committed) holds facts an AI reader took from each animal's English Wikipedia article,
+with an exact quote as evidence for every value, plus up to four short notes in English
+and German ("Did You Know?" in the app). The fields, codes and rules are in
+[`WIKIPEDIA_FACTS.md`](WIKIPEDIA_FACTS.md). `wikipedia_facts.py prepare` picks the next
+animals and downloads their articles, readers fill one batch each, and
+`wikipedia_facts.py merge` checks the records (codes, ranges, quotes really in the
+article) before adding them. `build_traits.py` loads them after all datasets, so a
+dataset value always wins, and writes the notes to `taxon_note`.
+
 ## Schema
 
 | table             | columns |
@@ -195,6 +207,7 @@ purchases), drop `load_fishbase` or get permission from FishBase. See
 | `region`          | `key` (integer), `id` (`country:KE`, `subregion:eastern-africa`, `continent:africa`), `kind`, `name`, `iso_code`, `continent`, `subregion`, `parent_id`, `label_lat`, `label_lon`, `taxon_count` |
 | `region_taxon`    | `region_key`, `taxon_id` (indexed both ways), `observation_count` (iNaturalist observations in that region) |
 | `taxon_trait`     | `taxon_id`, `mass_g`, `length_cm`, `length_kind` (`total`/`body`/`svl`/`standard`/`fork`), `wingspan_cm`, `sex_size` (`male_larger`/`female_larger`/`similar`), `sex_looks` (`different`/`similar`), comma lists `colors`, `patterns`, `habitats`, `lifestyle`, `activity`, `diet`, `migration` (1–3), `biomes` (`savanna:62,desert:20`), `lifespan_y`, `young`, `broods_per_year`, `gestation_d`, `incubation_d`, `maturity_d`, `group_size`, `home_range_km2`, `birth` (`eggs`/`live`/`larvae`), `depth_min_m`, `depth_max_m`, `danger` (`venomous`/`bites`/`poisonous`), `iucn_status` (`LC` … `EX`, `DD`), `weaning_d`, `hibernates` (0/1), `elevation_min_m`, `elevation_max_m`, `openness` (`dense`/`semi_open`/`open`), `nest` (`parasite`, `mound`, or nest types then sites), `sources` — written by `build_traits.py` |
+| `taxon_note`      | `taxon_id`, `language` (`en`/`de`), `position`, `kind` (`sexes`/`defence`/`behaviour`/`notable`), `text` — written by `build_traits.py` from `wikipedia_facts.jsonl` |
 | `taxon_wiki`      | `taxon_id`, `language`, `title` (Wikipedia article title) — written by `build_links.py` |
 
 `AnimalRanges.sqlite` holds `meta` (`quantum`, ...) and `taxon_range(taxon_id, min_lon,

@@ -530,6 +530,19 @@ def range_max(value) -> float | None:
     return value[1] if isinstance(value, list) and len(value) == 2 else None
 
 
+def normalize_facts(f: dict, group: str) -> dict:
+    """Evens out choices readers made differently (see WIKIPEDIA_FACTS.md)."""
+    f = dict(f)
+    if f.get("birth") in ("eggs", "larvae"):
+        f.pop("gestation_d", None)
+    if group == "Insecta" and f.get("life_cycle") in ("complete", "incomplete"):
+        f["birth"] = "larvae" if f["life_cycle"] == "complete" else "eggs"
+    if group in ("Insecta", "Arachnida") and f.get("danger"):
+        # "Poisonous" there means distasteful to predators, not a risk to people.
+        f["danger"] = [d for d in f["danger"] if d != "poisonous"] or None
+    return f
+
+
 def load_wikipedia_facts(path: Path, taxa: dict, traits, notes: list) -> None:
     """Facts an AI reader took from English Wikipedia articles (wikipedia_facts.jsonl, see
     WIKIPEDIA_FACTS.md). Datasets loaded before win; these fill the gaps."""
@@ -544,6 +557,7 @@ def load_wikipedia_facts(path: Path, taxa: dict, traits, notes: list) -> None:
             continue
         count += 1
         t = traits[tid]
+        f = normalize_facts(f, taxa[tid]["group"])
         if f.get("length_cm") and t.length_cm is None:
             t.set("length_cm", range_max(f["length_cm"]), source)
             t.length_kind = "total"
