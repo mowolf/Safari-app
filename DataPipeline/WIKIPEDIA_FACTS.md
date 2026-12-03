@@ -29,7 +29,11 @@ in our own words, not article text; the app credits Wikipedia as the source.
   subspecies only. Statements about "most species of the genus" don't count.
 - **Adults, unless the field says otherwise.** Sizes are adult sizes.
 - **Every number and every code needs evidence**: a quote of at most 20 words copied
-  exactly from the article, in `evidence` under the field's name.
+  exactly from the article, in `evidence` under the field's name. When the values are
+  spread over several sentences, give a list of up to three such quotes.
+- **One bound is enough**: "up to 2 cm" is `[2, 2]`; "less than 30 cm" too.
+- **Several castes or both sexes**: ranges span all adults (workers to queens, males and
+  females); the difference goes into `sex_size` and a `sexes` note.
 - **Units**: lengths in cm, mass in g, durations as stated in the field name. Convert
   ranges to the field's form (see "range" below). Imperial units: use the metric value
   the article gives, or convert.
@@ -81,20 +85,20 @@ lists, main one first.
 | `social` | `solitary` \| `pairs` \| `groups` \| `colonies` | colonies = social insects or colonial nesting |
 | `group_size` | range | usual group or colony size |
 | `migration` | `sedentary` \| `partial` \| `migratory` | |
-| `hibernates` | `true` | hibernates, overwinters dormant, or goes into diapause or torpor |
+| `hibernates` | `true` | hibernates, overwinters dormant, or goes into diapause or torpor — in any life stage (eggs, larvae, pupae or adults) |
 | `life_cycle` | `complete` \| `incomplete` \| `direct` | insects: egg-larva-pupa-adult (complete) or egg-nymph-adult (incomplete); `direct` = young look like small adults (spiders, snails) |
-| `birth` | `eggs` \| `live` \| `larvae` | larvae = eggs hatch into larvae or tadpoles that live differently (amphibians, many insects) |
+| `birth` | `eggs` \| `live` \| `larvae` | `larvae` = eggs hatch into larvae, caterpillars, maggots or tadpoles (amphibians, insects with a complete life cycle); `eggs` for insects whose young are nymphs; `live` when the young are born alive |
 | `young` | range | eggs or young per clutch or litter |
 | `broods_per_year` | range | clutches, litters or generations per year |
 | `incubation_d` | range | days from laying to hatching |
-| `gestation_d` | range | days of pregnancy |
-| `development_d` | range | days from egg (or birth) to adult, for animals that grow up in one season |
+| `gestation_d` | range | days of pregnancy (live-bearing animals only) |
+| `development_d` | range | days from egg (or birth) to adult; for larvae that take years, use days too (3 years = 1095) |
 | `maturity_d` | range | age at sexual maturity in days (convert months × 30.4, years × 365) |
 | `parental_care` | `none` \| `female` \| `male` \| `both` \| `cooperative` | who looks after eggs or young; `cooperative` = helpers besides the parents |
 | `lifespan_max_y` | number | maximum recorded age in years (wild or captive) |
 | `lifespan_typical_y` | range | usual lifespan in the wild, whole life |
 | `adult_lifespan_d` | range | how long the adult stage lives, in days (insects, short-lived animals) |
-| `danger` | codes | `venomous, stings, bites, poisonous` — only when the article says it is a risk to people or that it is venomous or poisonous; harmless species get nothing |
+| `danger` | codes | `venomous, stings, bites, poisonous` (stings also covers stinging or irritating hairs) — only when the article says it is a risk to people or that it is venomous or poisonous; harmless species get nothing |
 
 ## Notes (`notes`)
 

@@ -184,9 +184,13 @@ def problems(record: dict) -> list[str]:
                 out.append(f"{field}: must be true")
         else:
             out.append(f"unknown field {field}")
-        quote = evidence.get(field)
-        if field not in NO_EVIDENCE_NEEDED and (not isinstance(quote, str) or not quote.strip()):
+        quotes = evidence.get(field)
+        quotes = [quotes] if isinstance(quotes, str) else quotes
+        if field not in NO_EVIDENCE_NEEDED and (not isinstance(quotes, list) or not quotes or len(quotes) > 3
+                                                or not all(isinstance(q, str) and q.strip() for q in quotes)):
             out.append(f"{field}: no evidence")
+        elif any(len(q.split()) > 25 for q in quotes):
+            out.append(f"{field}: evidence quote longer than 20 words")
     notes = record.get("notes") or {}
     en, de = notes.get("en") or [], notes.get("de") or []
     if len(en) != len(de):
@@ -197,7 +201,7 @@ def problems(record: dict) -> list[str]:
         for item in items:
             if item.get("kind") not in NOTE_KINDS or not isinstance(item.get("text"), str):
                 out.append(f"notes {language}: bad note {item}")
-            elif len(item["text"]) > 200:
+            elif len(item["text"]) > 170:
                 out.append(f"notes {language}: too long ({len(item['text'])} characters)")
     if [i.get("kind") for i in en] != [i.get("kind") for i in de]:
         out.append("notes: kinds differ between languages")
@@ -211,8 +215,12 @@ def evidence_in_article(record: dict, articles: Path) -> list[str]:
         return []
     squash = lambda s: re.sub(r"[\W_]+", " ", s).lower().strip()  # noqa: E731
     text = squash(path.read_text())
-    return [field for field, quote in (record.get("evidence") or {}).items()
-            if isinstance(quote, str) and squash(quote) not in text]
+    missing = []
+    for field, quotes in (record.get("evidence") or {}).items():
+        quotes = [quotes] if isinstance(quotes, str) else quotes if isinstance(quotes, list) else []
+        if any(isinstance(q, str) and squash(q) not in text for q in quotes):
+            missing.append(field)
+    return missing
 
 
 def read_records(paths: list[Path]) -> list[dict]:
