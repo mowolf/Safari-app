@@ -272,8 +272,7 @@ def pending_ids(waves: Path) -> set[int]:
 
 
 def prepare(args) -> None:
-    """Writes the next wave: batches of downloaded articles (most observed animals first,
-    those without a diet first), at most --batch animals and --batch-words words each."""
+    """Writes the next wave: batches of downloaded articles (most observed animals first), at most --batch animals and --batch-words words each."""
     con = sqlite3.connect(args.database)
     articles = args.cache / "wikipedia_articles"
     waves = args.cache / "waves"
@@ -285,8 +284,7 @@ def prepare(args) -> None:
         SELECT t.id, t.scientific_name, t.common_name, t.iconic_group
         FROM taxon t
         JOIN taxon_wiki w ON w.taxon_id = t.id AND w.language = 'en'
-        LEFT JOIN taxon_trait tt ON tt.taxon_id = t.id
-        ORDER BY (tt.diet IS NULL) DESC, t.observation_count DESC""").fetchall()
+        ORDER BY t.observation_count DESC""").fetchall()
     entries = []
     for tid, name, common, group in rows:
         if len(entries) >= args.count:

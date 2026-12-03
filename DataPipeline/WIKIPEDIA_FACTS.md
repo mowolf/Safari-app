@@ -15,7 +15,7 @@ Workflow (`wikipedia_facts.py`):
    at least 150 words in `.cache/wikipedia_articles/`.
 2. `python3 wikipedia_facts.py prepare w002 --count 500` writes the next wave to
    `.cache/waves/w002/`: batches of at most 12 animals and 15,000 words, most observed
-   animals first (those without a diet before the rest).
+   animals first.
 3. One reader per batch (Haiku is good enough, see below) reads each article and writes
    `out_NNN.jsonl` next to its batch, following this specification.
 4. `python3 wikipedia_facts.py merge .cache/waves/w002/out_*.jsonl` checks every line
