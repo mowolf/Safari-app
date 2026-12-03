@@ -47,7 +47,7 @@ base for a safari and wildlife app.
   breeds: lifespan, eggs or young per clutch or litter and how often, pregnancy or
   incubation, sexual maturity, group size and home range, the depth range and danger of
   fish, and the IUCN Red List category. The data comes from
-  open trait datasets (AVONET, EltonTraits, PanTHERIA, AmphiBIO, FishBase …), range maps
+  open trait datasets (AVONET, EltonTraits, PanTHERIA, COMBINE, AnAge, AmphiBIO, FishBase …), range maps
   laid over the RESOLVE biome map, and Wikipedia descriptions.
 - **Identify an animal.** *Identify an Animal* on the start screen narrows the selected
   region's animals down by the sighting location (current position or a point on the map,
@@ -193,3 +193,8 @@ exporting; otherwise the export would drop the entitlements.
   no API key. Work needed: match GBIF backbone names to iNaturalist taxa, and filter out old
   or doubtful records (e.g. by year and basis of record) so extinct or vagrant populations
   aren't listed.
+
+## Data licences
+
+Every data source, its licence and what has to change before the app earns money (for
+example through in-app purchases) is listed in [`DATA_LICENSES.md`](DATA_LICENSES.md).

@@ -156,6 +156,10 @@ de = {
  "About %@ per litter": "Etwa %@ pro Wurf", "About %@ per clutch": "Etwa %@ pro Gelege",
  "About %@ per litter or clutch": "Etwa %@ pro Wurf oder Gelege", "Every %@": "Alle %@",
  "Once a year": "Einmal im Jahr", "%@ times a year": "%@-mal im Jahr",
+ "Dense vegetation": "Dichte Vegetation", "Semi-open country": "Halboffenes Gelände", "Open country": "Offenes Gelände",
+ "Elevation": "Höhenlage", "Winter": "Winter", "Hibernates or goes into torpor": "Hält Winterschlaf oder fällt in Starre",
+ "Weaning": "Entwöhnung",
+ "COMBINE (mammals)": "COMBINE (Säugetiere)", "AnAge (lifespans)": "AnAge (Lebensdauer)",
  # Wikipedia article
  "Read Full Article": "Ganzen Artikel lesen",
  "Opens the Wikipedia article, also available offline": "Öffnet den Wikipedia-Artikel, auch offline verfügbar",

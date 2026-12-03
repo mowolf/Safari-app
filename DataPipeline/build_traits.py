@@ -50,6 +50,8 @@ SOURCES = {
                          "fishbase_v25.04_species.parquet"),
     "fishbase_ecology": ("https://huggingface.co/datasets/cboettig/fishbase/resolve/main/data/fb/v25.04/parquet/ecology.parquet",
                          "fishbase_v25.04_ecology.parquet"),
+    "combine": ("https://ndownloader.figshare.com/files/27703263", "COMBINE_trait_data_reported.csv"),
+    "anage": ("https://genomics.senescence.info/species/dataset.zip", "AnAge_dataset.zip"),
     "plumage": ("https://zenodo.org/api/records/5006927/files/plumage_scores.csv/content", "Dale2015_plumage_scores.csv"),
     "ecoregions": ("https://storage.googleapis.com/teow2016/Ecoregions2017.zip", "Ecoregions2017.zip"),
 }
@@ -148,7 +150,8 @@ LIST_FIELDS = ("habitats", "lifestyle", "activity", "diet", "colors", "patterns"
 
 # How it lives and breeds (life history), fish depth and danger, Red List category.
 LIFE_FIELDS = ("lifespan_y", "young", "broods_per_year", "gestation_d", "incubation_d", "maturity_d",
-               "group_size", "home_range_km2", "birth", "depth_min_m", "depth_max_m", "danger", "iucn_status")
+               "group_size", "home_range_km2", "birth", "depth_min_m", "depth_max_m", "danger", "iucn_status",
+               "weaning_d", "hibernates", "elevation_min_m", "elevation_max_m", "openness")
 
 
 class Traits:
@@ -215,11 +218,13 @@ def load_avonet(path: Path, match: Matcher, traits) -> None:
         for member, sheet, column in sheets:  # eBird/Clements first: closest to iNaturalist
             df = pd.read_excel(io.BytesIO(z.read(member)), sheet_name=sheet)
             for row in df.to_dict("records"):
-                tid = match(row.get(column), "AVONET")
+                tid = match(row.get(column), "AVONET", {"avibase": row.get("Avibase.ID2")})
                 if not tid:
                     continue
                 t = traits[tid]
                 t.set("mass_g", number(row.get("Mass")), "AVONET")
+                density = number(row.get("Habitat.Density"))
+                t.set("openness", {1: "dense", 2: "semi_open", 3: "open"}.get(int(density)) if density else None, "AVONET")
                 habitat = AVONET_HABITAT.get(row.get("Habitat"))
                 t.set("habitats", [habitat] if habitat else None, "AVONET")
                 migration = number(row.get("Migration"))
@@ -268,6 +273,53 @@ def load_elton_mammals(path: Path, match: Matcher, traits) -> None:
                                               ("Activity-Nocturnal", "night")) if row.get(column) == "1"]
         t.set("activity", activity, "EltonTraits")
         t.set("mass_g", number(row.get("BodyMass-Value")), "EltonTraits")
+
+
+def load_combine(path: Path, match: Matcher, traits) -> None:
+    """COMBINE (Soria et al. 2021, CC BY 4.0): reported (not imputed) values for mammals."""
+    for row in read_tsv(path.read_bytes(), delimiter=","):
+        tid = match(row.get("iucn2020_binomial"), "COMBINE")
+        if not tid:
+            continue
+        t = traits[tid]
+        n = lambda c: number(row.get(c))  # noqa: E731
+        longevity = n("max_longevity_d")
+        t.set("lifespan_y", longevity and round(longevity / 365.25, 1), "COMBINE")
+        t.set("young", n("litter_size_n"), "COMBINE")
+        t.set("broods_per_year", n("litters_per_year_n"), "COMBINE")
+        t.set("gestation_d", n("gestation_length_d"), "COMBINE")
+        t.set("maturity_d", n("female_maturity_d") or n("maturity_d"), "COMBINE")
+        t.set("weaning_d", n("weaning_age_d"), "COMBINE")
+        t.set("group_size", n("social_group_n"), "COMBINE")
+        t.set("home_range_km2", n("home_range_km2"), "COMBINE")
+        if row.get("hibernation_torpor") in ("0", "1"):
+            t.set("hibernates", int(row["hibernation_torpor"]), "COMBINE")
+        upper = n("upper_elevation_m")
+        if upper:
+            lower = row.get("lower_elevation_m")
+            t.set("elevation_max_m", upper, "COMBINE")
+            t.set("elevation_min_m", float(lower) if lower not in (None, "", "NA") else 0.0, "COMBINE")
+
+
+def load_anage(path: Path, match: Matcher, traits) -> None:
+    """AnAge (HAGR, CC BY 3.0): longevity and life history of about 4,600 animals."""
+    with zipfile.ZipFile(path) as z:
+        for row in read_tsv(z.read("anage_data.txt")):
+            if row.get("Kingdom") != "Animalia":
+                continue
+            tid = match(f"{row.get('Genus')} {row.get('Species')}", "AnAge")
+            if not tid:
+                continue
+            t = traits[tid]
+            n = lambda c: number(row.get(c))  # noqa: E731
+            if row.get("Data quality") not in ("low", "questionable"):
+                t.set("lifespan_y", n("Maximum longevity (yrs)"), "AnAge")
+            t.set("maturity_d", n("Female maturity (days)") or n("Male maturity (days)"), "AnAge")
+            days = n("Gestation/Incubation (days)")
+            t.set("gestation_d" if row.get("Class") == "Mammalia" else "incubation_d", days, "AnAge")
+            t.set("weaning_d", n("Weaning (days)"), "AnAge")
+            t.set("young", n("Litter/Clutch size"), "AnAge")
+            t.set("broods_per_year", n("Litters/Clutches per year"), "AnAge")
 
 
 def load_pantheria(path: Path, match: Matcher, traits) -> None:
@@ -889,6 +941,11 @@ CREATE TABLE taxon_trait (
     depth_max_m REAL,
     danger TEXT,                    -- venomous | bites | poisonous (to eat; fish)
     iucn_status TEXT,               -- IUCN Red List: LC | NT | VU | EN | CR | EW | EX | DD
+    weaning_d REAL,                 -- age at weaning (days, mammals)
+    hibernates INTEGER,             -- 1 hibernates or goes into torpor, 0 does not (mammals)
+    elevation_min_m REAL,           -- elevation range (mammals)
+    elevation_max_m REAL,
+    openness TEXT,                  -- dense | semi_open | open habitat (birds)
     sources TEXT                    -- comma list of datasets that contributed
 ) WITHOUT ROWID;
 """
@@ -927,10 +984,12 @@ def main() -> None:
     # Order matters: the first source to set a field wins (unless it overrides).
     load_avonet(fetch(cache, "avonet"), match, traits)
     load_elton_birds(fetch(cache, "elton_birds"), match, traits)
+    load_combine(fetch(cache, "combine"), match, traits)
     load_pantheria(fetch(cache, "pantheria"), match, traits)
     load_elton_mammals(fetch(cache, "elton_mammals"), match, traits)
     load_amniote(fetch(cache, "amniote"), match, traits)
     load_amphibio(fetch(cache, "amphibio"), match, traits)
+    load_anage(fetch(cache, "anage"), match, traits)
     load_lizards(fetch(cache, "lizards"), match, traits)
     load_fishbase(fetch(cache, "fishbase_species"), fetch(cache, "fishbase_ecology"), match, traits)
     load_plumage(fetch(cache, "plumage"), match, traits, args.plumage_threshold)

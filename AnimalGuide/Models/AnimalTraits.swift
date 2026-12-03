@@ -40,6 +40,13 @@ struct AnimalTraits: Hashable, Sendable {
     var depthRange: ClosedRange<Double>?
     var danger: Danger?
     var redListStatus: RedListStatus?
+    var weaningDays: Double?
+    /// Hibernates or goes into torpor (mammals; nil when unknown).
+    var hibernates: Bool?
+    /// Elevation range in metres (mammals).
+    var elevationRange: ClosedRange<Double>?
+    /// Dense, semi-open or open habitat (birds).
+    var openness: HabitatOpenness?
 
     var sources: [String] = []
 
@@ -47,12 +54,13 @@ struct AnimalTraits: Hashable, Sendable {
         massGrams == nil && lengthCentimeters == nil && wingspanCentimeters == nil && sexSize == nil
             && sexLooks == nil && colors.isEmpty && patterns.isEmpty && habitats.isEmpty && lifestyle.isEmpty
             && activity.isEmpty && diet.isEmpty && migration == nil && biomes.isEmpty && !hasLifeHistory
-            && depthRange == nil && danger == nil && redListStatus == nil
+            && depthRange == nil && danger == nil && redListStatus == nil && elevationRange == nil && openness == nil
     }
 
     var hasLifeHistory: Bool {
         lifespanYears != nil || young != nil || gestationDays != nil || incubationDays != nil
             || maturityDays != nil || groupSize != nil || homeRangeSquareKilometers != nil || birth != nil
+            || weaningDays != nil || hibernates == true
     }
 
     /// Biomes covering at least `minimumShare` % of the range.
@@ -453,6 +461,20 @@ enum BirthMode: String, Sendable {
         case .eggs: String(localized: "Lays eggs")
         case .live: String(localized: "Gives birth to live young")
         case .larvae: String(localized: "Eggs hatch into larvae or tadpoles")
+        }
+    }
+}
+
+enum HabitatOpenness: String, Sendable {
+    case dense
+    case semiOpen = "semi_open"
+    case open
+
+    var title: String {
+        switch self {
+        case .dense: String(localized: "Dense vegetation")
+        case .semiOpen: String(localized: "Semi-open country")
+        case .open: String(localized: "Open country")
         }
     }
 }

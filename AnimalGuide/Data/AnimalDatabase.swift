@@ -205,6 +205,7 @@ actor AnimalDatabase {
     private static let lifeHistoryColumns = [
         "lifespan_y", "young", "broods_per_year", "gestation_d", "incubation_d", "maturity_d", "group_size",
         "home_range_km2", "birth", "depth_min_m", "depth_max_m", "danger", "iucn_status",
+        "weaning_d", "hibernates", "elevation_min_m", "elevation_max_m", "openness",
     ]
 
     /// Traits of every animal living in a region, keyed by taxon id.
@@ -349,6 +350,10 @@ actor AnimalDatabase {
             depthRange: row.optionalDouble(26).map { deep in min(row.optionalDouble(25) ?? 0, deep)...deep },
             danger: row.text(27).flatMap(Danger.init(rawValue:)),
             redListStatus: row.text(28).flatMap(RedListStatus.init(rawValue:)),
+            weaningDays: row.optionalDouble(29),
+            hibernates: row.optionalDouble(30).map { $0 > 0 },
+            elevationRange: row.optionalDouble(32).map { high in min(row.optionalDouble(31) ?? 0, high)...high },
+            openness: row.text(33).flatMap(HabitatOpenness.init(rawValue:)),
             sources: row.text(15)?.split(separator: ",").map(String.init) ?? []
         )
     }

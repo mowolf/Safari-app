@@ -58,9 +58,14 @@ struct AnimalTraitsSection: View {
                         Text(sexTexts.joined(separator: "\n"))
                     }
                 }
-                if !traits.habitats.isEmpty {
+                if !traits.habitats.isEmpty || traits.openness != nil {
                     fact("Habitat", systemImage: "mountain.2") {
-                        Text(traits.habitats.map(\.title).formatted(.list(type: .and)))
+                        if !traits.habitats.isEmpty {
+                            Text(traits.habitats.map(\.title).formatted(.list(type: .and)))
+                        }
+                        if let openness = traits.openness {
+                            Text(openness.title).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 if !traits.lifestyle.isEmpty {
@@ -80,6 +85,12 @@ struct AnimalTraitsSection: View {
                 }
                 if let migration = traits.migration {
                     fact("Migration", systemImage: "arrow.triangle.swap") { Text(migration.title) }
+                }
+                if let elevation = traits.elevationRange {
+                    fact("Elevation", systemImage: "mountain.2.fill") { Text(Self.formatDepth(elevation)) }
+                }
+                if traits.hibernates == true {
+                    fact("Winter", systemImage: "snowflake") { Text("Hibernates or goes into torpor") }
                 }
                 if let depth = traits.depthRange {
                     fact("Depth", systemImage: "arrow.down.to.line") { Text(Self.formatDepth(depth)) }
@@ -102,6 +113,9 @@ struct AnimalTraitsSection: View {
                 }
                 if let days = traits.incubationDays {
                     fact("Incubation", systemImage: "calendar") { Text(Self.formatDuration(days: days)) }
+                }
+                if let days = traits.weaningDays {
+                    fact("Weaning", systemImage: "drop") { Text(Self.formatDuration(days: days)) }
                 }
                 if let days = traits.maturityDays {
                     fact("Sexual Maturity", systemImage: "chart.line.uptrend.xyaxis") {
@@ -226,6 +240,7 @@ struct AnimalTraitsSection: View {
         "Dale plumage": "Dale et al. 2015",
         "Meiri lizards": "Meiri 2018",
         "IUCN via Wikidata": "IUCN Red List (via Wikidata)",
+        "AnAge": "AnAge (HAGR)",
     ]
 
     /// Whole numbers below 10 ("3"), two significant digits above ("7,700").
@@ -257,7 +272,7 @@ struct AnimalTraitsSection: View {
                                                   numberFormatStyle: .number.precision(.significantDigits(1...2))))
     }
 
-    /// "2–55 m"
+    /// "2–55 m" (depth or elevation)
     static func formatDepth(_ range: ClosedRange<Double>) -> String {
         let deepest = Measurement(value: range.upperBound, unit: UnitLength.meters)
             .formatted(.measurement(width: .abbreviated, usage: .asProvided,

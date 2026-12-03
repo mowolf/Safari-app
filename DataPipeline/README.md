@@ -141,9 +141,11 @@ Where several sources have a field, the first in this order wins:
 | source | groups | fields |
 |--------|--------|--------|
 | IUCN Red List via Wikidata (`taxon_links.csv.gz`, CC0) | all on Wikidata | Red List category |
-| [AVONET](https://doi.org/10.1111/ele.13898) (eBird, then BirdLife and BirdTree taxonomy; CC BY 4.0) | birds | mass, habitat, migration, lifestyle, diet |
+| [AVONET](https://doi.org/10.1111/ele.13898) (eBird, then BirdLife and BirdTree taxonomy; CC BY 4.0) | birds | mass, habitat, open/semi-open/dense habitat (`Habitat.Density`), migration, lifestyle, diet; matched through Avibase ids first |
 | [EltonTraits 1.0](https://doi.org/10.1890/13-1917.1) | birds, mammals | foraging strata → lifestyle (replaces AVONET's), diet shares → diet, nocturnal / activity |
 | [PanTHERIA](https://doi.org/10.1890/08-1494.1) | mammals | mass, head-body length, activity cycle, max. longevity, litter size and litters per year, gestation, sexual maturity, social group size, home range |
+| [COMBINE](https://doi.org/10.1002/ecy.3344) (CC BY 4.0) | mammals | life history gaps, group size, hibernation or torpor, weaning age, elevation range (matched by name) |
+| [AnAge](https://genomics.senescence.info/species/) (HAGR, CC BY 3.0) | about 4,600 animals | maximum longevity, gestation/incubation, litter/clutch size, female maturity (fills gaps) |
 | [Amniote Life History Database](https://doi.org/10.1890/15-0846R.1) (CC0) | birds, mammals, reptiles | mass, snout-vent length, male and female mass/length, max. longevity, litter/clutch size and number per year, gestation (mammals) or incubation, female maturity |
 | [AmphiBIO](https://doi.org/10.1038/sdata.2017.123) (CC BY 4.0) | amphibians | lifestyle, activity, diet, mass, body size, max. longevity, clutch size (mean of min and max), age at maturity, breeding (larvae, direct development or live birth) |
 | [Meiri 2018, lizard life history](https://doi.org/10.5061/dryad.55610) (CC0) | lizards | preferred microhabitat → lifestyle, egg-laying or live-bearing, clutch size and clutches per year |
@@ -176,8 +178,9 @@ Where several sources have a field, the first in this order wins:
   iridescent) need two mentions. Answers are cached in `.cache/traits/wikipedia_descriptions.jsonl`.
   `--skip-wikipedia` leaves these fields out.
 
-Licence note: FishBase data is CC BY-NC. Before the app is sold, drop `load_fishbase` or
-get permission from FishBase.
+Licence note: FishBase data is CC BY-NC. Before the app earns money (including in-app
+purchases), drop `load_fishbase` or get permission from FishBase. See
+[`DATA_LICENSES.md`](../DATA_LICENSES.md) for every source.
 
 ## Schema
 
@@ -189,7 +192,7 @@ get permission from FishBase.
 | `vernacular_name` | `taxon_id`, `language`, `name` (non-English preferred names, for taxa and higher taxa) |
 | `region`          | `key` (integer), `id` (`country:KE`, `subregion:eastern-africa`, `continent:africa`), `kind`, `name`, `iso_code`, `continent`, `subregion`, `parent_id`, `label_lat`, `label_lon`, `taxon_count` |
 | `region_taxon`    | `region_key`, `taxon_id` (indexed both ways), `observation_count` (iNaturalist observations in that region) |
-| `taxon_trait`     | `taxon_id`, `mass_g`, `length_cm`, `length_kind` (`total`/`body`/`svl`/`standard`/`fork`), `wingspan_cm`, `sex_size` (`male_larger`/`female_larger`/`similar`), `sex_looks` (`different`/`similar`), comma lists `colors`, `patterns`, `habitats`, `lifestyle`, `activity`, `diet`, `migration` (1–3), `biomes` (`savanna:62,desert:20`), `lifespan_y`, `young`, `broods_per_year`, `gestation_d`, `incubation_d`, `maturity_d`, `group_size`, `home_range_km2`, `birth` (`eggs`/`live`/`larvae`), `depth_min_m`, `depth_max_m`, `danger` (`venomous`/`bites`/`poisonous`), `iucn_status` (`LC` … `EX`, `DD`), `sources` — written by `build_traits.py` |
+| `taxon_trait`     | `taxon_id`, `mass_g`, `length_cm`, `length_kind` (`total`/`body`/`svl`/`standard`/`fork`), `wingspan_cm`, `sex_size` (`male_larger`/`female_larger`/`similar`), `sex_looks` (`different`/`similar`), comma lists `colors`, `patterns`, `habitats`, `lifestyle`, `activity`, `diet`, `migration` (1–3), `biomes` (`savanna:62,desert:20`), `lifespan_y`, `young`, `broods_per_year`, `gestation_d`, `incubation_d`, `maturity_d`, `group_size`, `home_range_km2`, `birth` (`eggs`/`live`/`larvae`), `depth_min_m`, `depth_max_m`, `danger` (`venomous`/`bites`/`poisonous`), `iucn_status` (`LC` … `EX`, `DD`), `weaning_d`, `hibernates` (0/1), `elevation_min_m`, `elevation_max_m`, `openness` (`dense`/`semi_open`/`open`), `sources` — written by `build_traits.py` |
 | `taxon_wiki`      | `taxon_id`, `language`, `title` (Wikipedia article title) — written by `build_links.py` |
 
 `AnimalRanges.sqlite` holds `meta` (`quantum`, ...) and `taxon_range(taxon_id, min_lon,
@@ -200,12 +203,14 @@ the ring count (exterior first, then holes); per ring the point count followed b
 
 ## More sources worth adding
 
-- **Encyclopedia of Life TraitBank** (bulk download, mixed CC licences): behaviour and
-  ecology records for many invertebrates; join through the `eol` ids.
+- **Tobias et al. 2016** (CC BY 4.0): territoriality and social bonds of 10,328 birds.
+  Download `DataSheet2.xlsx` from the article's supplementary material
+  (doi 10.3389/fevo.2016.00074) into `.cache/traits/`.
 - **GBIF** occurrences (see the main README) through the `gbif` ids.
-- **IUCN Red List API** (needs a token, non-commercial terms): population trend, threats
-  and habitats in more detail than the Wikidata category; join through the `iucn` ids.
-- **Animal Diversity Web** has rich behaviour texts but no bulk licence for reuse.
+
+Checked and left out because of their licences (see `DATA_LICENSES.md`): the IUCN Red List
+API (non-commercial), Animal Diversity Web (CC BY-NC-SA) and the EOL trait export (no
+overall licence).
 
 ## Licenses
 

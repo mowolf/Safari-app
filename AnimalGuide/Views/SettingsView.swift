@@ -120,6 +120,8 @@ struct SettingsView: View {
             Link("AVONET (birds)", destination: URL(string: "https://doi.org/10.1111/ele.13898")!)
             Link("EltonTraits (birds and mammals)", destination: URL(string: "https://doi.org/10.1890/13-1917.1")!)
             Link("PanTHERIA (mammals)", destination: URL(string: "https://doi.org/10.1890/08-1494.1")!)
+            Link("COMBINE (mammals)", destination: URL(string: "https://doi.org/10.1002/ecy.3344")!)
+            Link("AnAge (lifespans)", destination: URL(string: "https://genomics.senescence.info/species/")!)
             Link("Amniote Life History Database", destination: URL(string: "https://doi.org/10.1890/15-0846R.1")!)
             Link("AmphiBIO (amphibians)", destination: URL(string: "https://doi.org/10.1038/sdata.2017.123")!)
             Link("FishBase (fish)", destination: URL(string: "https://www.fishbase.se")!)

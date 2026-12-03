@@ -922,6 +922,16 @@
         }
       }
     },
+    "AnAge (lifespans)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AnAge (Lebensdauer)"
+          }
+        }
+      }
+    },
     "Animal Characteristics": {
       "localizations": {
         "de": {
@@ -1271,6 +1281,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tagsüber"
+          }
+        }
+      }
+    },
+    "COMBINE (mammals)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "COMBINE (Säugetiere)"
           }
         }
       }
@@ -1768,6 +1788,16 @@
         }
       }
     },
+    "Dense vegetation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dichte Vegetation"
+          }
+        }
+      }
+    },
     "Depth": {
       "localizations": {
         "de": {
@@ -1987,6 +2017,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elefant"
+          }
+        }
+      }
+    },
+    "Elevation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhenlage"
           }
         }
       }
@@ -2468,6 +2508,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kopf-Rumpf"
+          }
+        }
+      }
+    },
+    "Hibernates or goes into torpor": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hält Winterschlaf oder fällt in Starre"
           }
         }
       }
@@ -3640,6 +3690,16 @@
         }
       }
     },
+    "Open country": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offenes Gelände"
+          }
+        }
+      }
+    },
     "Open in iNaturalist": {
       "localizations": {
         "de": {
@@ -4427,6 +4487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ausgewählt"
+          }
+        }
+      }
+    },
+    "Semi-open country": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halboffenes Gelände"
           }
         }
       }
@@ -5457,6 +5527,16 @@
         }
       }
     },
+    "Weaning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwöhnung"
+          }
+        }
+      }
+    },
     "Weight %@": {
       "localizations": {
         "de": {
@@ -5636,6 +5716,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spannweite %@"
+          }
+        }
+      }
+    },
+    "Winter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winter"
           }
         }
       }

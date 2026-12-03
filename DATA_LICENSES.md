@@ -1,0 +1,86 @@
+# Data sources and licences
+
+The plan: the base app stays free and open source, and some features may later be sold as
+in-app purchases (for example a life list with more than 10 animals). **An app that sells
+in-app purchases counts as commercial use**, even if the data itself is never sold. So every
+source is checked against two questions:
+
+- **Free app (now):** may the app show it?
+- **With in-app purchases:** may it still show it?
+
+Checked December 2026, from each dataset's repository page or the licence in the download.
+Licences can change; check again before adding in-app purchases.
+
+## Summary
+
+| Status | Sources |
+|---|---|
+| Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, RESOLVE Ecoregions, COMBINE, AnAge |
+| Fine now, **must change before in-app purchases** | FishBase (CC BY-NC), iNaturalist photos with NC licences |
+| Never shown | iNaturalist photos without a licence ("all rights reserved") |
+| To confirm with iNaturalist | Using the iNaturalist API from a commercial app |
+| Not used | Animal Diversity Web (CC BY-NC-SA), IUCN Red List data and API (non-commercial without a licence), EOL trait export (no overall licence) |
+
+## Bundled in the app (catalog, range maps, characteristics)
+
+| Source | Used for | Licence | With in-app purchases | Where checked |
+|---|---|---|---|---|
+| iNaturalist taxonomy (DwC-A) | names, classification, common names | No restriction claimed: "Taxonomic information should not represent creative work and thus may not be subject to intellectual property restrictions" | Yes | `eml.xml` in the archive |
+| iNaturalist Open Range Maps | range maps, which animals live where | CC BY 4.0 | Yes, credit iNaturalist | iNaturalist range map page |
+| iNaturalist observation counts (API) | sorting by how often animals are seen | Counts of CC0/CC BY/CC BY-NC observations; numbers, not creative work | Probably yes; see "To confirm" | — |
+| Natural Earth | country borders | Public domain | Yes | naturalearthdata.com |
+| Wikidata | ids in other databases, Wikipedia titles, Red List category | CC0 | Yes | wikidata.org |
+| AVONET (Tobias et al. 2022) | bird mass, habitat, open/dense habitat, migration, lifestyle, diet | CC BY 4.0 | Yes, credit | figshare |
+| EltonTraits 1.0 (Wilman et al. 2014) | foraging, diet, activity of birds and mammals | CC0 | Yes | figshare 10.6084/m9.figshare.c.3306933 |
+| PanTHERIA (Jones et al. 2009) | mammal life history | CC0 | Yes | figshare 10.6084/m9.figshare.c.3301274 |
+| Amniote Life History Database (Myhrvold et al. 2015) | sizes, life history | CC0 | Yes | figshare 10.6084/m9.figshare.c.3308127 |
+| COMBINE (Soria et al. 2021) | mammal life history, group size, hibernation, weaning, elevation | CC BY 4.0 | Yes, credit | figshare 10.6084/m9.figshare.13028255 |
+| AnAge (HAGR, de Magalhães) | lifespans and life history of about 4,600 animals | CC BY 3.0: "free for all purposes, including commercial … provided you mention the use of HAGR" | Yes, credit | genomics.senescence.info/legal.html |
+| AmphiBIO (Oliveira et al. 2017) | amphibian traits | CC BY 4.0 | Yes, credit | figshare |
+| Meiri 2018, lizard life history | lizard habitat, reproduction | CC0 | Yes | Zenodo 4942721 |
+| Dale et al. 2015, plumage scores | male/female plumage | CC0 | Yes | Zenodo 5006927 |
+| RESOLVE Ecoregions 2017 | biomes | CC BY 4.0 | Yes, credit | ecoregions.appspot.com |
+| FishBase v25.04 | fish length, weight, water, depth, danger, lifespan | **CC BY-NC 3.0** | **No.** Remove `load_fishbase` from `build_traits.py` (or get written permission from FishBase) before in-app purchases | fishbase.se |
+| Wikipedia (English, read by `build_traits.py`) | colours, patterns, wingspan | CC BY-SA 4.0. Facts read from the text, not text itself | Yes | — |
+
+## Loaded at runtime
+
+| Source | Used for | Licence | With in-app purchases |
+|---|---|---|---|
+| Wikipedia articles (all app languages) | full article text, offline copies | CC BY-SA 4.0 (credit and link shown in the reader) | Yes. CC BY-SA allows commercial use; the text stays CC BY-SA and keeps its credit |
+| iNaturalist Wikipedia summaries | "About" text | CC BY-SA (Wikipedia) | Yes, as above |
+| iNaturalist photos | animal photos, gallery | **Each photo has its own licence.** In a sample of the 60 most observed animals: default photos were CC BY-NC 31, no licence 8, CC BY-SA 6, CC BY-NC-SA 6, CC BY 4, CC BY-NC-ND 3, CC0 2 | Only CC0, CC BY, CC BY-SA (and CC BY-ND, shown unchanged). 52 of those 60 animals have at least one such photo. Set `PhotoLicensePolicy.allowsNonCommercial = false` |
+
+`PhotoLicensePolicy` (in `TaxonMediaService.swift`) already skips photos without a licence and
+picks the first allowed photo as the animal's main photo. Details saved before this change
+keep their old photo until the offline data is cleared in Settings or downloaded again.
+
+The 12 app icon photos are CC0 iNaturalist observations (see `AppIconPicker.swift`).
+
+## To confirm
+
+- **iNaturalist API from a commercial app.** iNaturalist's Terms of Use and API Recommended
+  Practices could not be read from the build environment (the site blocks automated access).
+  Before adding in-app purchases, read both pages and, if anything is unclear, ask iNaturalist
+  (help@inaturalist.org) whether a free app with in-app purchases may load taxon details and
+  photos from `api.inaturalist.org`. Their terms are known to forbid using iNaturalist data to
+  train commercial AI models; the app does not do that.
+- **Code licence.** The repository has no `LICENSE` file yet, so the code is not open source
+  in the legal sense. MIT or Apache-2.0 work with the App Store; GPL is awkward there.
+
+## Checked and not used
+
+| Source | Why not |
+|---|---|
+| Animal Diversity Web | CC BY-NC-SA: non-commercial and share-alike. It is the main source of mating system and locomotion records in EOL |
+| IUCN Red List data and API (habitats, threats, population trend) | Non-commercial terms; commercial use needs a licence from IUCN. The Red List *category* comes from Wikidata (CC0) instead |
+| EOL trait export (`traits_all.zip`, Zenodo 13305577) | No overall licence ("not specified"); each record inherits its source's terms. Mostly country lists and datasets used here already |
+| Tobias et al. 2016, territoriality and social bonds of 10,328 bird species | CC BY 4.0 and a good fit ("how it lives" for birds), but the supplementary spreadsheet could not be downloaded automatically. Download `DataSheet2.xlsx` from the article's Supplementary Material tab (doi 10.3389/fevo.2016.00074) into `DataPipeline/.cache/traits/` to add it |
+| Co-BreeD (cooperative breeding, 2025) | Population-level records for 324 species; licence not stated on the record |
+
+## Credits shown in the app
+
+CC BY sources need credit: *Settings → Data Sources* and *Animal Characteristics* list every
+source with a link, the animal page names the sources of its characteristics, the photo shows
+its photographer and licence, and the Wikipedia reader shows the CC BY-SA notice and a link to
+the article.

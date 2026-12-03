@@ -16,6 +16,25 @@ struct TaxonMedia: Sendable, Hashable, Codable {
 struct TaxonPhoto: Sendable, Hashable, Codable {
     let url: URL
     let attribution: String?
+    /// iNaturalist licence code ("cc-by", "cc-by-nc" …); nil in details saved before it was kept.
+    var license: String? = nil
+}
+
+/// Which photo licences the app shows. A photo without a licence is "all rights reserved"
+/// and is never shown. Non-commercial licences (CC BY-NC …) are fine while the app earns no
+/// money; set `allowsNonCommercial` to false before adding in-app purchases (see
+/// DATA_LICENSES.md), and only CC0, CC BY and CC BY-SA photos remain.
+enum PhotoLicensePolicy {
+    static let allowsNonCommercial = true
+
+    static func allows(_ code: String?) -> Bool {
+        guard let code = code?.lowercased() else { return false }
+        switch code {
+        case "cc0", "pd", "cc-by", "cc-by-sa", "cc-by-nd": return true
+        case "cc-by-nc", "cc-by-nc-sa", "cc-by-nc-nd": return allowsNonCommercial
+        default: return false
+        }
+    }
 }
 
 /// Loads taxon photos lazily. Requests made within a short window are
@@ -158,20 +177,20 @@ actor TaxonMediaService {
             let decoded = try decoder.decode(TaxaResponse.self, from: data)
             var media: [Int: TaxonMedia] = [:]
             for taxon in decoded.results {
-                let photoURL = taxon.defaultPhoto?.mediumUrl.flatMap(URL.init(string:))
+                // The default photo first, then the others; only licences the app may show.
+                let candidates = [taxon.defaultPhoto].compactMap { $0 } + (taxon.taxonPhotos ?? []).map(\.photo)
                 var photos: [TaxonPhoto] = []
-                if let photoURL {
-                    photos.append(TaxonPhoto(url: photoURL, attribution: taxon.defaultPhoto?.attribution))
-                }
-                for entry in taxon.taxonPhotos ?? [] {
-                    guard let url = entry.photo.mediumUrl.flatMap(URL.init(string:)),
+                var thumbnailURL: URL?
+                for photo in candidates where PhotoLicensePolicy.allows(photo.licenseCode) {
+                    guard let url = photo.mediumUrl.flatMap(URL.init(string:)),
                           !photos.contains(where: { $0.url == url }) else { continue }
-                    photos.append(TaxonPhoto(url: url, attribution: entry.photo.attribution))
+                    if photos.isEmpty { thumbnailURL = photo.squareUrl.flatMap(URL.init(string:)) }
+                    photos.append(TaxonPhoto(url: url, attribution: photo.attribution, license: photo.licenseCode))
                 }
                 media[taxon.id] = TaxonMedia(
-                    photoURL: photoURL,
-                    thumbnailURL: taxon.defaultPhoto?.squareUrl.flatMap(URL.init(string:)),
-                    photoAttribution: taxon.defaultPhoto?.attribution,
+                    photoURL: photos.first?.url,
+                    thumbnailURL: thumbnailURL,
+                    photoAttribution: photos.first?.attribution,
                     summary: taxon.wikipediaSummary.map(Self.plainText),
                     wikipediaURL: taxon.wikipediaUrl.flatMap(URL.init(string:)),
                     photos: photos
@@ -199,6 +218,7 @@ private struct TaxaResponse: Decodable {
             let mediumUrl: String?
             let squareUrl: String?
             let attribution: String?
+            let licenseCode: String?
         }
 
         struct TaxonPhotoEntry: Decodable {
