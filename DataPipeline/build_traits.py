@@ -55,6 +55,7 @@ SOURCES = {
     "squambase": ("https://zenodo.org/records/10602503/files/Supplementary_Table_S1_-_squamBase1.xlsx?download=1",
                   "SquamBase1.xlsx"),
     "nests": ("https://zenodo.org/records/10128906/files/NestTrait_v2.csv?download=1", "NestTrait_v2.csv"),
+    "cobreed": ("https://zenodo.org/records/14697198/files/Co_BreeD_V1.zip?download=1", "Co_BreeD_V1.zip"),
     "plumage": ("https://zenodo.org/api/records/5006927/files/plumage_scores.csv/content", "Dale2015_plumage_scores.csv"),
     "ecoregions": ("https://storage.googleapis.com/teow2016/Ecoregions2017.zip", "Ecoregions2017.zip"),
 }
@@ -154,7 +155,9 @@ LIST_FIELDS = ("habitats", "lifestyle", "activity", "diet", "colors", "patterns"
 # How it lives and breeds (life history), fish depth and danger, Red List category.
 LIFE_FIELDS = ("lifespan_y", "young", "broods_per_year", "gestation_d", "incubation_d", "maturity_d",
                "group_size", "home_range_km2", "birth", "depth_min_m", "depth_max_m", "danger", "iucn_status",
-               "weaning_d", "hibernates", "elevation_min_m", "elevation_max_m", "openness", "nest")
+               "weaning_d", "hibernates", "elevation_min_m", "elevation_max_m", "openness", "nest",
+               "social", "parental_care", "life_cycle", "larval_diet", "development_d", "adult_lifespan_d",
+               "lifespan_typical_y")
 
 
 class Traits:
@@ -503,6 +506,63 @@ def load_nests(path: Path, match: Matcher, traits) -> None:
                 nest = [code for column, code in NEST_STRUCTURES.items() if row.get(column) == "1"]
                 nest += [code for column, code in NEST_SITES.items() if row.get(column) == "1"]
             traits[tid].set("nest", nest or None, "Bird nests")
+
+
+def load_cobreed(path: Path, match: Matcher, traits) -> None:
+    """Co-BreeD (Ben Mocha et al. 2025, CC BY 4.0): which birds and mammals breed cooperatively."""
+    import tempfile
+    import pyreadr
+    with zipfile.ZipFile(path) as z, tempfile.TemporaryDirectory() as tmp:
+        rdata = z.extract("Co_BreeD_V1/Co_BreeD_V1.RData", tmp)
+        table = pyreadr.read_r(rdata)["Biological_Estimates"]
+    for name, verdict in table[table.culture_SMD == "NOT_APPLICABLE"].groupby(
+            "sp_scientific_name_SMD").binary_cooperative_breeding_SMD.first().items():
+        tid = match(name.replace("_", " "), "Co-BreeD")
+        if tid and verdict == "yes":
+            traits[tid].set("parental_care", "cooperative", "Co-BreeD")
+
+
+def range_mid(value) -> float | None:
+    return round((value[0] + value[1]) / 2, 2) if isinstance(value, list) and len(value) == 2 else None
+
+
+def range_max(value) -> float | None:
+    return value[1] if isinstance(value, list) and len(value) == 2 else None
+
+
+def load_wikipedia_facts(path: Path, taxa: dict, traits, notes: list) -> None:
+    """Facts an AI reader took from English Wikipedia articles (wikipedia_facts.jsonl, see
+    WIKIPEDIA_FACTS.md). Datasets loaded before win; these fill the gaps."""
+    if not path.exists():
+        return
+    source = "Wikipedia facts"
+    count = 0
+    for line in path.read_text().splitlines():
+        record = json.loads(line)
+        tid, f = record["taxon_id"], record.get("facts") or {}
+        if tid not in taxa or record.get("skip"):
+            continue
+        count += 1
+        t = traits[tid]
+        if f.get("length_cm") and t.length_cm is None:
+            t.set("length_cm", range_max(f["length_cm"]), source)
+            t.length_kind = "total"
+        t.set("wingspan_cm", range_max(f.get("wingspan_cm")), source)
+        t.set("mass_g", range_mid(f.get("mass_g")), source)
+        for field in ("sex_size", "sex_looks", "colors", "patterns", "habitats", "lifestyle", "activity", "diet",
+                      "larval_diet", "social", "life_cycle", "birth", "parental_care"):
+            t.set(field, f.get(field), source)
+        t.set("migration", {"sedentary": 1, "partial": 2, "migratory": 3}.get(f.get("migration")), source)
+        t.set("hibernates", 1 if f.get("hibernates") else None, source)
+        t.set("danger", (f.get("danger") or [None])[0], source)
+        for field in ("group_size", "young", "broods_per_year", "incubation_d", "gestation_d", "development_d",
+                      "maturity_d", "adult_lifespan_d", "lifespan_typical_y"):
+            t.set(field, range_mid(f.get(field)), source)
+        t.set("lifespan_y", f.get("lifespan_max_y"), source)
+        for language, items in (record.get("notes") or {}).items():
+            for position, item in enumerate(items):
+                notes.append((tid, language, position, item["kind"], item["text"]))
+    log(f"  Wikipedia facts: {count} animals")
 
 
 FISH_FEEDING = {
@@ -1028,7 +1088,23 @@ CREATE TABLE taxon_trait (
     nest TEXT,                      -- birds: parasite | mound | nest types (scrape,platform,cup,dome,tunnel,
                                     --   excavated,cavity,hanging) then sites (ground,trees,shrubs,cliffs,
                                     --   burrow,water,termite)
+    social TEXT,                    -- solitary | pairs | groups | colonies
+    parental_care TEXT,             -- none | female | male | both | cooperative (helpers besides the parents)
+    life_cycle TEXT,                -- complete (egg, larva, pupa, adult) | incomplete (egg, nymph, adult) | direct
+    larval_diet TEXT,               -- comma list like diet, for larvae, caterpillars, nymphs or tadpoles
+    development_d REAL,             -- days from egg to adult
+    adult_lifespan_d REAL,          -- how long the adult stage lives (insects)
+    lifespan_typical_y REAL,        -- usual lifespan in the wild
     sources TEXT                    -- comma list of datasets that contributed
+) WITHOUT ROWID;
+DROP TABLE IF EXISTS taxon_note;
+CREATE TABLE taxon_note (
+    taxon_id INTEGER NOT NULL,
+    language TEXT NOT NULL,         -- en | de
+    position INTEGER NOT NULL,
+    kind TEXT NOT NULL,             -- sexes | defence | behaviour | notable
+    text TEXT NOT NULL,             -- one sentence, from wikipedia_facts.jsonl
+    PRIMARY KEY (taxon_id, language, position)
 ) WITHOUT ROWID;
 """
 
@@ -1041,6 +1117,8 @@ def main() -> None:
     p.add_argument("--ranges", type=Path, default=here.parent / "AnimalGuide" / "Resources" / "AnimalRanges.sqlite")
     p.add_argument("--links", type=Path, default=here / "taxon_links.csv.gz",
                    help="Ids in other databases, written by build_links.py")
+    p.add_argument("--wikipedia-facts", type=Path, default=here / "wikipedia_facts.jsonl",
+                   help="Facts read from Wikipedia articles (wikipedia_facts.py)")
     p.add_argument("--skip-wikipedia", action="store_true", help="Leave out colours etc. from Wikipedia")
     p.add_argument("--wikipedia-min-observations", type=int, default=500,
                    help="Invertebrates need this many iNaturalist observations to be looked up "
@@ -1077,6 +1155,9 @@ def main() -> None:
     load_lizards(fetch(cache, "lizards"), match, traits)
     load_fishbase(fetch(cache, "fishbase_species"), fetch(cache, "fishbase_ecology"), match, traits)
     load_plumage(fetch(cache, "plumage"), match, traits, args.plumage_threshold)
+    load_cobreed(fetch(cache, "cobreed"), match, traits)
+    notes: list[tuple] = []
+    load_wikipedia_facts(args.wikipedia_facts, taxa, traits, notes)
     for source, n in match.matched.most_common():
         log(f"  {source}: {n} rows matched")
     for t in traits.values():
@@ -1126,6 +1207,7 @@ def main() -> None:
                      ",".join(t.sources) or None))
     con.executescript(SCHEMA)
     con.executemany(f"INSERT INTO taxon_trait VALUES ({','.join('?' * len(rows[0]))})", rows)
+    con.executemany("INSERT INTO taxon_note VALUES (?, ?, ?, ?, ?)", notes)
     con.execute("INSERT OR REPLACE INTO meta VALUES ('traits_built_at', ?)",
                 (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),))
     con.commit()

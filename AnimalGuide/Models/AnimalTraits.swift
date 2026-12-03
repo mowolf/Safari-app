@@ -49,6 +49,19 @@ struct AnimalTraits: Hashable, Sendable {
     var openness: HabitatOpenness?
     /// How it nests (birds).
     var nest: Nest?
+    var socialSystem: SocialSystem?
+    var parentalCare: ParentalCare?
+    var lifeCycle: LifeCycle?
+    /// What larvae, caterpillars, nymphs or tadpoles eat, when it differs from the adults.
+    var larvalDiet: [Diet] = []
+    /// From egg to adult.
+    var developmentDays: Double?
+    /// How long the adult stage lives (insects).
+    var adultLifespanDays: Double?
+    /// Usual lifespan in the wild.
+    var typicalLifespanYears: Double?
+    /// Short notes read from Wikipedia, in the app's language (only for a single animal).
+    var notes: [AnimalNote] = []
 
     var sources: [String] = []
 
@@ -57,13 +70,14 @@ struct AnimalTraits: Hashable, Sendable {
             && sexLooks == nil && colors.isEmpty && patterns.isEmpty && habitats.isEmpty && lifestyle.isEmpty
             && activity.isEmpty && diet.isEmpty && migration == nil && biomes.isEmpty && !hasLifeHistory
             && depthRange == nil && danger == nil && redListStatus == nil && elevationRange == nil && openness == nil
-            && nest == nil
+            && nest == nil && socialSystem == nil && lifeCycle == nil && larvalDiet.isEmpty && notes.isEmpty
     }
 
     var hasLifeHistory: Bool {
         lifespanYears != nil || young != nil || gestationDays != nil || incubationDays != nil
             || maturityDays != nil || groupSize != nil || homeRangeSquareKilometers != nil || birth != nil
-            || weaningDays != nil || hibernates == true
+            || weaningDays != nil || hibernates == true || parentalCare != nil || developmentDays != nil
+            || adultLifespanDays != nil || typicalLifespanYears != nil
     }
 
     /// Biomes covering at least `minimumShare` % of the range.
@@ -424,7 +438,8 @@ enum Activity: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum Diet: String, CaseIterable, Sendable {
-    case invertebrates, vertebrates, fish, carrion, fruit, seeds, nectar, plants, plankton, omnivore
+    case invertebrates, vertebrates, fish, carrion, fruit, seeds, nectar, plants, plankton, fungi, detritus, blood,
+         omnivore
 
     var title: String {
         switch self {
@@ -437,6 +452,9 @@ enum Diet: String, CaseIterable, Sendable {
         case .nectar: String(localized: "Nectar")
         case .plants: String(localized: "Leaves, grass and other plants")
         case .plankton: String(localized: "Plankton")
+        case .fungi: String(localized: "Fungi")
+        case .detritus: String(localized: "Dung and decaying matter")
+        case .blood: String(localized: "Blood")
         case .omnivore: String(localized: "A bit of everything")
         }
     }
@@ -466,6 +484,64 @@ enum BirthMode: String, Sendable {
         case .larvae: String(localized: "Eggs hatch into larvae or tadpoles")
         }
     }
+}
+
+enum SocialSystem: String, Sendable {
+    case solitary, pairs, groups, colonies
+
+    var title: String {
+        switch self {
+        case .solitary: String(localized: "Mostly alone")
+        case .pairs: String(localized: "In pairs")
+        case .groups: String(localized: "In groups")
+        case .colonies: String(localized: "In colonies")
+        }
+    }
+}
+
+enum ParentalCare: String, Sendable {
+    case none, female, male, both, cooperative
+
+    var title: String {
+        switch self {
+        case .none: String(localized: "No care after laying or birth")
+        case .female: String(localized: "The mother looks after the young")
+        case .male: String(localized: "The father looks after the young")
+        case .both: String(localized: "Both parents look after the young")
+        case .cooperative: String(localized: "Helpers in the group raise the young with the parents")
+        }
+    }
+}
+
+enum LifeCycle: String, Sendable {
+    case complete, incomplete, direct
+
+    var title: String {
+        switch self {
+        case .complete: String(localized: "Egg, larva, pupa, adult")
+        case .incomplete: String(localized: "Egg, nymph, adult")
+        case .direct: String(localized: "Young look like small adults")
+        }
+    }
+}
+
+/// A short note about an animal, read from Wikipedia (`taxon_note`).
+struct AnimalNote: Hashable, Sendable {
+    enum Kind: String, Sendable {
+        case sexes, defence, behaviour, notable
+
+        var symbol: String {
+            switch self {
+            case .sexes: "circle.and.line.horizontal"
+            case .defence: "shield.lefthalf.filled"
+            case .behaviour: "pawprint"
+            case .notable: "sparkles"
+            }
+        }
+    }
+
+    let kind: Kind
+    let text: String
 }
 
 /// How a bird nests (global bird nest database): stored as "parasite", "mound", or nest
@@ -551,11 +627,12 @@ enum HabitatOpenness: String, Sendable {
 }
 
 enum Danger: String, Sendable {
-    case venomous, bites, poisonous
+    case venomous, stings, bites, poisonous
 
     var title: String {
         switch self {
         case .venomous: String(localized: "Venomous")
+        case .stings: String(localized: "Can sting")
         case .bites: String(localized: "Can bite or injure")
         case .poisonous: String(localized: "Poisonous to eat")
         }

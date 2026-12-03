@@ -85,6 +85,8 @@ actor AnimalDatabase {
     private let traitColumns: String
     /// Wikipedia article titles per language (`build_links.py`); older catalogs have none.
     private let hasWikipediaTitles: Bool
+    /// Notes read from Wikipedia (`taxon_note`); older catalogs have none.
+    private let hasNotes: Bool
 
     init(url: URL, rangesURL: URL?, languageCode: String) throws {
         let connection = try SQLiteConnection(url: url)
@@ -100,6 +102,7 @@ actor AnimalDatabase {
         let lifeColumns = Self.lifeHistoryColumns.map { traitTableColumns.contains($0) ? "tt.\($0)" : "NULL" }
         self.traitColumns = ([Self.baseTraitColumns] + lifeColumns).joined(separator: ", ")
         self.hasWikipediaTitles = !Self.columns(of: "taxon_wiki", in: connection).isEmpty
+        self.hasNotes = !Self.columns(of: "taxon_note", in: connection).isEmpty
     }
 
     /// Column names of a table (empty if it does not exist).
@@ -206,6 +209,7 @@ actor AnimalDatabase {
         "lifespan_y", "young", "broods_per_year", "gestation_d", "incubation_d", "maturity_d", "group_size",
         "home_range_km2", "birth", "depth_min_m", "depth_max_m", "danger", "iucn_status",
         "weaning_d", "hibernates", "elevation_min_m", "elevation_max_m", "openness", "nest",
+        "social", "parental_care", "life_cycle", "larval_diet", "development_d", "adult_lifespan_d", "lifespan_typical_y",
     ]
 
     /// Traits of every animal living in a region, keyed by taxon id.
@@ -223,8 +227,17 @@ actor AnimalDatabase {
 
     func traits(for taxonID: Int) throws -> AnimalTraits? {
         guard hasTraits else { return nil }
-        return try query("SELECT \(traitColumns) FROM taxon_trait tt WHERE tt.taxon_id = ?1",
-                         bindings: [.int(taxonID)], map: Self.traits).first
+        guard var traits = try query("SELECT \(traitColumns) FROM taxon_trait tt WHERE tt.taxon_id = ?1",
+                                     bindings: [.int(taxonID)], map: Self.traits).first else { return nil }
+        if hasNotes {
+            let language = ContentLanguage.preferred == "de" ? "de" : "en"
+            traits.notes = try query("""
+                SELECT kind, text FROM taxon_note WHERE taxon_id = ?1 AND language = ?2 ORDER BY position
+                """, bindings: [.int(taxonID), .text(language)]) { row in
+                AnimalNote.Kind(rawValue: row.string(0)).map { AnimalNote(kind: $0, text: row.string(1)) }
+            }.compactMap { $0 }
+        }
+        return traits
     }
 
     /// Wikipedia article titles of a taxon by language code ("en": "Lion", "de": "Löwe").
@@ -355,6 +368,13 @@ actor AnimalDatabase {
             elevationRange: row.optionalDouble(32).map { high in min(row.optionalDouble(31) ?? 0, high)...high },
             openness: row.text(33).flatMap(HabitatOpenness.init(rawValue:)),
             nest: Nest(row.text(34)),
+            socialSystem: row.text(35).flatMap(SocialSystem.init(rawValue:)),
+            parentalCare: row.text(36).flatMap(ParentalCare.init(rawValue:)),
+            lifeCycle: row.text(37).flatMap(LifeCycle.init(rawValue:)),
+            larvalDiet: AnimalTraits.list(row.text(38)),
+            developmentDays: row.optionalDouble(39),
+            adultLifespanDays: row.optionalDouble(40),
+            typicalLifespanYears: row.optionalDouble(41),
             sources: row.text(15)?.split(separator: ",").map(String.init) ?? []
         )
     }

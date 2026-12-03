@@ -15,7 +15,7 @@ Licences can change; check again before adding in-app purchases.
 
 | Status | Sources |
 |---|---|
-| Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, RESOLVE Ecoregions, COMBINE, AnAge, SquamBase, bird nest database |
+| Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, RESOLVE Ecoregions, COMBINE, AnAge, SquamBase, bird nest database, Co-BreeD |
 | Fine now, **must change before in-app purchases** | FishBase (CC BY-NC), iNaturalist photos with NC licences |
 | Never shown | iNaturalist photos without a licence ("all rights reserved") |
 | Accepted | Using the iNaturalist API and its open data exports (photos still follow each photo's own licence) |
@@ -39,6 +39,8 @@ Licences can change; check again before adding in-app purchases.
 | AmphiBIO (Oliveira et al. 2017) | amphibian traits | CC BY 4.0 | Yes, credit | figshare |
 | SquamBase 1.0 (Meiri 2024) | size, activity, lifestyle, breeding, lifespan, elevation of all lizards and snakes | CC0 | Yes | Zenodo 10602503 |
 | Global bird nest traits (Chia et al. 2023) | nest type and site, brood parasites of 9,248 birds | CC BY 4.0 | Yes, credit | Zenodo 10128906 |
+| Co-BreeD (Ben Mocha et al. 2025) | which birds and mammals breed cooperatively (162 species) | CC BY 4.0 | Yes, credit | Zenodo 14697198 |
+| Facts read from English Wikipedia (`wikipedia_facts.jsonl`) | diet, life cycle, lifespan, social life … and short notes, read by an AI model | Facts and own-words notes from CC BY-SA 4.0 articles | Yes, credit Wikipedia | — |
 | Meiri 2018, lizard life history | lizard habitat, reproduction | CC0 | Yes | Zenodo 4942721 |
 | Dale et al. 2015, plumage scores | male/female plumage | CC0 | Yes | Zenodo 5006927 |
 | RESOLVE Ecoregions 2017 | biomes | CC BY 4.0 | Yes, credit | ecoregions.appspot.com |
@@ -61,6 +63,15 @@ The 12 app icon photos are CC0 iNaturalist observations (see `AppIconPicker.swif
 
 ## Open points
 
+**To check by hand before the App Store release** (the maintainer will do these):
+
+- [ ] **Parental care type of 5,438 birds** (Dryad, doi 10.5061/dryad.wh70rxwx2, CC0): Dryad
+  downloads need a login. Download `GeneralDataFrame.csv` and confirm the licence; then it can
+  be added (who raises the young: pair, male, female, cooperative, none).
+- [ ] **LepTraits 1.0** (butterflies: wingspan, flight months, host plants;
+  github.com/RiesLabGU/LepTraits): the repository has no licence file. Ask the authors
+  whether the data may be used in an app with in-app purchases.
+
 - **iNaturalist API.** Accepted: iNaturalist's code is open source and its data exports
   are openly licensed, so the app keeps using the API. This does not cover the photos:
   each one keeps its own licence, which `PhotoLicensePolicy` checks. Their terms forbid
@@ -76,9 +87,7 @@ The 12 app icon photos are CC0 iNaturalist observations (see `AppIconPicker.swif
 | IUCN Red List data and API (habitats, threats, population trend) | Non-commercial terms; commercial use needs a licence from IUCN. The Red List *category* comes from Wikidata (CC0) instead |
 | EOL trait export (`traits_all.zip`, Zenodo 13305577) | No overall licence ("not specified"); each record inherits its source's terms. Mostly country lists and datasets used here already |
 | Tobias et al. 2016, territoriality and social bonds of 10,328 bird species | CC BY 4.0 and a good fit ("how it lives" for birds), but the supplementary spreadsheet could not be downloaded automatically. Download `DataSheet2.xlsx` from the article's Supplementary Material tab (doi 10.3389/fevo.2016.00074) into `DataPipeline/.cache/traits/` to add it |
-| Co-BreeD (cooperative breeding, 2025) | CC BY 4.0, but only 324 species with population-level records; not added yet |
-| Parental care type of 5,438 birds (Dryad) | CC0, but Dryad downloads need a login token; download `GeneralDataFrame.csv` by hand to add it |
-| LepTraits 1.0 (butterflies: wingspan, flight months, host plants) | The GitHub repository has no licence file; ask the authors before using it |
+
 
 ## Credits shown in the app
 

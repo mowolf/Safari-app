@@ -781,6 +781,16 @@
         }
       }
     },
+    "Adults live about %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erwachsene leben etwa %@"
+          }
+        }
+      }
+    },
     "Africa": {
       "localizations": {
         "de": {
@@ -1225,12 +1235,32 @@
         }
       }
     },
+    "Blood": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blut"
+          }
+        }
+      }
+    },
     "Blue": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Blau"
+          }
+        }
+      }
+    },
+    "Both parents look after the young": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Eltern kümmern sich um die Jungen"
           }
         }
       }
@@ -1331,6 +1361,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kann beißen oder verletzen"
+          }
+        }
+      }
+    },
+    "Can sting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kann stechen"
           }
         }
       }
@@ -1544,6 +1584,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schließen"
+          }
+        }
+      }
+    },
+    "Co-BreeD (cooperative breeding)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co-BreeD (kooperative Brutpflege)"
           }
         }
       }
@@ -1868,6 +1918,16 @@
         }
       }
     },
+    "Did You Know?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon gewusst?"
+          }
+        }
+      }
+    },
     "Domed nest": {
       "localizations": {
         "de": {
@@ -1968,6 +2028,16 @@
         }
       }
     },
+    "Dung and decaying matter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dung und verrottende Stoffe"
+          }
+        }
+      }
+    },
     "Eastern Africa": {
       "localizations": {
         "de": {
@@ -2047,6 +2117,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tags bearbeiten"
+          }
+        }
+      }
+    },
+    "Egg to adult in about %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom Ei zum erwachsenen Tier in etwa %@"
+          }
+        }
+      }
+    },
+    "Egg, larva, pupa, adult": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei, Larve, Puppe, erwachsenes Tier"
+          }
+        }
+      }
+    },
+    "Egg, nymph, adult": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei, Nymphe, erwachsenes Tier"
           }
         }
       }
@@ -2422,6 +2522,16 @@
         }
       }
     },
+    "Fungi": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilze"
+          }
+        }
+      }
+    },
     "GPS position": {
       "localizations": {
         "de": {
@@ -2592,6 +2702,16 @@
         }
       }
     },
+    "Helpers in the group raise the young with the parents": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helfer aus der Gruppe ziehen die Jungen mit den Eltern auf"
+          }
+        }
+      }
+    },
     "Hibernates or goes into torpor": {
       "localizations": {
         "de": {
@@ -2732,12 +2852,42 @@
         }
       }
     },
+    "In colonies": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Kolonien"
+          }
+        }
+      }
+    },
+    "In groups": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Gruppen"
+          }
+        }
+      }
+    },
     "In or on water": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Im oder auf dem Wasser"
+          }
+        }
+      }
+    },
+    "In pairs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paarweise"
           }
         }
       }
@@ -2948,6 +3098,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leopard"
+          }
+        }
+      }
+    },
+    "Life Cycle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwicklung"
           }
         }
       }
@@ -3511,6 +3671,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Tiere entsprechen den aktuellen Filtern."
+          }
+        }
+      }
+    },
+    "No care after laying or birth": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Brutpflege"
           }
         }
       }
@@ -4137,6 +4307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "RESOLVE Ecoregions 2017"
+          }
+        }
+      }
+    },
+    "Raising Young": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brutpflege"
           }
         }
       }
@@ -5062,6 +5242,16 @@
         }
       }
     },
+    "Some facts and notes were read from the English Wikipedia article by an AI model and can contain mistakes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Angaben und Hinweise wurden von einem KI-Modell aus dem englischen Wikipedia-Artikel gelesen und können Fehler enthalten."
+          }
+        }
+      }
+    },
     "Some populations migrate": {
       "localizations": {
         "de": {
@@ -5377,6 +5567,26 @@
         }
       }
     },
+    "The father looks after the young": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Vater kümmert sich um die Jungen"
+          }
+        }
+      }
+    },
+    "The mother looks after the young": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Mutter kümmert sich um die Jungen"
+          }
+        }
+      }
+    },
     "This animal is no longer in the catalog.": {
       "localizations": {
         "de": {
@@ -5603,6 +5813,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle deinen Standort oder einen Ort auf der Karte, z. B. deine Lodge, um nur die Tiere zu speichern, die dort leben."
+          }
+        }
+      }
+    },
+    "Usually %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meist %@"
           }
         }
       }
@@ -5936,6 +6156,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Junge"
+          }
+        }
+      }
+    },
+    "Young Eat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Junge fressen"
+          }
+        }
+      }
+    },
+    "Young look like small adults": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Junge sehen aus wie kleine Erwachsene"
           }
         }
       }

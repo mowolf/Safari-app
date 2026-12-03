@@ -1,0 +1,111 @@
+# Facts read from Wikipedia (`wikipedia_facts.jsonl`)
+
+Datasets cover vertebrates well, but insects, spiders, molluscs and other invertebrates
+(about 80 % of the catalog) have almost nothing beyond colours. This dataset fills the
+gap: an AI model reads an animal's English Wikipedia article and writes down what the
+article states, in the fields below. The result is committed as
+`DataPipeline/wikipedia_facts.jsonl`, reviewed like code, and merged into the catalog by
+`build_traits.py` (a dataset value always wins over a Wikipedia value).
+
+Workflow (`wikipedia_facts.py`):
+
+1. `python3 wikipedia_facts.py prepare --count 200` picks the most observed animals that
+   have an English article and are not in the dataset yet (animals without a diet first),
+   downloads the articles as plain text into `.cache/wikipedia_articles/` and writes
+   batches of 25 to `.cache/wikipedia_batches/`.
+2. One reader per batch reads each article and writes one JSON line per animal, following
+   this specification.
+3. `python3 wikipedia_facts.py merge <batch outputs>` checks every line against the rules
+   below (unknown codes, numbers out of range, missing evidence) and adds the valid ones.
+
+Licence: the articles are CC BY-SA 4.0. The dataset stores facts and short notes written
+in our own words, not article text; the app credits Wikipedia as the source.
+
+## Rules for the reader
+
+- **Only what the article says.** No outside knowledge, no guessing from related
+  species. If the article doesn't say it, leave the field out. An empty record is fine.
+- **The species itself.** Skip statements about the genus, other species, or one
+  subspecies only. Statements about "most species of the genus" don't count.
+- **Adults, unless the field says otherwise.** Sizes are adult sizes.
+- **Every number and every code needs evidence**: a quote of at most 20 words copied
+  exactly from the article, in `evidence` under the field's name.
+- **Units**: lengths in cm, mass in g, durations as stated in the field name. Convert
+  ranges to the field's form (see "range" below). Imperial units: use the metric value
+  the article gives, or convert.
+- **Notes are written in our own words**, one sentence each, at most 160 characters,
+  in English and in German (natural German, not word by word). No numbers that aren't in
+  the article, no "Wikipedia says".
+
+## Record
+
+One JSON object per line:
+
+```json
+{
+  "taxon_id": 48662,
+  "name": "Danaus plexippus",
+  "article": {"language": "en", "title": "Monarch butterfly", "revision": 1234567890},
+  "facts": { "...": "see fields" },
+  "evidence": { "field": "exact quote from the article" },
+  "notes": {
+    "en": [{"kind": "notable", "text": "..."}],
+    "de": [{"kind": "notable", "text": "..."}]
+  }
+}
+```
+
+`taxon_id`, `name` and `article` are filled in from the batch file. If the article turns
+out not to be about this species (a genus page, a different animal), write
+`"facts": {}` and `"skip": "reason"`.
+
+## Fields (`facts`)
+
+A *range* is `[min, max]` (equal numbers if the article gives one value). Codes are
+lists, main one first.
+
+| field | type | meaning |
+|---|---|---|
+| `length_cm` | range | adult body length (insects: body; butterflies and moths: use `wingspan_cm`; snails: shell) |
+| `wingspan_cm` | range | wingspan (birds, bats, insects) |
+| `mass_g` | range | adult mass |
+| `sex_size` | `male_larger` \| `female_larger` \| `similar` | which sex is bigger |
+| `sex_looks` | `different` \| `similar` | whether the sexes look different |
+| `colors` | codes | `black, white, grey, brown, orange, red, yellow, green, blue, purple, pink` — the adult's main colours, max 4 |
+| `patterns` | codes | `spots, stripes, bands, mottled, iridescent` |
+| `habitats` | codes | `forest, woodland, shrubland, grassland, desert, rock, wetland, freshwater, coast, sea, reef, urban` (urban = towns, gardens and farmland) |
+| `lifestyle` | codes | `ground, trees, water, air, underground` — where it spends its active time |
+| `activity` | codes | `day, twilight, night` |
+| `diet` | codes | adult diet: `invertebrates, vertebrates, fish, carrion, fruit, seeds, nectar, plants, plankton, fungi, detritus, blood, omnivore` (plants = leaves, grass, sap, wood; detritus = dung, dead plant matter, decaying matter) |
+| `larval_diet` | codes | same codes, for larvae, caterpillars, nymphs or tadpoles when they eat something else |
+| `social` | `solitary` \| `pairs` \| `groups` \| `colonies` | colonies = social insects or colonial nesting |
+| `group_size` | range | usual group or colony size |
+| `migration` | `sedentary` \| `partial` \| `migratory` | |
+| `hibernates` | `true` | hibernates, overwinters dormant, or goes into diapause or torpor |
+| `life_cycle` | `complete` \| `incomplete` \| `direct` | insects: egg-larva-pupa-adult (complete) or egg-nymph-adult (incomplete); `direct` = young look like small adults (spiders, snails) |
+| `birth` | `eggs` \| `live` \| `larvae` | larvae = eggs hatch into larvae or tadpoles that live differently (amphibians, many insects) |
+| `young` | range | eggs or young per clutch or litter |
+| `broods_per_year` | range | clutches, litters or generations per year |
+| `incubation_d` | range | days from laying to hatching |
+| `gestation_d` | range | days of pregnancy |
+| `development_d` | range | days from egg (or birth) to adult, for animals that grow up in one season |
+| `maturity_d` | range | age at sexual maturity in days (convert months × 30.4, years × 365) |
+| `parental_care` | `none` \| `female` \| `male` \| `both` \| `cooperative` | who looks after eggs or young; `cooperative` = helpers besides the parents |
+| `lifespan_max_y` | number | maximum recorded age in years (wild or captive) |
+| `lifespan_typical_y` | range | usual lifespan in the wild, whole life |
+| `adult_lifespan_d` | range | how long the adult stage lives, in days (insects, short-lived animals) |
+| `danger` | codes | `venomous, stings, bites, poisonous` — only when the article says it is a risk to people or that it is venomous or poisonous; harmless species get nothing |
+
+## Notes (`notes`)
+
+At most four per language, same order in both languages. `kind`:
+
+- `sexes` — how males and females differ (looks, size, behaviour), when notable.
+- `defence` — camouflage, mimicry, warning colours, spines, chemical defence.
+- `behaviour` — how it lives, hunts, courts, builds, communicates.
+- `notable` — anything a person watching the animal would find remarkable: records,
+  unusual abilities, symbioses, human uses or conflicts.
+
+Good: "Males fight for females by wrestling with their antler-like jaws." Bad: "It is a
+beetle." (obvious), "The species was described by Linnaeus in 1758." (not about the
+animal's life), anything copied from the article.

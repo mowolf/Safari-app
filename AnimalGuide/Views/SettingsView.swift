@@ -129,6 +129,7 @@ struct SettingsView: View {
             Link("RESOLVE Ecoregions 2017", destination: URL(string: "https://ecoregions.appspot.com")!)
             Link("SquamBase (lizards and snakes)", destination: URL(string: "https://doi.org/10.1111/geb.13812")!)
             Link("Bird nest traits, Chia et al. 2023", destination: URL(string: "https://doi.org/10.1038/s41597-023-02837-1")!)
+            Link("Co-BreeD (cooperative breeding)", destination: URL(string: "https://doi.org/10.5281/zenodo.14697198")!)
             Link("Meiri 2018, lizard life history", destination: URL(string: "https://doi.org/10.5061/dryad.55610")!)
             Link("IUCN Red List (via Wikidata)", destination: URL(string: "https://www.wikidata.org")!)
             Link("Wikipedia", destination: URL(string: "https://en.wikipedia.org")!)

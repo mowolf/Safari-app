@@ -101,6 +101,22 @@ struct AnimalTraitsSection: View {
                 if let group = groupText {
                     fact("Social Life", systemImage: "person.3") { Text(group) }
                 }
+                if let care = traits.parentalCare {
+                    fact("Raising Young", systemImage: "figure.2.and.child.holdinghands") { Text(care.title) }
+                }
+                if traits.lifeCycle != nil || traits.developmentDays != nil {
+                    fact("Life Cycle", systemImage: "arrow.triangle.2.circlepath") {
+                        if let cycle = traits.lifeCycle { Text(cycle.title) }
+                        if let days = traits.developmentDays {
+                            Text(String(localized: "Egg to adult in about \(Self.formatDuration(days: days))"))
+                        }
+                    }
+                }
+                if !traits.larvalDiet.isEmpty {
+                    fact("Young Eat", systemImage: "leaf.arrow.triangle.circlepath") {
+                        Text(traits.larvalDiet.map(\.title).formatted(.list(type: .and)))
+                    }
+                }
                 if let area = traits.homeRangeSquareKilometers {
                     fact("Home Range", systemImage: "map") {
                         Text(String(localized: "About \(Self.formatArea(area))"))
@@ -125,9 +141,17 @@ struct AnimalTraitsSection: View {
                         Text(Self.formatDuration(days: days))
                     }
                 }
-                if let years = traits.lifespanYears {
+                if traits.lifespanYears != nil || traits.typicalLifespanYears != nil || traits.adultLifespanDays != nil {
                     fact("Lifespan", systemImage: "hourglass") {
-                        Text(String(localized: "Up to \(Self.formatDuration(days: years * 365.25))"))
+                        if let years = traits.lifespanYears {
+                            Text(String(localized: "Up to \(Self.formatDuration(days: years * 365.25))"))
+                        }
+                        if let years = traits.typicalLifespanYears {
+                            Text(String(localized: "Usually \(Self.formatDuration(days: years * 365.25))"))
+                        }
+                        if let days = traits.adultLifespanDays {
+                            Text(String(localized: "Adults live about \(Self.formatDuration(days: days))"))
+                        }
                     }
                 }
             }
@@ -135,6 +159,22 @@ struct AnimalTraitsSection: View {
                 fact("Biomes in Its Range", systemImage: "globe.europe.africa") {
                     BiomeBar(shares: traits.biomes)
                         .padding(.top, 2)
+                }
+            }
+            if !traits.notes.isEmpty {
+                fact("Did You Know?", systemImage: "lightbulb") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(traits.notes, id: \.self) { note in
+                            Label {
+                                Text(note.text)
+                            } icon: {
+                                Image(systemName: note.kind.symbol)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .labelStyle(NoteLabelStyle())
+                        }
+                    }
+                    .padding(.top, 2)
                 }
             }
         }
@@ -190,11 +230,13 @@ struct AnimalTraitsSection: View {
         return texts
     }
 
-    /// "Mostly alone" or "About 20 animals".
+    /// "Mostly alone", "In colonies" or "Groups of about 20".
     private var groupText: String? {
-        guard let size = traits.groupSize else { return nil }
-        if size < 1.5 { return String(localized: "Mostly alone") }
-        return String(localized: "Groups of about \(Self.formatCount(size))")
+        if let size = traits.groupSize, traits.socialSystem != .solitary {
+            if size < 1.5 { return String(localized: "Mostly alone") }
+            return String(localized: "Groups of about \(Self.formatCount(size))")
+        }
+        return traits.socialSystem?.title
     }
 
     private var youngTitle: LocalizedStringKey {
@@ -229,9 +271,12 @@ struct AnimalTraitsSection: View {
 
     /// Where the characteristics come from, for the end of the page.
     static func sourceNote(for traits: AnimalTraits) -> String {
-        let names = traits.sources.map { Self.sourceNames[$0] ?? $0 }
+        var seen = Set<String>()
+        let names = traits.sources.map { Self.sourceNames[$0] ?? $0 }.filter { seen.insert($0).inserted }
         var note = String(localized: "Sources: \(names.formatted(.list(type: .and))).")
-        if traits.sources.contains("Wikipedia") {
+        if traits.sources.contains("Wikipedia facts") {
+            note += " " + String(localized: "Some facts and notes were read from the English Wikipedia article by an AI model and can contain mistakes.")
+        } else if traits.sources.contains("Wikipedia") {
             note += " " + String(localized: "Colours, patterns and some sizes are read from the Wikipedia description and can be incomplete.")
         }
         return note
@@ -245,6 +290,8 @@ struct AnimalTraitsSection: View {
         "IUCN via Wikidata": "IUCN Red List (via Wikidata)",
         "AnAge": "AnAge (HAGR)",
         "SquamBase": "SquamBase 1.0",
+        "Co-BreeD": "Co-BreeD",
+        "Wikipedia facts": "Wikipedia",
         "Bird nests": "Chia et al. 2023 (bird nests)",
     ]
 
@@ -361,6 +408,19 @@ struct RedListBadge: View {
                 .accessibilityHidden(true)
             Text(status.title)
                 .fontWeight(status.isThreatened ? .semibold : nil)
+        }
+    }
+}
+
+/// A note with a small icon aligned to its first line.
+private struct NoteLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            configuration.icon
+                .font(.caption)
+                .frame(width: 14)
+            configuration.title
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
