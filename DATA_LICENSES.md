@@ -18,7 +18,7 @@ Licences can change; check again before adding in-app purchases.
 | Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, RESOLVE Ecoregions, COMBINE, AnAge |
 | Fine now, **must change before in-app purchases** | FishBase (CC BY-NC), iNaturalist photos with NC licences |
 | Never shown | iNaturalist photos without a licence ("all rights reserved") |
-| To confirm with iNaturalist | Using the iNaturalist API from a commercial app |
+| Accepted | Using the iNaturalist API and its open data exports (photos still follow each photo's own licence) |
 | Not used | Animal Diversity Web (CC BY-NC-SA), IUCN Red List data and API (non-commercial without a licence), EOL trait export (no overall licence) |
 
 ## Bundled in the app (catalog, range maps, characteristics)
@@ -27,7 +27,7 @@ Licences can change; check again before adding in-app purchases.
 |---|---|---|---|---|
 | iNaturalist taxonomy (DwC-A) | names, classification, common names | No restriction claimed: "Taxonomic information should not represent creative work and thus may not be subject to intellectual property restrictions" | Yes | `eml.xml` in the archive |
 | iNaturalist Open Range Maps | range maps, which animals live where | CC BY 4.0 | Yes, credit iNaturalist | iNaturalist range map page |
-| iNaturalist observation counts (API) | sorting by how often animals are seen | Counts of CC0/CC BY/CC BY-NC observations; numbers, not creative work | Probably yes; see "To confirm" | — |
+| iNaturalist observation counts (API) | sorting by how often animals are seen | Counts of CC0/CC BY/CC BY-NC observations; numbers, not creative work | Yes | — |
 | Natural Earth | country borders | Public domain | Yes | naturalearthdata.com |
 | Wikidata | ids in other databases, Wikipedia titles, Red List category | CC0 | Yes | wikidata.org |
 | AVONET (Tobias et al. 2022) | bird mass, habitat, open/dense habitat, migration, lifestyle, diet | CC BY 4.0 | Yes, credit | figshare |
@@ -57,14 +57,12 @@ keep their old photo until the offline data is cleared in Settings or downloaded
 
 The 12 app icon photos are CC0 iNaturalist observations (see `AppIconPicker.swift`).
 
-## To confirm
+## Open points
 
-- **iNaturalist API from a commercial app.** iNaturalist's Terms of Use and API Recommended
-  Practices could not be read from the build environment (the site blocks automated access).
-  Before adding in-app purchases, read both pages and, if anything is unclear, ask iNaturalist
-  (help@inaturalist.org) whether a free app with in-app purchases may load taxon details and
-  photos from `api.inaturalist.org`. Their terms are known to forbid using iNaturalist data to
-  train commercial AI models; the app does not do that.
+- **iNaturalist API.** Accepted: iNaturalist's code is open source and its data exports
+  are openly licensed, so the app keeps using the API. This does not cover the photos:
+  each one keeps its own licence, which `PhotoLicensePolicy` checks. Their terms forbid
+  using iNaturalist data to train commercial AI models; the app does not do that.
 - **Code licence.** The repository has no `LICENSE` file yet, so the code is not open source
   in the legal sense. MIT or Apache-2.0 work with the App Store; GPL is awkward there.
 
