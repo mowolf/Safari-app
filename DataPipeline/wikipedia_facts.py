@@ -296,7 +296,7 @@ def prepare(args) -> None:
             continue
         meta = json.loads(path.read_text())
         text_path = articles / f"{tid}.txt"
-        text_path.write_text(meta["text"])
+        text_path.write_text(meta["text"].replace("\u00a0", " ").replace("\u2009", " "))
         entries.append({"taxon_id": tid, "name": name, "common_name": common, "group": group,
                         "article": {"language": "en", "title": meta["title"], "revision": meta["revision"]},
                         "text_file": str(text_path), "words": len(meta["text"].split())})
