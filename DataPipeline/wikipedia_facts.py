@@ -135,6 +135,8 @@ RANGE_WORDS = {"-", "–", "to", "and", "or", "by", "x", "×", "+/-", "±"}
 def convert_template(t) -> str:
     """{{convert|10|cm|in}} → "10 cm", {{convert|2|-|3|in|cm}} → "2–3 in"."""
     params = [str(p.value).strip() for p in t.params if not p.showkey]
+    if len(params) >= 2:
+        params[1] = params[1].replace("(-)", "")  # "to(-)" hides the repeated unit, same range
     if len(params) >= 4 and params[1] in RANGE_WORDS:
         dash = "–" if params[1] in ("-", "–") else f" {params[1]} "
         return f"{params[0]}{dash}{params[2]} {params[3]}"
