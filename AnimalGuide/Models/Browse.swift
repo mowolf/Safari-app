@@ -98,3 +98,40 @@ struct BrowseNode: Hashable, Sendable {
         return nil
     }
 }
+
+/// Items of one family, with its class and order, for lists sorted by taxonomy
+/// (shown like "Mammals – Rodents – Squirrels").
+struct TaxonomySection<Item>: Identifiable {
+    let className: String?
+    let order: String?
+    let family: String?
+    var items: [Item]
+
+    var id: String { [className, order, family].map { $0 ?? "" }.joined(separator: "/") }
+
+    /// Groups the items by class, order and family, in taxonomic order (scientific names,
+    /// unknown ranks last). Items keep their order within a family.
+    static func sections(_ items: [Item], animal: (Item) -> Animal) -> [TaxonomySection] {
+        var sections: [String: TaxonomySection] = [:]
+        for item in items {
+            let a = animal(item)
+            let section = TaxonomySection(className: a.className, order: a.order, family: a.family, items: [])
+            sections[section.id, default: section].items.append(item)
+        }
+        // Unknown ranks sort after the named ones.
+        func key(_ s: TaxonomySection) -> (Int, String, Int, String, Int, String) {
+            (s.className == nil ? 1 : 0, s.className ?? "", s.order == nil ? 1 : 0, s.order ?? "",
+             s.family == nil ? 1 : 0, s.family ?? "")
+        }
+        return sections.values.sorted { key($0) < key($1) }
+    }
+}
+
+extension AnimalLibrary {
+    /// "Class – Order – Family" with common names where the catalog has them.
+    func taxonomyTitle<Item>(_ section: TaxonomySection<Item>) -> String {
+        let names = [(TaxonRank.className, section.className), (.order, section.order), (.family, section.family)]
+            .compactMap { rank, name in name.map { higherTaxon(rank, $0)?.displayName ?? $0 } }
+        return names.isEmpty ? String(localized: "Unknown Classification") : names.joined(separator: " – ")
+    }
+}

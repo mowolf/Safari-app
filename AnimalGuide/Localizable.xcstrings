@@ -5787,6 +5787,16 @@
         }
       }
     },
+    "Unknown Classification": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannte Einordnung"
+          }
+        }
+      }
+    },
     "Unknown error": {
       "localizations": {
         "de": {

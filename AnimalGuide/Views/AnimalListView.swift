@@ -94,10 +94,9 @@ struct AnimalListView: View {
         case .scientificName:
             return animals.sorted { $0.scientificName < $1.scientificName }
         case .taxonomy:
-            return animals.sorted {
-                ($0.className ?? "", $0.order ?? "", $0.family ?? "", $0.scientificName)
-                    < ($1.className ?? "", $1.order ?? "", $1.family ?? "", $1.scientificName)
-            }
+            // In the order of the sections the list shows.
+            return TaxonomySection.sections(animals.sorted { $0.scientificName < $1.scientificName }) { $0 }
+                .flatMap(\.items)
         }
     }
 
@@ -175,6 +174,14 @@ struct AnimalListView: View {
                         rows(section.animals, tagsByTaxon: tagsByTaxon, sequence: sequence)
                     }
                     .sectionIndexLabel(Text(section.letter))
+                }
+            } else if sortOrder == .taxonomy && !visible.isEmpty {
+                // One section per family, like "Mammals – Rodents – Squirrels".
+                Section {} header: { Text("\(visible.count) animals") }
+                ForEach(TaxonomySection.sections(visible) { $0 }) { section in
+                    Section(library.taxonomyTitle(section)) {
+                        rows(section.items, tagsByTaxon: tagsByTaxon, sequence: sequence)
+                    }
                 }
             } else {
                 Section {

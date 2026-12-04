@@ -180,7 +180,9 @@ struct AnimalFinderView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
                 ForEach(items, id: \.self) { item in tile(item) }
             }
-            .listRowInsets(EdgeInsets())
+            // A small inset keeps the outer tiles' corners inside the section's larger
+            // rounded corners, which would otherwise clip them.
+            .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             .listRowBackground(Color.clear)
         }
     }
@@ -325,19 +327,21 @@ struct AnimalFinderView: View {
 /// Ranked animals for the chosen features.
 struct AnimalFinderResultsView: View {
     enum SortOrder: String, SortOption {
-        case bestMatch, name, scientificName
+        case bestMatch, name, scientificName, taxonomy
         var id: String { rawValue }
         var title: String {
             switch self {
             case .bestMatch: String(localized: "Best Match")
             case .name: String(localized: "Common Name")
             case .scientificName: String(localized: "Scientific Name")
+            case .taxonomy: String(localized: "Taxonomy")
             }
         }
     }
 
     let criteria: FinderCriteria
 
+    @Environment(AnimalLibrary.self) private var library
     @Environment(RegionCatalog.self) private var catalog
     @Environment(\.modelContext) private var modelContext
     @Environment(SeenStore.self) private var seenStore
@@ -378,7 +382,8 @@ struct AnimalFinderResultsView: View {
             !hidden.contains($0.animal.id) && (!onlyNamed || $0.animal.hasCommonName)
         }
         switch sortOrder {
-        case .bestMatch:
+        case .bestMatch, .taxonomy:
+            // Sections by taxonomy keep the ranking inside each family.
             return filtered
         case .name:
             return filtered.sorted {
@@ -399,7 +404,10 @@ struct AnimalFinderResultsView: View {
         let confirmed = isSimilar ? results : results.filter(\.isConfirmed)
         let possible = isSimilar ? [] : results.filter { !$0.isConfirmed }
         let shownPossible = possible.prefix(max(0, Self.limit - confirmed.count))
-        let sequence = AnimalSequence((confirmed.prefix(Self.limit) + shownPossible).map(\.animal))
+        let shown = Array(confirmed.prefix(Self.limit) + shownPossible)
+        // Sorted by taxonomy: one section per family, like "Mammals – Rodents – Squirrels".
+        let taxonomySections = sortOrder == .taxonomy ? TaxonomySection.sections(shown, animal: \.animal) : nil
+        let sequence = AnimalSequence((taxonomySections.map { $0.flatMap(\.items) } ?? shown).map(\.animal))
 
         List {
             if !activeFilters.isEmpty {
@@ -410,7 +418,22 @@ struct AnimalFinderResultsView: View {
                         .listRowSeparator(.hidden)
                 }
             }
-            if !confirmed.isEmpty {
+            if let taxonomySections {
+                if !shown.isEmpty {
+                    Section {} header: {
+                        Text("\(shown.count) animals")
+                    } footer: {
+                        if results.count > Self.limit {
+                            Text("Showing \(Self.limit) of \(results.count) animals. Choose more features to narrow the list.")
+                        }
+                    }
+                }
+                ForEach(taxonomySections) { section in
+                    Section(library.taxonomyTitle(section)) {
+                        rows(section.items[...], tagsByTaxon: tagsByTaxon, sequence: sequence)
+                    }
+                }
+            } else if !confirmed.isEmpty {
                 Section {
                     rows(confirmed.prefix(Self.limit), tagsByTaxon: tagsByTaxon, sequence: sequence)
                 } header: {
@@ -422,7 +445,7 @@ struct AnimalFinderResultsView: View {
                     }
                 }
             }
-            if !shownPossible.isEmpty {
+            if taxonomySections == nil && !shownPossible.isEmpty {
                 Section {
                     rows(shownPossible, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 } header: {
@@ -618,12 +641,12 @@ private struct FinderTile: View {
             .frame(maxWidth: .infinity)
             .foregroundStyle(.primary)
             .background(isSelected ? AnyShapeStyle(tint.opacity(0.2)) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)),
-                        in: .rect(cornerRadius: 16))
+                        in: .rect(cornerRadius: 18))
             .overlay {
-                RoundedRectangle(cornerRadius: 16)
+                RoundedRectangle(cornerRadius: 18)
                     .strokeBorder(isSelected ? tint : .clear, lineWidth: 2)
             }
-            .contentShape(.rect(cornerRadius: 16))
+            .contentShape(.rect(cornerRadius: 18))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

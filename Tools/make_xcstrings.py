@@ -39,7 +39,7 @@ de = {
  "Best Match": "Beste Übereinstimmung", "Tag": "Tag", "Where": "Wo", "Region": "Region", "Show": "Anzeigen", "Filters": "Filter", "Anywhere": "Überall",
  "Remove filter %@": "Filter %@ entfernen",
  "Show as Cards": "Als Karten zeigen", "Show as List": "Als Liste zeigen",
- "Sort By": "Sortieren nach", "Sort": "Sortieren", "Taxonomy": "Taxonomie",
+ "Sort By": "Sortieren nach", "Sort": "Sortieren", "Taxonomy": "Taxonomie", "Unknown Classification": "Unbekannte Einordnung",
  "This animal is no longer in the catalog.": "Dieses Tier ist nicht mehr im Katalog.",
  "Unclassified": "Nicht zugeordnet", "Unmark Seen": "Nicht gesehen",
  "View on iNaturalist": "Auf iNaturalist ansehen",
