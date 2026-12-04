@@ -5032,6 +5032,46 @@
         }
       }
     },
+    "Show %lld Possible Matches": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld Possible Match"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld Possible Matches"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld möglichen Treffer zeigen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld mögliche Treffer zeigen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Show All": {
       "localizations": {
         "de": {

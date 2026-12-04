@@ -329,6 +329,7 @@ plurals = {
  "Show All %lld Animals": ("Show %lld Animal", "Show All %lld Animals", "%lld Tier zeigen", "Alle %lld Tiere zeigen"),
  "Show %lld Animals": ("Show %lld Animal", "Show %lld Animals", "%lld Tier zeigen", "%lld Tiere zeigen"),
  "Show %lld Matches": ("Show %lld Match", "Show %lld Matches", "%lld Treffer zeigen", "%lld Treffer zeigen"),
+ "Show %lld Possible Matches": ("Show %lld Possible Match", "Show %lld Possible Matches", "%lld möglichen Treffer zeigen", "%lld mögliche Treffer zeigen"),
  "%lld animals with a range map here": ("%lld animal with a range map here", "%lld animals with a range map here",
                                          "%lld Tier mit Verbreitungskarte hier", "%lld Tiere mit Verbreitungskarte hier"),
  "%lld best matches": ("%lld best match", "%lld best matches", "%lld bester Treffer", "%lld beste Treffer"),

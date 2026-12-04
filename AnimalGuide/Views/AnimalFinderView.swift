@@ -139,8 +139,16 @@ struct AnimalFinderView: View {
             NavigationLink(value: FinderResultsDestination(criteria: criteria)) {
                 Group {
                     if catalog.traitsLoaded {
-                        Text(criteria.isEmpty ? String(localized: "Show All \(results.count) Animals")
-                                              : String(localized: "Show \(results.count) Matches"))
+                        // The same count as the tiles: animals that match every feature.
+                        // A similar-animals search ranks all of them as one list.
+                        let matches = criteria.relatedTo != nil ? results.count : results.filter(\.isConfirmed).count
+                        if criteria.isEmpty {
+                            Text(String(localized: "Show All \(results.count) Animals"))
+                        } else if matches > 0 {
+                            Text(String(localized: "Show \(matches) Matches"))
+                        } else {
+                            Text(String(localized: "Show \(results.count) Possible Matches"))
+                        }
                     } else {
                         ProgressView()
                     }
