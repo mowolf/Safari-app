@@ -280,7 +280,22 @@ def prepare(args) -> None:
     if wave.exists():
         sys.exit(f"{wave} exists already")
     skip = set(load_dataset()) | pending_ids(waves)
-    if args.region:
+    if args.scope:
+        # Top N animals of every region of a kind ("continent=1000,country=500"), ordered by their best
+        # relative rank in any of those regions, so each region's most observed animals come first.
+        best: dict[int, float] = {}
+        for part in args.scope.split(","):
+            kind, n = part.split("=")
+            n = int(n)
+            for (key,) in con.execute("SELECT key FROM region WHERE kind = ?", (kind,)).fetchall():
+                ids = con.execute("""SELECT taxon_id FROM region_taxon WHERE region_key = ?
+                                     ORDER BY observation_count DESC LIMIT ?""", (key, n)).fetchall()
+                for rank, (tid,) in enumerate(ids):
+                    best[tid] = min(best.get(tid, 1.0), rank / n)
+        order = sorted(best, key=lambda t: best[t])
+        info = {r[0]: r for r in con.execute("SELECT id, scientific_name, common_name, iconic_group FROM taxon")}
+        rows = [info[t] for t in order if t in info]
+    elif args.region:
         # The region's top --count animals; those already done or without an article are skipped, not replaced.
         rows = con.execute("""
             SELECT t.id, t.scientific_name, t.common_name, t.iconic_group
@@ -444,6 +459,7 @@ def main() -> None:
     pp = sub.add_parser("prepare")
     pp.add_argument("wave", help="Name of the wave (folder in .cache/waves)")
     pp.add_argument("--count", type=int, default=500)
+    pp.add_argument("--scope", help='Top animals of every region of a kind, e.g. "continent=1000,country=500"')
     pp.add_argument("--region", help="Order by observations in this region (e.g. country:TH, continent:asia) and take its top --count animals")
     pp.add_argument("--batch", type=int, default=12, help="At most this many animals per batch")
     pp.add_argument("--batch-words", type=int, default=15000, help="At most this many words per batch")

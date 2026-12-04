@@ -17,6 +17,8 @@ Workflow (`wikipedia_facts.py`):
    `.cache/waves/w002/`: batches of at most 12 animals and 15,000 words, most observed
    animals first. `--region country:TH` (or `continent:asia`) orders by observations in
    that region and takes its top `--count` animals, skipping those already done.
+   `--scope continent=1000,country=500` takes the next `--count` animals out of every
+   continent's top 1000 and every country's top 500, best regional rank first.
 3. One reader per batch (Haiku is good enough, see below) reads each article and writes
    `out_NNN.jsonl` next to its batch, following this specification.
 4. `python3 wikipedia_facts.py merge .cache/waves/w002/out_*.jsonl` checks every line
