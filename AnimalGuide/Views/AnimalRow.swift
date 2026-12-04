@@ -184,6 +184,9 @@ struct TaxonPhotoView: View {
     let taxonID: Int
     let group: AnimalGroup
     var style: Style = .thumbnail
+    /// Top part of the view hidden behind the status bar: the photo is center-cropped to the
+    /// area below it, and only spills into it (or shows a blurred copy there).
+    var topInset: CGFloat = 0
 
     @State private var image: UIImage?
     @State private var imageTaxonID: Int?
@@ -195,12 +198,13 @@ struct TaxonPhotoView: View {
             .fill(group.color.gradient.opacity(0.25))
             .overlay {
                 if let image {
-                    Image(uiImage: image).resizable().scaledToFill()
+                    photo(image)
                         .transition(.opacity)
                 } else {
                     Image(systemName: group.symbol)
                         .font(style == .thumbnail ? .title2 : .system(size: style == .card ? 48 : 64))
                         .foregroundStyle(group.color)
+                        .padding(.top, topInset)
                 }
             }
             .clipShape(.rect(cornerRadius: style == .thumbnail ? 12 : 0))
@@ -221,6 +225,28 @@ struct TaxonPhotoView: View {
             let loaded = await PhotoLoader.image(for: url)
             guard !Task.isCancelled else { return }
             withAnimation(.easeIn(duration: 0.2)) { image = loaded }
+        }
+    }
+
+    @ViewBuilder
+    private func photo(_ image: UIImage) -> some View {
+        if topInset > 0 {
+            GeometryReader { proxy in
+                ZStack(alignment: .top) {
+                    // Fills the strip behind the status bar when the photo doesn't reach it.
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .blur(radius: 24, opaque: true)
+                        .clipped()
+                    // Center-cropped to the visible area; its overflow may spill upwards.
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .frame(width: proxy.size.width, height: max(proxy.size.height - topInset, 1))
+                        .offset(y: topInset)
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+            }
+        } else {
+            Image(uiImage: image).resizable().scaledToFill()
         }
     }
 }

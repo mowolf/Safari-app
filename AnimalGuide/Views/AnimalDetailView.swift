@@ -98,10 +98,21 @@ struct AnimalDetailView: View {
 
     // MARK: Sections
 
+    /// Height of the window's top safe area (status bar, Dynamic Island), which the page ignores.
+    private static var statusBarInset: CGFloat {
+        let windows = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+        return (windows.first(where: \.isKeyWindow) ?? windows.first)?.safeAreaInsets.top ?? 0
+    }
+
     private var hero: some View {
-        TaxonPhotoView(taxonID: animal.id, group: animal.group, style: .hero)
+        // The page runs under the status bar: make the photo that much taller and crop it
+        // around the part below the bar, so nothing important hides behind it.
+        let topInset = Self.statusBarInset
+        return TaxonPhotoView(taxonID: animal.id, group: animal.group, style: .hero, topInset: topInset)
             .frame(maxWidth: .infinity)
-            .frame(height: 280)
+            .frame(height: 280 + topInset)
             .clipped()
             .contentShape(.rect)
             .onTapGesture {
