@@ -189,6 +189,7 @@ de = {
  "Buries its eggs in a mound that keeps them warm": "Vergräbt seine Eier in einem Hügel, der sie warm hält",
  # Wikipedia article
  "Read Full Article": "Ganzen Artikel lesen",
+ "Names in Other Languages": "Namen in anderen Sprachen", "Shown": "Eingeblendet", "Hidden": "Ausgeblendet",
  "Opens the Wikipedia article, also available offline": "Öffnet den Wikipedia-Artikel, auch offline verfügbar",
  "Opens the English Wikipedia article, also available offline": "Öffnet den englischen Wikipedia-Artikel, auch offline verfügbar",
  "This article is not available in your language.": "Diesen Artikel gibt es nicht in deiner Sprache.",

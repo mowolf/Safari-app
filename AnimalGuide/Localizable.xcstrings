@@ -2722,6 +2722,16 @@
         }
       }
     },
+    "Hidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeblendet"
+          }
+        }
+      }
+    },
     "Hide Seen Animals": {
       "localizations": {
         "de": {
@@ -3531,6 +3541,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "Names in Other Languages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen in anderen Sprachen"
           }
         }
       }
@@ -5098,6 +5118,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld von %2$lld Treffern. Verfeinere die Suche, um mehr zu sehen."
+          }
+        }
+      }
+    },
+    "Shown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeblendet"
           }
         }
       }

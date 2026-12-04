@@ -21,6 +21,9 @@ struct AnimalDetailView: View {
     @State private var isShowingPhoto = false
     @State private var article: WikipediaArticle?
     @State private var isShowingArticle = false
+    /// Common names by language code.
+    @State private var names: [String: String] = [:]
+    @State private var isShowingOtherNames = false
     @AppStorage("showsTaxonomy") private var showsTaxonomy = false
 
     init(animal: Animal, showsToolbar: Bool = true) {
@@ -89,6 +92,7 @@ struct AnimalDetailView: View {
             countries = (try? await library.countries(for: animal)) ?? []
             range = try? await library.range(for: animal)
             traits = try? await library.traits(for: animal)
+            names = (try? await library.names(for: animal)) ?? [:]
             media = await loadedMedia
             if article == nil {
                 article = await WikipediaService.shared.article(for: animal.id, fallbackURL: media?.wikipediaURL)
@@ -142,16 +146,39 @@ struct AnimalDetailView: View {
                 .foregroundStyle(animal.group.color)
             Text(animal.displayName)
                 .font(.largeTitle.bold())
-            if animal.hasCommonName {
-                Text(animal.scientificName)
-                    .font(.title3)
-                    .italic()
-                    .foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 6) {
+                    if animal.hasCommonName {
+                        Text(animal.scientificName)
+                            .font(.title3)
+                            .italic()
+                            .foregroundStyle(.secondary)
+                    }
+                    if let english = animal.englishName, english != animal.displayName {
+                        Text(english)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !otherNames.isEmpty {
+                    Button {
+                        withAnimation(.snappy) { isShowingOtherNames.toggle() }
+                    } label: {
+                        Image(systemName: "translate")
+                            .font(.title3)
+                            .foregroundStyle(isShowingOtherNames ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(Text("Names in Other Languages"))
+                    .accessibilityValue(isShowingOtherNames ? Text("Shown") : Text("Hidden"))
+                }
             }
-            if let english = animal.englishName, english != animal.displayName {
-                Text(english)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            if isShowingOtherNames, !otherNames.isEmpty {
+                otherNamesList
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
             if let regionID = animal.endemicRegionIDs.first,
                let region = library.regionsByID[regionID] {
@@ -160,6 +187,37 @@ struct AnimalDetailView: View {
                     .padding(.top, 4)
             }
         }
+    }
+
+    /// Names in the catalog's other languages (not the title's, nor English), by language name.
+    private var otherNames: [(language: String, name: String)] {
+        let shown: Set = ["en", ContentLanguage.preferred]
+        return names
+            .filter { !shown.contains($0.key) }
+            .map { (language: Self.languageName($0.key), name: $0.value) }
+            .sorted { $0.language.localizedStandardCompare($1.language) == .orderedAscending }
+    }
+
+    private static func languageName(_ code: String) -> String {
+        Locale.current.localizedString(forLanguageCode: code)?.localizedCapitalized ?? code
+    }
+
+    private var otherNamesList: some View {
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
+            ForEach(otherNames, id: \.language) { entry in
+                GridRow {
+                    Text(entry.language)
+                        .foregroundStyle(.secondary)
+                    Text(entry.name)
+                        .textSelection(.enabled)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .font(.subheadline)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.fill.quaternary, in: .rect(cornerRadius: 12))
     }
 
     /// The user's photos and sightings once the animal is on the life list (marking it seen

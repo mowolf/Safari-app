@@ -64,6 +64,11 @@ final class AnimalLibrary {
         try await database?.traits(for: animal.id)
     }
 
+    /// The animal's common names in every language the catalog has, by language code.
+    func names(for animal: Animal) async throws -> [String: String] {
+        try await database?.names(for: animal.id) ?? [:]
+    }
+
     func countries(for animal: Animal) async throws -> [Region] {
         guard let database else { return [] }
         return try await database.countries(for: animal.id)

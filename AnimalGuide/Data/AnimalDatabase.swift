@@ -246,6 +246,16 @@ actor AnimalDatabase {
         return traits
     }
 
+    /// Vernacular names of a taxon by language code ("en": "Lion", "de": "Löwe").
+    func names(for taxonID: Int) throws -> [String: String] {
+        let rows = try query("""
+            SELECT 'en', common_name FROM taxon WHERE id = ?1 AND common_name IS NOT NULL
+            UNION ALL
+            SELECT language, name FROM vernacular_name WHERE taxon_id = ?1
+            """, bindings: [.int(taxonID)]) { ($0.string(0), $0.string(1)) }
+        return Dictionary(rows, uniquingKeysWith: { first, _ in first })
+    }
+
     /// Wikipedia article titles of a taxon by language code ("en": "Lion", "de": "Löwe").
     func wikipediaTitles(for taxonID: Int) throws -> [String: String] {
         guard hasWikipediaTitles else { return [:] }
