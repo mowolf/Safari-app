@@ -280,11 +280,22 @@ def prepare(args) -> None:
     if wave.exists():
         sys.exit(f"{wave} exists already")
     skip = set(load_dataset()) | pending_ids(waves)
-    rows = con.execute("""
-        SELECT t.id, t.scientific_name, t.common_name, t.iconic_group
-        FROM taxon t
-        JOIN taxon_wiki w ON w.taxon_id = t.id AND w.language = 'en'
-        ORDER BY t.observation_count DESC""").fetchall()
+    if args.region:
+        # The region's top --count animals; those already done or without an article are skipped, not replaced.
+        rows = con.execute("""
+            SELECT t.id, t.scientific_name, t.common_name, t.iconic_group
+            FROM region_taxon rt
+            JOIN region r ON r.key = rt.region_key AND r.id = ?
+            JOIN taxon t ON t.id = rt.taxon_id
+            ORDER BY rt.observation_count DESC LIMIT ?""", (args.region, args.count)).fetchall()
+        if not rows:
+            sys.exit(f"no animals for region {args.region}")
+    else:
+        rows = con.execute("""
+            SELECT t.id, t.scientific_name, t.common_name, t.iconic_group
+            FROM taxon t
+            JOIN taxon_wiki w ON w.taxon_id = t.id AND w.language = 'en'
+            ORDER BY t.observation_count DESC""").fetchall()
     entries = []
     for tid, name, common, group in rows:
         if len(entries) >= args.count:
@@ -433,6 +444,7 @@ def main() -> None:
     pp = sub.add_parser("prepare")
     pp.add_argument("wave", help="Name of the wave (folder in .cache/waves)")
     pp.add_argument("--count", type=int, default=500)
+    pp.add_argument("--region", help="Order by observations in this region (e.g. country:TH, continent:asia) and take its top --count animals")
     pp.add_argument("--batch", type=int, default=12, help="At most this many animals per batch")
     pp.add_argument("--batch-words", type=int, default=15000, help="At most this many words per batch")
     for name in ("check", "merge"):

@@ -15,7 +15,8 @@ Workflow (`wikipedia_facts.py`):
    at least 150 words in `.cache/wikipedia_articles/`.
 2. `python3 wikipedia_facts.py prepare w002 --count 500` writes the next wave to
    `.cache/waves/w002/`: batches of at most 12 animals and 15,000 words, most observed
-   animals first.
+   animals first. `--region country:TH` (or `continent:asia`) orders by observations in
+   that region and takes its top `--count` animals, skipping those already done.
 3. One reader per batch (Haiku is good enough, see below) reads each article and writes
    `out_NNN.jsonl` next to its batch, following this specification.
 4. `python3 wikipedia_facts.py merge .cache/waves/w002/out_*.jsonl` checks every line
@@ -106,7 +107,7 @@ lists, main one first.
 | `lifespan_max_y` | number | maximum recorded age in years (wild or captive) |
 | `lifespan_typical_y` | range | usual lifespan in the wild, whole life |
 | `adult_lifespan_d` | range | how long the adult stage lives, in days (insects, short-lived animals) |
-| `danger` | codes | `venomous, stings, bites, poisonous` (stings also covers stinging or irritating hairs) — only when the article says it is a risk to people or that it is venomous or poisonous; harmless species get nothing |
+| `danger` | codes | `venomous, stings, bites, poisonous` (stings also covers stinging or irritating hairs) — only when the article says it is a risk to people or that it is venomous or poisonous; harmless species get nothing. `bites` only when the article says its bite harms people: painful, injuring, venomous or spreading disease (a mere mention that it bit someone, or bites prey, doesn't count) |
 
 ## Notes (`notes`)
 
