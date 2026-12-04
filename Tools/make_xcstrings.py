@@ -39,7 +39,7 @@ de = {
  "Best Match": "Beste Übereinstimmung", "Tag": "Tag", "Where": "Wo", "Region": "Region", "Show": "Anzeigen", "Filters": "Filter", "Anywhere": "Überall",
  "Remove filter %@": "Filter %@ entfernen",
  "Show as Cards": "Als Karten zeigen", "Show as List": "Als Liste zeigen",
- "Sort By": "Sortieren nach", "Sort": "Sortieren", "Taxonomy": "Taxonomie", "Unknown Classification": "Unbekannte Einordnung",
+ "Sort By": "Sortieren nach", "Sort": "Sortieren", "Taxonomy": "Taxonomie", "Unknown Classification": "Unbekannte Einordnung", "Numbers show how many animals would match every chosen feature. Choices that would not change the matches are dimmed.": "Die Zahlen zeigen, wie viele Tiere zu allen gewählten Merkmalen passen würden. Auswahlen, die an den Treffern nichts ändern, sind abgeblendet.",
  "This animal is no longer in the catalog.": "Dieses Tier ist nicht mehr im Katalog.",
  "Unclassified": "Nicht zugeordnet", "Unmark Seen": "Nicht gesehen",
  "View on iNaturalist": "Auf iNaturalist ansehen",
@@ -332,6 +332,7 @@ plurals = {
  "%lld animals with a range map here": ("%lld animal with a range map here", "%lld animals with a range map here",
                                          "%lld Tier mit Verbreitungskarte hier", "%lld Tiere mit Verbreitungskarte hier"),
  "%lld best matches": ("%lld best match", "%lld best matches", "%lld bester Treffer", "%lld beste Treffer"),
+ "%lld matches": ("%lld match", "%lld matches", "%lld Treffer", "%lld Treffer"),
 }
 def unit(v): return {"stringUnit": {"state": "translated", "value": v}}
 strings = {k: {"localizations": {"de": unit(v)}} for k, v in de.items()}

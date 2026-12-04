@@ -30,6 +30,8 @@ struct AnimalFinderView: View {
     @State private var locationTask: Task<Void, Never>?
     /// The overview's location filter is taken over once, so removing it here sticks.
     @State private var didAdoptCatalogLocation = false
+    /// What choosing each option would do, worked out in the background after each change.
+    @State private var preview: FinderPreview?
 
     /// Range maps are coarse (cells of ~40 km), so a sighting counts within ~30 km of a range.
     static let locationTolerance = 0.3
@@ -47,6 +49,7 @@ struct AnimalFinderView: View {
         let results = catalog.traitsLoaded
             ? AnimalFinder(criteria: criteria).results(for: animals, traits: catalog.traits) : []
         let groupCounts = Dictionary(grouping: animals, by: \.group).mapValues(\.count)
+        let groups = AnimalGroup.allCases.filter { groupCounts[$0, default: 0] > 0 }
 
         List {
             Section {
@@ -65,11 +68,14 @@ struct AnimalFinderView: View {
 
             locationSection
 
-            tileSection("Animal Group", columns: 3,
-                        items: AnimalGroup.allCases.filter { groupCounts[$0, default: 0] > 0 }) { group in
+            tileSection("Animal Group", columns: 3, items: groups) { group in
                 FinderTile(title: group.title, symbol: group.symbol, tint: group.color, style: .large,
-                           isSelected: criteria.group == group) {
-                    criteria.group = criteria.group == group ? nil : group
+                           isSelected: criteria.group == group, effect: preview?.effects[.group(group)]) {
+                    criteria = FinderOption.group(group).toggled(in: criteria)
+                }
+            } footer: {
+                if preview != nil {
+                    Text("Numbers show how many animals would match every chosen feature. Choices that would not change the matches are dimmed.")
                 }
             }
 
@@ -78,7 +84,8 @@ struct AnimalFinderView: View {
             Section("Colours") {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 8)], spacing: 14) {
                     ForEach(AnimalColor.allCases) { color in
-                        ColorSwatchButton(color: color, isSelected: criteria.colors.contains(color)) {
+                        ColorSwatchButton(color: color, isSelected: criteria.colors.contains(color),
+                                          effect: preview?.effects[.color(color)]) {
                             criteria.colors.formSymmetricDifference([color])
                         }
                     }
@@ -88,28 +95,31 @@ struct AnimalFinderView: View {
 
             tileSection("Pattern", columns: 2, items: AnimalPattern.allCases) { pattern in
                 FinderTile(title: pattern.title, symbol: pattern.symbol,
-                           isSelected: criteria.patterns.contains(pattern)) {
+                           isSelected: criteria.patterns.contains(pattern), effect: preview?.effects[.pattern(pattern)]) {
                     criteria.patterns.formSymmetricDifference([pattern])
                 }
             }
 
             tileSection("Landscape", columns: 2, items: Landscape.allCases) { landscape in
                 FinderTile(title: landscape.title, symbol: landscape.symbol,
-                           isSelected: criteria.landscapes.contains(landscape)) {
+                           isSelected: criteria.landscapes.contains(landscape),
+                           effect: preview?.effects[.landscape(landscape)]) {
                     criteria.landscapes.formSymmetricDifference([landscape])
                 }
             }
 
             tileSection("Where Was It?", columns: 2, items: [Lifestyle.ground, .trees, .water, .air]) { lifestyle in
                 FinderTile(title: lifestyle.title, symbol: lifestyle.symbol,
-                           isSelected: criteria.lifestyle.contains(lifestyle)) {
+                           isSelected: criteria.lifestyle.contains(lifestyle),
+                           effect: preview?.effects[.lifestyle(lifestyle)]) {
                     criteria.lifestyle.formSymmetricDifference([lifestyle])
                 }
             }
 
             tileSection("Time of Day", columns: 3, items: Activity.allCases) { activity in
                 FinderTile(title: activity.title, symbol: activity.symbol, style: .large,
-                           isSelected: criteria.activity.contains(activity)) {
+                           isSelected: criteria.activity.contains(activity),
+                           effect: preview?.effects[.activity(activity)]) {
                     criteria.activity.formSymmetricDifference([activity])
                 }
             }
@@ -146,6 +156,22 @@ struct AnimalFinderView: View {
             .padding(.bottom, 8)
         }
         .sensoryFeedback(.selection, trigger: criteria)
+        .task(id: PreviewInput(criteria: criteria, traitsLoaded: catalog.traitsLoaded, animalCount: animals.count)) {
+            guard catalog.traitsLoaded else { return }
+            let options: [FinderOption] = groups.map { .group($0) }
+                + AnimalColor.allCases.map { .color($0) }
+                + AnimalPattern.allCases.map { .pattern($0) }
+                + Landscape.allCases.map { .landscape($0) }
+                + [Lifestyle.ground, .trees, .water, .air].map { .lifestyle($0) }
+                + Activity.allCases.map { .activity($0) }
+            let criteria = criteria
+            let traits = catalog.traits
+            let result = await Task.detached(priority: .userInitiated) {
+                FinderPreview(criteria: criteria, options: options, animals: animals, traits: traits)
+            }.value
+            guard !Task.isCancelled else { return }
+            withAnimation(.snappy) { preview = result }
+        }
         .sheet(isPresented: $isPickingOnMap) {
             NavigationStack {
                 MapLocationPicker(point: Binding(
@@ -170,13 +196,21 @@ struct AnimalFinderView: View {
         }
     }
 
+    private struct PreviewInput: Equatable {
+        let criteria: FinderCriteria
+        let traitsLoaded: Bool
+        let animalCount: Int
+    }
+
     // MARK: Sections
 
     /// A grid of selectable tiles directly on the background, without a card around it.
-    private func tileSection<Item: Hashable, Tile: View>(
-        _ title: LocalizedStringKey, columns: Int, items: [Item], @ViewBuilder tile: @escaping (Item) -> Tile
+    private func tileSection<Item: Hashable, Tile: View, Footer: View>(
+        _ title: LocalizedStringKey, columns: Int, items: [Item], @ViewBuilder tile: @escaping (Item) -> Tile,
+        @ViewBuilder footer: () -> Footer = { EmptyView() }
     ) -> some View {
-        Section(title) {
+        let footer = footer()
+        return Section {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
                 ForEach(items, id: \.self) { item in tile(item) }
             }
@@ -184,6 +218,10 @@ struct AnimalFinderView: View {
             // rounded corners, which would otherwise clip them.
             .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
             .listRowBackground(Color.clear)
+        } header: {
+            Text(title)
+        } footer: {
+            footer
         }
     }
 
@@ -600,7 +638,11 @@ private struct FinderTile: View {
     var tint: Color = .accentColor
     var style: Style = .compact
     let isSelected: Bool
+    /// What choosing the tile would do; nil while selected or not worked out yet.
+    var effect: FinderPreview.Effect? = nil
     let toggle: () -> Void
+
+    private var isUseless: Bool { !isSelected && effect?.isUseless == true }
 
     var body: some View {
         Button {
@@ -623,6 +665,13 @@ private struct FinderTile: View {
                     }
                     .padding(.vertical, 12)
                     .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity)
+                    .overlay(alignment: .topTrailing) {
+                        if let effect, !isSelected {
+                            MatchCount(count: effect.confirmed)
+                                .padding(8)
+                        }
+                    }
                 case .compact:
                     HStack(spacing: 10) {
                         Image(systemName: symbol)
@@ -633,6 +682,9 @@ private struct FinderTile: View {
                             .font(.subheadline.weight(.medium))
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                        if let effect, !isSelected {
+                            MatchCount(count: effect.confirmed)
+                        }
                     }
                     .padding(.horizontal, 12)
                     .frame(minHeight: 56)
@@ -647,9 +699,26 @@ private struct FinderTile: View {
                     .strokeBorder(isSelected ? tint : .clear, lineWidth: 2)
             }
             .contentShape(.rect(cornerRadius: 18))
+            .opacity(isUseless ? 0.4 : 1)
         }
         .buttonStyle(.plain)
+        .disabled(isUseless)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityValue(effect.map { Text(String(localized: "\($0.confirmed) matches")) } ?? Text(verbatim: ""))
+    }
+}
+
+/// How many animals would match with an option chosen, shown on finder tiles.
+private struct MatchCount: View {
+    let count: Int
+
+    var body: some View {
+        Text(count, format: .number)
+            .font(.caption2.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .contentTransition(.numericText(value: Double(count)))
+            .accessibilityHidden(true)
     }
 }
 
@@ -657,7 +726,10 @@ private struct FinderTile: View {
 private struct ColorSwatchButton: View {
     let color: AnimalColor
     let isSelected: Bool
+    var effect: FinderPreview.Effect? = nil
     let toggle: () -> Void
+
+    private var isUseless: Bool { !isSelected && effect?.isUseless == true }
 
     var body: some View {
         Button {
@@ -682,12 +754,18 @@ private struct ColorSwatchButton: View {
                     .foregroundStyle(isSelected ? .primary : .secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                // Keeps its line while selected, so the swatches don't jump.
+                MatchCount(count: effect?.confirmed ?? 0)
+                    .opacity(effect != nil && !isSelected ? 1 : 0)
             }
             .contentShape(.rect)
+            .opacity(isUseless ? 0.4 : 1)
         }
         .buttonStyle(.plain)
+        .disabled(isUseless)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(color.title)
+        .accessibilityValue(effect.map { Text(String(localized: "\($0.confirmed) matches")) } ?? Text(verbatim: ""))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

@@ -301,6 +301,46 @@
         }
       }
     },
+    "%lld matches": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld match"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld matches"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Treffer"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Treffer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld months": {
       "localizations": {
         "en": {
@@ -3835,6 +3875,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch nichts gesehen"
+          }
+        }
+      }
+    },
+    "Numbers show how many animals would match every chosen feature. Choices that would not change the matches are dimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zahlen zeigen, wie viele Tiere zu allen gewählten Merkmalen passen würden. Auswahlen, die an den Treffern nichts ändern, sind abgeblendet."
           }
         }
       }

@@ -190,6 +190,25 @@ struct AnimalFinder {
         return results.map(\.result)
     }
 
+    /// How many animals a search finds, and how many of them confirm every feature.
+    struct Tally: Hashable, Sendable {
+        var total = 0
+        var confirmed = 0
+    }
+
+    /// The counts of `results(for:traits:)` without ranking the animals.
+    func tally(for animals: [Animal], traits: [Int: AnimalTraits]) -> Tally {
+        var tally = Tally()
+        for animal in animals {
+            if let group = criteria.group, animal.group != group { continue }
+            if animal.id == criteria.relatedTo?.id { continue }
+            guard let result = evaluate(animal, traits[animal.id]) else { continue }
+            tally.total += 1
+            if result.isConfirmed { tally.confirmed += 1 }
+        }
+        return tally
+    }
+
     private func evaluate(_ animal: Animal, _ traits: AnimalTraits?) -> Result? {
         let traits = traits ?? AnimalTraits()
         var verdicts: [Verdict] = []
@@ -265,5 +284,64 @@ struct AnimalFinder {
         guard !traits.activity.isEmpty else { return .unknown }
         // "Nocturnal" lions are seen by day on every safari: never rule animals out for it.
         return criteria.activity.isDisjoint(with: traits.activity) ? .unknown : .match(1)
+    }
+}
+
+/// One choice in the finder (a tile or colour swatch), to preview what choosing it would do.
+enum FinderOption: Hashable, Sendable {
+    case group(AnimalGroup)
+    case color(AnimalColor)
+    case pattern(AnimalPattern)
+    case landscape(Landscape)
+    case lifestyle(Lifestyle)
+    case activity(Activity)
+
+    func isSelected(in criteria: FinderCriteria) -> Bool {
+        switch self {
+        case .group(let group): criteria.group == group
+        case .color(let color): criteria.colors.contains(color)
+        case .pattern(let pattern): criteria.patterns.contains(pattern)
+        case .landscape(let landscape): criteria.landscapes.contains(landscape)
+        case .lifestyle(let lifestyle): criteria.lifestyle.contains(lifestyle)
+        case .activity(let activity): criteria.activity.contains(activity)
+        }
+    }
+
+    /// The criteria with this option switched on or off (another group is replaced).
+    func toggled(in criteria: FinderCriteria) -> FinderCriteria {
+        var criteria = criteria
+        switch self {
+        case .group(let group): criteria.group = criteria.group == group ? nil : group
+        case .color(let color): criteria.colors.formSymmetricDifference([color])
+        case .pattern(let pattern): criteria.patterns.formSymmetricDifference([pattern])
+        case .landscape(let landscape): criteria.landscapes.formSymmetricDifference([landscape])
+        case .lifestyle(let lifestyle): criteria.lifestyle.formSymmetricDifference([lifestyle])
+        case .activity(let activity): criteria.activity.formSymmetricDifference([activity])
+        }
+        return criteria
+    }
+}
+
+/// What choosing each option not yet chosen would do to the finder's matches.
+struct FinderPreview: Sendable {
+    struct Effect: Sendable {
+        /// Best matches (animals that confirm every feature) with the option chosen.
+        let confirmed: Int
+        /// Choosing it would not change the matches, would leave none, or no animal
+        /// confirms it (all would only stay possible matches).
+        let isUseless: Bool
+    }
+
+    let effects: [FinderOption: Effect]
+
+    init(criteria: FinderCriteria, options: [FinderOption], animals: [Animal], traits: [Int: AnimalTraits]) {
+        let current = AnimalFinder(criteria: criteria).tally(for: animals, traits: traits)
+        var effects: [FinderOption: Effect] = [:]
+        for option in options where !option.isSelected(in: criteria) {
+            let tally = AnimalFinder(criteria: option.toggled(in: criteria)).tally(for: animals, traits: traits)
+            let isUseless = tally.total == 0 || tally == current || (tally.confirmed == 0 && current.confirmed > 0)
+            effects[option] = Effect(confirmed: tally.confirmed, isUseless: isUseless)
+        }
+        self.effects = effects
     }
 }
