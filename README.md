@@ -176,13 +176,17 @@ device). In the [developer portal](https://developer.apple.com/account/resources
 3. **App ID `com.mowolf.AnimalGuide`**: enable *App Groups* (assign the group), *iCloud*
    (CloudKit, assign the container) and *Push Notifications*.
 4. **App IDs → +**: `com.mowolf.AnimalGuide.Widget` with *App Groups* (assign the group).
-5. In GitHub, *Settings → Secrets and variables → Actions → Variables*: add
-   `APP_CAPABILITIES` = `enabled`, then re-run the TestFlight workflow.
-6. Deploy the CloudKit schema to production (see [TODO.md](TODO.md)), otherwise TestFlight
-   builds cannot sync.
-7. Check *Settings → Life List → iCloud Sync* in the app: "Off" means the build has no iCloud
-   entitlement (steps 1–5), an error usually means the schema is missing (step 6) or the device
-   is not signed in to iCloud.
+5. Run a signed debug build on an iCloud-enabled device to initialize the development schema
+   from the current models. In the CloudKit Console, deploy the development schema changes
+   to production before distributing a sync-enabled TestFlight build. Repeat this step after
+   SwiftData schema changes, including the sighting backup identifier.
+6. In GitHub, *Settings → Secrets and variables → Actions → Variables*, set
+   `APP_CAPABILITIES` to `enabled` and run the TestFlight workflow. Confirm **Add entitlements
+   to the archive** succeeded and **Remove the widget** was skipped.
+7. On two devices signed in to the same iCloud account, install that build. Add a sighting with
+   a photo and a tagged animal on one device, then verify both appear on the other. Confirm
+   *Settings → Life List → iCloud Sync* reports a successful sync. Add the widget and check
+   that its region and seen count update after marking another animal seen.
 
 The archive is built unsigned, so the workflow ad-hoc signs it with the entitlement files before
 exporting; otherwise the export would drop the entitlements.

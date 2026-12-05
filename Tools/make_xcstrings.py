@@ -59,6 +59,8 @@ de = {
  "Add Date & Location": "Datum & Ort hinzufügen", "Add Another Sighting": "Weitere Sichtung hinzufügen",
  "Settings": "Einstellungen", "Cancel": "Abbrechen", "Sightings": "Sichtungen", "Version": "Version", "OK": "OK",
  "Export Life List": "Liste exportieren", "Import Life List": "Liste importieren",
+ "iCloud sync is off. Your life list is stored on this device. You can move it to another device with a backup.":
+   "Die iCloud-Synchronisierung ist aus. Deine Liste bleibt auf diesem Gerät. Mit einer Sicherung kannst du sie auf ein anderes Gerät übertragen.",
  "Export a backup of your life list, sightings, photos, notes and tags as a JSON file. Importing merges the backup with your existing life list.":
    "Exportiere eine Sicherung deiner Liste, Sichtungen, Fotos, Notizen und Tags als JSON-Datei. Beim Import wird die Sicherung mit deiner vorhandenen Liste zusammengeführt.",
 

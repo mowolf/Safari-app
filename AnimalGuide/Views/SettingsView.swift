@@ -95,7 +95,12 @@ struct SettingsView: View {
         } header: {
             Text("Life List")
         } footer: {
-            Text("Export a backup of your life list, sightings, photos, notes and tags as a JSON file. Importing merges the backup with your existing life list.")
+            VStack(alignment: .leading, spacing: 8) {
+                if syncMonitor.effectiveStatus == .unavailable {
+                    Text("iCloud sync is off. Your life list is stored on this device. You can move it to another device with a backup.")
+                }
+                Text("Export a backup of your life list, sightings, photos, notes and tags as a JSON file. Importing merges the backup with your existing life list.")
+            }
         }
     }
 

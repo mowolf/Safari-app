@@ -6630,6 +6630,16 @@
         }
       }
     },
+    "iCloud sync is off. Your life list is stored on this device. You can move it to another device with a backup.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die iCloud-Synchronisierung ist aus. Deine Liste bleibt auf diesem Gerät. Mit einer Sicherung kannst du sie auf ein anderes Gerät übertragen."
+          }
+        }
+      }
+    },
     "iNaturalist Open Range Maps": {
       "localizations": {
         "de": {
