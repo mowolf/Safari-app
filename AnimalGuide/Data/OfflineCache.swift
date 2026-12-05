@@ -37,12 +37,10 @@ enum OfflineCache {
         FileManager.default.fileExists(atPath: imageFile(for: url).path())
     }
 
-    static func hasMedia(taxonID: Int, language: String) -> Bool {
-        FileManager.default.fileExists(atPath: mediaFile(taxonID: taxonID, language: language).path())
-    }
-
-    static func storeImage(_ data: Data, for url: URL) {
-        try? data.write(to: imageFile(for: url), options: .atomic)
+    @discardableResult
+    static func storeImage(_ data: Data, for url: URL) -> Bool {
+        guard !data.isEmpty else { return false }
+        return write(data, to: imageFile(for: url))
     }
 
     // MARK: Photo details
@@ -105,13 +103,37 @@ enum OfflineCache {
     }
 
     static func hasArticle(taxonID: Int, language: String) -> Bool {
-        FileManager.default.fileExists(atPath: articleFile(taxonID: taxonID, language: language).path())
+        let file = articleFile(taxonID: taxonID, language: language)
+        let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        return (size ?? 0) > 0
     }
 
-    static func storeArticle(_ article: WikipediaArticle, taxonID: Int, language: String) {
+    private static func articleMissingFile(taxonID: Int, language: String) -> URL {
+        articleFile(taxonID: taxonID, language: language).appendingPathExtension("missing")
+    }
+
+    static func isArticleMissing(taxonID: Int, language: String) -> Bool {
+        FileManager.default.fileExists(atPath: articleMissingFile(taxonID: taxonID, language: language).path())
+    }
+
+    static func storeArticleMissing(taxonID: Int, language: String) -> Bool {
+        write(Data(), to: articleMissingFile(taxonID: taxonID, language: language))
+    }
+
+    @discardableResult
+    static func storeArticle(_ article: WikipediaArticle, taxonID: Int, language: String) -> Bool {
         guard let data = try? JSONEncoder().encode(article),
-              let compressed = try? (data as NSData).compressed(using: .lzfse) as Data else { return }
-        try? compressed.write(to: articleFile(taxonID: taxonID, language: language), options: .atomic)
+              let compressed = try? (data as NSData).compressed(using: .lzfse) as Data else { return false }
+        return write(compressed, to: articleFile(taxonID: taxonID, language: language))
+    }
+
+    private static func write(_ data: Data, to file: URL) -> Bool {
+        do {
+            try data.write(to: file, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
     }
 
     // MARK: Size / clearing
@@ -187,8 +209,7 @@ enum PhotoLoader {
         do {
             let (data, response) = try await session.data(from: url)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { return false }
-            OfflineCache.storeImage(data, for: url)
-            return true
+            return OfflineCache.storeImage(data, for: url)
         } catch {
             return false
         }

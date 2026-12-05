@@ -118,7 +118,10 @@ actor TaxonMediaService {
         var result: [Int: TaxonMedia] = [:]
         var missing: [Int] = []
         for id in ids {
-            if let cached = cache[id] ?? OfflineCache.media(taxonID: id, language: language) {
+            if let saved = OfflineCache.media(taxonID: id, language: language) {
+                result[id] = saved
+            } else if let cached = cache[id] {
+                OfflineCache.storeMedia(cached, taxonID: id, language: language)
                 result[id] = cached
             } else {
                 missing.append(id)

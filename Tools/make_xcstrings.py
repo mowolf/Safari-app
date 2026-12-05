@@ -224,6 +224,9 @@ de = {
    "Speichert alle Creative-Commons-Aufnahmen für die ausgewählten Tiere.",
  "Download size before sounds": "Downloadgröße ohne Tierlaute",
  "Download Photos and Sounds for %lld Animals": "Fotos und Laute für %lld Tiere laden",
+ "Download Incomplete": "Download unvollständig",
+ "%lld animals still need files. Download again to retry the missing files.":
+   "Für %lld Tiere fehlen noch Dateien. Starte den Download erneut, um die fehlenden Dateien zu laden.",
  "Download Options": "Download-Optionen",
  "Keep the app open while it downloads. Saved files are skipped, so you can stop and continue later.":
    "Lass die App während des Downloads geöffnet. Bereits gespeicherte Dateien werden übersprungen, du kannst also anhalten und später weitermachen.",

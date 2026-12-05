@@ -65,7 +65,9 @@ actor WikipediaService {
     /// `fallbackURL` is iNaturalist's Wikipedia link, used when the catalog has no title.
     func article(for taxonID: Int, fallbackURL: URL?) async -> WikipediaArticle? {
         if let saved = savedArticle(for: taxonID) { return saved }
-        if missing.contains(taxonID) { return nil }
+        if missing.contains(taxonID) || OfflineCache.isArticleMissing(taxonID: taxonID, language: ContentLanguage.preferred) {
+            return nil
+        }
         if let task = running[taxonID] { return await task.value }
         let task = Task { await download(taxonID: taxonID, fallbackURL: fallbackURL) }
         running[taxonID] = task
@@ -76,10 +78,14 @@ actor WikipediaService {
 
     /// For the offline download: true if the article is saved now (or there is none).
     func save(taxonID: Int, fallbackURL: URL?) async -> Bool {
-        if savedArticle(for: taxonID) != nil { return true }
-        if missing.contains(taxonID) { return true }
-        guard await article(for: taxonID, fallbackURL: fallbackURL) == nil else { return true }
-        return missing.contains(taxonID)
+        let language = ContentLanguage.preferred
+        if OfflineCache.isArticleMissing(taxonID: taxonID, language: language) { return true }
+        if let article = await article(for: taxonID, fallbackURL: fallbackURL) {
+            return OfflineCache.hasArticle(taxonID: taxonID, language: language)
+                || OfflineCache.storeArticle(article, taxonID: taxonID, language: language)
+        }
+        guard missing.contains(taxonID) else { return false }
+        return OfflineCache.storeArticleMissing(taxonID: taxonID, language: language)
     }
 
     func clearMemory() {
@@ -91,7 +97,7 @@ actor WikipediaService {
 
     private func download(taxonID: Int, fallbackURL: URL?) async -> WikipediaArticle? {
         let language = ContentLanguage.preferred
-        let titles = (try? await database?.wikipediaTitles(for: taxonID)) ?? [:]
+        guard let database, let titles = try? await database.wikipediaTitles(for: taxonID) else { return nil }
         var candidates: [(language: String, title: String)] = []
         if let title = titles[language] { candidates.append((language, title)) }
         if language != "en", let title = titles["en"] { candidates.append(("en", title)) }
@@ -153,13 +159,11 @@ actor WikipediaService {
             let (data, response) = try await session.data(for: request)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { return .failed }
             let decoded = try JSONDecoder().decode(ExtractResponse.self, from: data)
-            guard let page = decoded.query?.pages.first, page.missing != true,
-                  let extract = page.extract, !extract.isEmpty else { return .notFound }
+            guard let page = decoded.query?.pages.first else { return .failed }
+            guard page.missing != true, let extract = page.extract, !extract.isEmpty else { return .notFound }
             let sections = Self.sections(from: extract, language: language)
             guard !sections.isEmpty else { return .notFound }
             return .found(WikipediaArticle(language: language, title: page.title ?? title, sections: sections))
-        } catch is DecodingError {
-            return .notFound
         } catch {
             return .failed
         }

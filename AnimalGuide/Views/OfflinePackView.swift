@@ -134,7 +134,7 @@ struct OfflinePackForm: View {
             }
 
             if showsSavedMedia {
-                SavedMediaSection()
+                SavedMediaSection(onClear: refreshSavedCount)
             }
         }
         .contentMargins(.top, 8, for: .scrollContent)
@@ -160,6 +160,9 @@ struct OfflinePackForm: View {
         .onChange(of: includeSounds) {
             Task { await refreshSavedCount() }
         }
+        .onChange(of: includeLargePhotos) {
+            Task { await refreshSavedCount() }
+        }
         .onChange(of: downloader.phase) {
             guard !downloader.isRunning else { return }
             Task { await refreshSavedCount() }
@@ -182,8 +185,12 @@ struct OfflinePackForm: View {
         savedCount = nil
         let ids = selectedAnimals.map(\.id)
         let sounds = includeSounds
-        let count = await Task.detached { OfflineDownloader.savedCount(of: ids, includeSounds: sounds) }.value
-        guard !Task.isCancelled, sounds == includeSounds, ids == selectedAnimals.map(\.id) else { return }
+        let largePhotos = includeLargePhotos
+        let count = await Task.detached {
+            OfflineDownloader.savedCount(of: ids, includeLargePhotos: largePhotos, includeSounds: sounds)
+        }.value
+        guard !Task.isCancelled, sounds == includeSounds, largePhotos == includeLargePhotos,
+              ids == selectedAnimals.map(\.id) else { return }
         savedCount = count
     }
 
@@ -266,12 +273,15 @@ struct OfflinePackForm: View {
         switch downloader.phase {
         case .finished(let saved, let failed) where downloader.regionName == regionName:
             Section {
-                Label("Saved \(saved) animals of \(downloader.regionName).", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
                 if failed > 0 {
-                    Text("\(failed) could not be loaded. Try again with a better connection.")
+                    Label("Download Incomplete", systemImage: "exclamationmark.circle.fill")
+                        .foregroundStyle(.orange)
+                    Text("\(failed) animals still need files. Download again to retry the missing files.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                } else {
+                    Label("Saved \(saved) animals of \(downloader.regionName).", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
                 }
             }
         case .cancelled where downloader.regionName == regionName:
@@ -340,6 +350,8 @@ struct OfflineButton: View {
 
 /// Other regions to download and controls for offline storage.
 private struct SavedMediaSection: View {
+    let onClear: () async -> Void
+
     @Environment(OfflineDownloader.self) private var downloader
     @State private var savedMediaSize: Int64?
     @State private var isClearingMedia = false
@@ -363,6 +375,7 @@ private struct SavedMediaSection: View {
                 Task {
                     await Task.detached { await OfflineCache.clear() }.value
                     await refresh()
+                    await onClear()
                     isClearingMedia = false
                 }
             }

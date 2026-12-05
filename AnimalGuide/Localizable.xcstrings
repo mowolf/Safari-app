@@ -131,6 +131,16 @@
         }
       }
     },
+    "%lld animals still need files. Download again to retry the missing files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für %lld Tiere fehlen noch Dateien. Starte den Download erneut, um die fehlenden Dateien zu laden."
+          }
+        }
+      }
+    },
     "%lld animals with a range map here": {
       "localizations": {
         "en": {
@@ -2054,6 +2064,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Tierlaute laden"
+          }
+        }
+      }
+    },
+    "Download Incomplete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download unvollständig"
           }
         }
       }
