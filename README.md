@@ -198,8 +198,7 @@ exporting; otherwise the export would drop the entitlements.
 ### Shared animal links
 
 Animal pages share `https://animalguide.moritzwolf.com/animal/?id=4954&name=Grey%20Heron`.
-iOS opens the bundled animal record by ID. The website is deployed from
-[mowolf/animalguide-web](https://github.com/mowolf/animalguide-web), with a custom-scheme
+iOS opens the bundled animal record by ID. The [GitHub Pages website](web/README.md) is built from `web/`, with a custom-scheme
 button to open the app from Safari and an App Store or TestFlight link once configured.
 
 Before enabling `APP_LINKS=enabled` in this repository's Actions variables, enable
