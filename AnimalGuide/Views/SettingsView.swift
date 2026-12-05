@@ -90,12 +90,12 @@ struct SettingsView: View {
             LabeledContent("Sightings", value: sightingCount.formatted())
             SyncStatusRow(status: syncMonitor.effectiveStatus)
             Button("Export Life List", systemImage: "square.and.arrow.up", action: export)
-                .disabled(records.isEmpty)
+                .disabled(records.isEmpty && !tags.contains { !$0.isWishlist || !$0.taxonIDs.isEmpty })
             Button("Import Life List", systemImage: "square.and.arrow.down") { isImporting = true }
         } header: {
             Text("Life List")
         } footer: {
-            Text("Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings, notes and tags as a JSON file (without photos). Importing adds the animals, sightings and tags from such a file; nothing on your list is removed or overwritten.")
+            Text("Export a backup of your life list, sightings, photos, notes and tags as a JSON file. Importing merges the backup with your existing life list.")
         }
     }
 

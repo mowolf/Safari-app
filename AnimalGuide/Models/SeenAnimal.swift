@@ -83,6 +83,8 @@ final class SeenAnimal {
 /// One encounter with an animal on the life list. Every detail is optional.
 @Model
 final class Sighting {
+    /// Optional so stores and CloudKit records from before full backups can still open.
+    var backupID: UUID?
     var date: Date?
     /// ISO 3166-1 alpha-2 country code.
     var countryCode: String?
@@ -100,6 +102,7 @@ final class Sighting {
 
     init(date: Date? = nil, countryCode: String? = nil, location: String? = nil,
          latitude: Double? = nil, longitude: Double? = nil) {
+        self.backupID = UUID()
         self.date = date
         self.countryCode = countryCode
         self.location = location
@@ -138,7 +141,7 @@ final class SightingPhoto {
     var createdAt: Date = Date.now
     var sighting: Sighting?
 
-    init(imageData: Data, thumbnailData: Data?) {
+    init(imageData: Data?, thumbnailData: Data?) {
         self.imageData = imageData
         self.thumbnailData = thumbnailData
         self.createdAt = .now

@@ -19,8 +19,6 @@ sighting notes and photos.
 
 - **Camera in the sighting editor.** Photos come from the photo library; a "Take Photo"
   button (needs a camera usage description) would save a step in the field.
-- **Photos in the export.** The JSON export leaves out sighting photos; a zip with the images
-  would make it a complete backup.
 
 ## Before App Store submission
 

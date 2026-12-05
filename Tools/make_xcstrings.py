@@ -59,8 +59,9 @@ de = {
  "Add Date & Location": "Datum & Ort hinzufügen", "Add Another Sighting": "Weitere Sichtung hinzufügen",
  "Settings": "Einstellungen", "Cancel": "Abbrechen", "Sightings": "Sichtungen", "Version": "Version", "OK": "OK",
  "Export Life List": "Liste exportieren", "Import Life List": "Liste importieren",
- "Your life list syncs through iCloud to your other devices. Exports every animal on your life list with its sightings, notes and tags as a JSON file (without photos). Importing adds the animals, sightings and tags from such a file; nothing on your list is removed or overwritten.":
-   "Deine Liste wird über iCloud mit deinen anderen Geräten abgeglichen. Exportiert alle Tiere deiner Liste mit ihren Sichtungen, Notizen und Tags als JSON-Datei (ohne Fotos). Beim Import werden die Tiere, Sichtungen und Tags aus so einer Datei hinzugefügt; nichts auf deiner Liste wird entfernt oder überschrieben.",
+ "Export a backup of your life list, sightings, photos, notes and tags as a JSON file. Importing merges the backup with your existing life list.":
+   "Exportiere eine Sicherung deiner Liste, Sichtungen, Fotos, Notizen und Tags als JSON-Datei. Beim Import wird die Sicherung mit deiner vorhandenen Liste zusammengeführt.",
+
  "Export Failed": "Export fehlgeschlagen", "Import Failed": "Import fehlgeschlagen",
  "Life List Imported": "Liste importiert",
  "New animals: %lld\nNew sightings: %lld\nNew tagged animals: %lld": "Neue Tiere: %1$lld\nNeue Sichtungen: %2$lld\nNeu getaggte Tiere: %3$lld",

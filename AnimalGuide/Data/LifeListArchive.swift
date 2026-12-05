@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// The life list as a portable JSON file, for backups and moving to another device.
 struct LifeListArchive: Codable, Sendable {
     static let formatName = "animal-guide-life-list"
-    static let currentVersion = 1
+    static let currentVersion = 2
 
     struct Entry: Codable, Sendable {
         var taxonID: Int
@@ -18,6 +18,7 @@ struct LifeListArchive: Codable, Sendable {
     }
 
     struct SightingEntry: Codable, Sendable {
+        var backupID: UUID?
         var date: Date?
         var countryCode: String?
         var location: String?
@@ -25,6 +26,13 @@ struct LifeListArchive: Codable, Sendable {
         var longitude: Double?
         var createdAt: Date?
         var notes: String?
+        var photos: [PhotoEntry]?
+    }
+
+    struct PhotoEntry: Codable, Sendable {
+        var imageData: Data?
+        var thumbnailData: Data?
+        var createdAt: Date
     }
 
     /// A tag with its animals (added in later exports; older files have none).
@@ -61,13 +69,18 @@ struct LifeListArchive: Codable, Sendable {
                       group: record.groupRawValue,
                       seenAt: record.seenAt,
                       sightings: record.sortedSightings.map { sighting in
-                          SightingEntry(date: sighting.date,
+                          SightingEntry(backupID: sighting.backupID,
+                                        date: sighting.date,
                                         countryCode: sighting.countryCode,
                                         location: sighting.location,
                                         latitude: sighting.latitude,
                                         longitude: sighting.longitude,
                                         createdAt: sighting.createdAt,
-                                        notes: sighting.notes)
+                                        notes: sighting.notes,
+                                        photos: sighting.sortedPhotos.map {
+                                            PhotoEntry(imageData: $0.imageData, thumbnailData: $0.thumbnailData,
+                                                       createdAt: $0.createdAt)
+                                        })
                       })
             }
         self.tags = tags.sorted { $0.createdAt < $1.createdAt }.map { tag in
@@ -141,6 +154,8 @@ extension ModelContext {
     /// Merges an archive into the life list. Animals already on the list keep
     /// their record; only sightings that are not there yet are added.
     func importLifeList(_ archive: LifeListArchive) throws -> LifeListArchive.ImportResult {
+        var saved = false
+        defer { if !saved { rollback() } }
         var result = LifeListArchive.ImportResult()
         let existing = try fetch(FetchDescriptor<SeenAnimal>())
         var byTaxon = Dictionary(existing.map { ($0.taxonID, $0) }, uniquingKeysWith: { first, _ in first })
@@ -160,30 +175,110 @@ extension ModelContext {
                 result.newAnimals += 1
             }
 
-            var known = Set(record.allSightings.map(Self.sightingKey))
-            for item in entry.sightings {
-                let sighting = Sighting(date: item.date, countryCode: item.countryCode, location: item.location,
-                                        latitude: item.latitude, longitude: item.longitude)
-                if let createdAt = item.createdAt { sighting.createdAt = createdAt }
-                sighting.notes = item.notes
-                let key = Self.sightingKey(sighting)
-                guard !known.contains(key) else { continue }
-                known.insert(key)
-                insert(sighting)
-                sighting.animal = record
-                result.newSightings += 1
-            }
+            result.newSightings += importSightings(entry.sightings, for: record)
         }
         result.newTaggedAnimals = try importTags(archive.tags ?? [])
         try save()
+        saved = true
         return result
+    }
+
+    private func importSightings(_ entries: [LifeListArchive.SightingEntry], for record: SeenAnimal) -> Int {
+        var added = 0
+        let existing = record.allSightings
+        var byBackupID = Dictionary(existing.compactMap { sighting in
+            sighting.backupID.map { ($0, sighting) }
+        }, uniquingKeysWith: { first, _ in first })
+        let byDetails = Dictionary(grouping: existing, by: SightingDetails.init)
+        var matched: Set<PersistentIdentifier> = []
+
+        for item in entries {
+            let details = SightingDetails(item)
+            let target: Sighting
+            if let id = item.backupID, let exact = byBackupID[id] {
+                target = exact
+            } else if let legacy = byDetails[details]?.first(where: { sighting in
+                !matched.contains(sighting.persistentModelID)
+                    && (item.backupID == nil || sighting.backupID == nil)
+                    && (item.createdAt == nil || Self.sameArchiveSecond(sighting.createdAt, item.createdAt))
+            }) {
+                target = legacy
+                if let id = item.backupID { target.backupID = id }
+            } else {
+                target = Sighting(date: item.date, countryCode: item.countryCode, location: item.location,
+                                  latitude: item.latitude, longitude: item.longitude)
+                target.backupID = item.backupID
+                if let createdAt = item.createdAt { target.createdAt = createdAt }
+                target.notes = item.notes
+                insert(target)
+                target.animal = record
+                added += 1
+            }
+            matched.insert(target.persistentModelID)
+            if let id = target.backupID { byBackupID[id] = target }
+            importPhotos(item.photos ?? [], for: target)
+        }
+        return added
+    }
+
+    private func importPhotos(_ entries: [LifeListArchive.PhotoEntry], for sighting: Sighting) {
+        guard !entries.isEmpty else { return }
+        var remaining: [Data: Int] = [:]
+        for photo in sighting.sortedPhotos {
+            if let bytes = photo.imageData ?? photo.thumbnailData { remaining[bytes, default: 0] += 1 }
+        }
+        for item in entries {
+            guard let bytes = item.imageData ?? item.thumbnailData else { continue }
+            if remaining[bytes, default: 0] > 0 {
+                remaining[bytes, default: 0] -= 1
+            } else {
+                let photo = SightingPhoto(imageData: item.imageData, thumbnailData: item.thumbnailData)
+                photo.createdAt = item.createdAt
+                insert(photo)
+                photo.sighting = sighting
+            }
+        }
+    }
+
+    /// Version 1 used ISO 8601 dates with second precision. Match legacy copies one
+    /// at a time by their full details and creation time so distinct sightings survive.
+    private static func sameArchiveSecond(_ date: Date, _ archived: Date?) -> Bool {
+        guard let archived else { return false }
+        return floor(date.timeIntervalSince1970) == floor(archived.timeIntervalSince1970)
+    }
+
+    private struct SightingDetails: Hashable {
+        let date: Double?
+        let countryCode: String?
+        let location: String?
+        let latitude: Double?
+        let longitude: Double?
+        let notes: String?
+
+        init(_ item: LifeListArchive.SightingEntry) {
+            date = item.date.map { floor($0.timeIntervalSince1970) }
+            countryCode = item.countryCode
+            location = item.location
+            latitude = item.latitude
+            longitude = item.longitude
+            notes = item.notes
+        }
+
+        init(_ sighting: Sighting) {
+            date = sighting.date.map { floor($0.timeIntervalSince1970) }
+            countryCode = sighting.countryCode
+            location = sighting.location
+            latitude = sighting.latitude
+            longitude = sighting.longitude
+            notes = sighting.notes
+        }
     }
 
     /// Adds the archive's tags: matched to existing tags by name (the wishlist to the
     /// wishlist), and only animals not in the tag yet are added. Returns how many were added.
     private func importTags(_ entries: [LifeListArchive.TagEntry]) throws -> Int {
         var added = 0
-        let existing = try fetch(FetchDescriptor<AnimalTag>(sortBy: [SortDescriptor(\.createdAt)]))
+        var existing = try fetch(FetchDescriptor<AnimalTag>(sortBy: [SortDescriptor(\.createdAt)]))
         for entry in entries {
             let tag: AnimalTag
             if let match = existing.first(where: { entry.isWishlist ? $0.isWishlist
@@ -194,6 +289,7 @@ extension ModelContext {
                                 color: TagColor(rawValue: entry.color) ?? .blue, isWishlist: entry.isWishlist)
                 tag.createdAt = entry.createdAt
                 insert(tag)
+                existing.append(tag)
             }
             var known = tag.taxonIDs
             for animal in entry.animals where known.insert(animal.taxonID).inserted {
@@ -208,11 +304,4 @@ extension ModelContext {
         return added
     }
 
-    /// Identifies a sighting for de-duplication when the same file is imported twice.
-    private static func sightingKey(_ sighting: Sighting) -> String {
-        let date = sighting.date.map { String(Int($0.timeIntervalSince1970 / 60)) } ?? "-"
-        let lat = sighting.latitude.map { String(format: "%.5f", $0) } ?? "-"
-        let lon = sighting.longitude.map { String(format: "%.5f", $0) } ?? "-"
-        return [date, sighting.countryCode ?? "-", sighting.location ?? "-", lat, lon].joined(separator: "|")
-    }
 }
