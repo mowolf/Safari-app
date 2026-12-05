@@ -191,6 +191,19 @@ device). In the [developer portal](https://developer.apple.com/account/resources
 The archive is built unsigned, so the workflow ad-hoc signs it with the entitlement files before
 exporting; otherwise the export would drop the entitlements.
 
+### Shared animal links
+
+Animal pages share `https://animalguide.moritzwolf.com/animal/?id=4954&name=Grey%20Heron`.
+iOS opens the bundled animal record by ID. The website is deployed from
+[mowolf/animalguide-web](https://github.com/mowolf/animalguide-web), with a custom-scheme
+button to open the app from Safari and an App Store or TestFlight link once configured.
+
+Before enabling `APP_LINKS=enabled` in this repository's Actions variables, enable
+**Associated Domains** for `com.mowolf.AnimalGuide` in the Apple Developer portal and verify
+that the domain serves the matching Apple association file over HTTPS. Then install a newly
+signed build and tap a shared link from Messages or Notes. This flag is independent of
+`APP_CAPABILITIES`.
+
 ## Future ideas
 
 - **GBIF as a second source.** iNaturalist only has range maps for taxa with enough

@@ -17,6 +17,7 @@ de = {
  "Choose a country or region to see the animals that live there.": "Wähle ein Land oder eine Region, um die dort lebenden Tiere zu sehen.",
  "Classes": "Klassen", "Close": "Schließen", "Common Name": "Name", "Continents": "Kontinente",
  "Could Not Load Animals": "Tiere konnten nicht geladen werden", "Country or region": "Land oder Region",
+ "Share Animal": "Tier teilen",
  "Data Sources": "Datenquellen", "Done": "Fertig", "Endemic": "Endemisch", "Endemic to %@": "Endemisch in %@",
  "Explore": "Entdecken", "Families": "Familien", "Filter": "Filter", "Fish": "Fische", "Groups": "Gruppen",
  "Hide Seen Animals": "Gesehene Tiere ausblenden", "Insects": "Insekten", "Life List": "Meine Liste",

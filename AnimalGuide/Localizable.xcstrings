@@ -5122,6 +5122,16 @@
         }
       }
     },
+    "Share Animal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tier teilen"
+          }
+        }
+      }
+    },
     "Shiny or Metallic": {
       "localizations": {
         "de": {

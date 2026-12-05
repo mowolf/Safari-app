@@ -145,8 +145,20 @@ struct AnimalDetailView: View {
             Label(animal.group.title, systemImage: animal.group.symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(animal.group.color)
-            Text(animal.displayName)
-                .font(.largeTitle.bold())
+            HStack(alignment: .firstTextBaseline) {
+                Text(animal.displayName)
+                    .font(.largeTitle.bold())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let url = AnimalLink.shareURL(for: animal) {
+                    ShareLink(item: url, preview: SharePreview(animal.displayName)) {
+                        Label("Share Animal", systemImage: "square.and.arrow.up")
+                            .labelStyle(.iconOnly)
+                            .font(.title3)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 6) {
                     if animal.hasCommonName {

@@ -84,22 +84,39 @@ jobs:
           rm -rf "$RUNNER_TEMP/AnimalGuide.xcarchive/Products/Applications/AnimalGuide.app/PlugIns/AnimalGuideWidget.appex"
           echo "Built without widget and iCloud sync (APP_CAPABILITIES is not 'enabled')." >> "$GITHUB_STEP_SUMMARY"
 
-      # The unsigned archive carries no entitlements, but the export re-signs with the
-      # entitlements found on the binaries. Ad-hoc sign the widget and the app with their
-      # entitlement files (App Group, iCloud/CloudKit, push for sync) so they are kept.
+      # Export preserves entitlements found on the ad-hoc signed archive. The website
+      # association can ship independently of the widget and CloudKit capabilities.
       - name: Add entitlements to the archive
-        if: vars.APP_CAPABILITIES == 'enabled'
+        if: vars.APP_CAPABILITIES == 'enabled' || vars.APP_LINKS == 'enabled'
+        env:
+          APP_CAPABILITIES: ${{ vars.APP_CAPABILITIES }}
+          APP_LINKS: ${{ vars.APP_LINKS }}
         run: |
           APP="$RUNNER_TEMP/AnimalGuide.xcarchive/Products/Applications/AnimalGuide.app"
-          codesign --force --sign - --timestamp=none \
-            --entitlements AnimalGuideWidget/AnimalGuideWidget.entitlements \
-            "$APP/PlugIns/AnimalGuideWidget.appex"
-          codesign --force --sign - --timestamp=none \
-            --entitlements AnimalGuide/AnimalGuide.entitlements "$APP"
-          for bundle in "$APP" "$APP/PlugIns/AnimalGuideWidget.appex"; do
-            echo "Entitlements of $(basename "$bundle"):"
-            codesign -d --entitlements - "$bundle"
-          done
+          ENTITLEMENTS="$RUNNER_TEMP/AnimalGuide.entitlements"
+          export ENTITLEMENTS
+          python3 - <<'PYTHON'
+          import os
+          import plistlib
+
+          with open("AnimalGuide/AnimalGuide.entitlements", "rb") as source:
+              entitlements = plistlib.load(source)
+          link_key = "com.apple.developer.associated-domains"
+          if os.environ["APP_CAPABILITIES"] != "enabled":
+              entitlements = {link_key: entitlements[link_key]}
+          if os.environ["APP_LINKS"] != "enabled":
+              entitlements.pop(link_key, None)
+          with open(os.environ["ENTITLEMENTS"], "wb") as output:
+              plistlib.dump(entitlements, output)
+          PYTHON
+          if [[ "$APP_CAPABILITIES" == "enabled" ]]; then
+            codesign --force --sign - --timestamp=none \
+              --entitlements AnimalGuideWidget/AnimalGuideWidget.entitlements \
+              "$APP/PlugIns/AnimalGuideWidget.appex"
+            codesign -d --entitlements - "$APP/PlugIns/AnimalGuideWidget.appex"
+          fi
+          codesign --force --sign - --timestamp=none --entitlements "$ENTITLEMENTS" "$APP"
+          codesign -d --entitlements - "$APP"
 
       - name: Export and upload to App Store Connect
         env:
