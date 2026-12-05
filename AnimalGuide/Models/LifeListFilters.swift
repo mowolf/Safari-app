@@ -1,9 +1,8 @@
-import CoreLocation
 import Foundation
 import SwiftData
 
 struct LifeListFilters: Equatable {
-    var location = SavedSightingFilter()
+    var location = LifeListRangeFilter()
     var group: AnimalGroup?
     var className: String?
     var order: String?
@@ -28,48 +27,49 @@ struct LifeListFilters: Equatable {
         family = nil
     }
 
-    func matches(_ item: LifeListFilterItem) -> Bool {
-        let taxonomy = item.taxonomy
+    func matches(_ item: LifeListFilterItem, catalog: LifeListFilterCatalog?,
+                 pinnedRange: LifeListRangeResult?) -> Bool {
+        let id = item.record.taxonID
+        let taxonomy = catalog?.taxonomy(for: item.record) ?? AnimalTaxonomy(group: item.record.group)
         return (group == nil || group == taxonomy.group)
             && (className == nil || className == taxonomy.className)
             && (order == nil || order == taxonomy.order)
             && (family == nil || family == taxonomy.family)
             && tagID.map { item.tagIDs.contains($0) } != false
-            && traits.matches(group: taxonomy.group, traits: item.traits)
-            && (location.isEmpty || item.record.allSightings.contains(where: location.matches))
+            && traits.matches(group: taxonomy.group, traits: catalog?.traitsByID[id])
+            && location.matches(taxonID: id, countries: catalog?.countriesByID[id] ?? [], pinnedRange: pinnedRange)
     }
 }
 
 struct LifeListFilterItem {
     let record: SeenAnimal
-    let taxonomy: AnimalTaxonomy
-    let traits: AnimalTraits?
     let tagIDs: Set<PersistentIdentifier>
 }
 
-struct SavedSightingFilter: Equatable {
+/// Shared by the list and its filter sheet, including while the catalog is still loading.
+struct LifeListFilterCatalog {
+    let taxonomyByID: [Int: AnimalTaxonomy]
+    let traitsByID: [Int: AnimalTraits]
+    let countriesByID: [Int: Set<String>]
+
+    func taxonomy(for record: SeenAnimal) -> AnimalTaxonomy {
+        taxonomyByID[record.taxonID] ?? AnimalTaxonomy(group: record.group)
+    }
+}
+
+struct LifeListRangeFilter: Equatable {
     var country: String?
     var point: GeoPoint?
 
-    var isEmpty: Bool { country == nil && point == nil }
-
-    func matches(_ sighting: Sighting) -> Bool {
-        if let country, Self.countryCode(of: sighting) != country { return false }
+    func matches(taxonID: Int, countries: Set<String>, pinnedRange: LifeListRangeResult?) -> Bool {
+        if let country, !countries.contains(country) { return false }
         guard let point else { return true }
-        guard let pin = sighting.point else { return false }
-        let target = CLLocation(latitude: point.latitude, longitude: point.longitude)
-        let saved = CLLocation(latitude: pin.latitude, longitude: pin.longitude)
-        let distance = target.distance(from: saved)
-        return (0...30_000).contains(distance)
+        return pinnedRange?.point == point && pinnedRange?.taxonIDs?.contains(taxonID) == true
     }
+}
 
-    static func countryCode(of sighting: Sighting) -> String? {
-        guard let code = sighting.countryCode?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(),
-              !code.isEmpty else { return nil }
-        return code
-    }
-
-    static func countryName(_ code: String) -> String {
-        Locale.current.localizedString(forRegionCode: code) ?? code
-    }
+/// The result of the offline point lookup. Nil IDs indicate a lookup failure.
+struct LifeListRangeResult {
+    let point: GeoPoint
+    let taxonIDs: Set<Int>?
 }

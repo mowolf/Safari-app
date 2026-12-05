@@ -117,9 +117,18 @@ final class AnimalLibrary {
     /// The place name at a point and the animals (among `candidates`) whose range includes it.
     func locationMatch(at point: GeoPoint, among candidates: Set<Int>, tolerance: Double) async throws -> LocationMatch {
         async let place = LocationLookup.place(at: point)
-        let ids = try await database?.taxa(atLatitude: point.latitude, longitude: point.longitude,
-                                           tolerance: tolerance, among: candidates) ?? []
+        let ids = try await taxa(at: point, among: candidates, tolerance: tolerance)
         return LocationMatch(point: point, name: await place?.name, taxonIDs: ids)
+    }
+
+    /// Range matching without a network request for a place name.
+    func taxa(at point: GeoPoint, among candidates: Set<Int>, tolerance: Double) async throws -> Set<Int> {
+        try await database?.taxa(atLatitude: point.latitude, longitude: point.longitude,
+                                 tolerance: tolerance, among: candidates) ?? []
+    }
+
+    func rangeCountries(for ids: [Int]) async throws -> [Int: Set<String>] {
+        try await database?.rangeCountries(for: ids) ?? [:]
     }
 
     func range(for animal: Animal) async throws -> RangeMap? {

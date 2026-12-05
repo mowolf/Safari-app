@@ -3,9 +3,10 @@ import SwiftData
 
 struct LifeListFilterSheet: View {
     @Binding var filters: LifeListFilters
+    @Binding var catalog: LifeListFilterCatalog?
+    @Binding var pinnedRange: LifeListRangeResult?
     let items: [LifeListFilterItem]
     let tags: [AnimalTag]
-    let metadataReady: Bool
 
     @Environment(AnimalLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
@@ -14,11 +15,12 @@ struct LifeListFilterSheet: View {
 
     var body: some View {
         let matches = count(filters)
+        let isMatchingPin = filters.location.point != nil && pinnedRange?.point != filters.location.point
         NavigationStack {
             List {
                 locationSection
                 groupSection
-                if metadataReady {
+                if catalog != nil {
                     taxonomySection
                     TraitFilterTiles(selection: $filters.traits) { traits in
                         var candidate = filters
@@ -46,12 +48,19 @@ struct LifeListFilterSheet: View {
             }
             .safeAreaInset(edge: .bottom) {
                 Button { dismiss() } label: {
-                    Text("Show \(matches) Animals")
-                        .font(.headline)
-                        .contentTransition(.numericText())
-                        .frame(maxWidth: .infinity, minHeight: 34)
+                    Group {
+                        if isMatchingPin {
+                            ProgressView()
+                        } else {
+                            Text("Show \(matches) Animals")
+                                .font(.headline)
+                                .contentTransition(.numericText())
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.glassProminent)
+                .disabled(isMatchingPin)
                 .padding(.horizontal)
                 .padding(.bottom, 8)
             }
@@ -62,15 +71,15 @@ struct LifeListFilterSheet: View {
     }
 
     private var locationSection: some View {
-        let stored = Set(items.flatMap { $0.record.allSightings.compactMap(SavedSightingFilter.countryCode(of:)) })
+        let stored = Set(items.flatMap { catalog?.countriesByID[$0.record.taxonID] ?? [] })
         let countries = stored.union(filters.location.country.map { [$0] } ?? []).sorted {
-            SavedSightingFilter.countryName($0).localizedStandardCompare(SavedSightingFilter.countryName($1)) == .orderedAscending
+            countryName($0).localizedStandardCompare(countryName($1)) == .orderedAscending
         }
         return Section {
             Picker(selection: $filters.location.country) {
                 Text("Any").tag(nil as String?)
                 ForEach(countries, id: \.self) { code in
-                    Text(SavedSightingFilter.countryName(code)).tag(Optional(code))
+                    Text(countryName(code)).tag(Optional(code))
                 }
             } label: {
                 Label("Country", systemImage: "flag")
@@ -95,14 +104,17 @@ struct LifeListFilterSheet: View {
         } footer: {
             if let locationError {
                 Text(locationError)
+            } else if filters.location.point != nil, pinnedRange?.point == filters.location.point,
+                      pinnedRange?.taxonIDs == nil {
+                Text("Could Not Load Animals")
             } else {
-                Text("Filters use recorded sightings. A map pin shows sightings within 30 km.")
+                Text("Location filters use the same animal ranges as Identify.")
             }
         }
     }
 
     private var groupSection: some View {
-        let groups = Set(items.map(\.taxonomy.group))
+        let groups = Set(items.map { $0.record.group })
         return Section("Animal Group") {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                 ForEach(AnimalGroup.allCases.filter { groups.contains($0) || filters.group == $0 }) { group in
@@ -119,15 +131,16 @@ struct LifeListFilterSheet: View {
     }
 
     private var taxonomySection: some View {
-        let inGroup = items.filter { filters.group == nil || $0.taxonomy.group == filters.group }
-        let inClass = inGroup.filter { filters.className == nil || $0.taxonomy.className == filters.className }
-        let inOrder = inClass.filter { filters.order == nil || $0.taxonomy.order == filters.order }
+        let taxonomy = items.map { catalog?.taxonomy(for: $0.record) ?? AnimalTaxonomy(group: $0.record.group) }
+        let inGroup = taxonomy.filter { filters.group == nil || $0.group == filters.group }
+        let inClass = inGroup.filter { filters.className == nil || $0.className == filters.className }
+        let inOrder = inClass.filter { filters.order == nil || $0.order == filters.order }
         return Section("Taxonomy") {
-            rankPicker("Class", rank: .className, options: inGroup.map(\.taxonomy.className),
+            rankPicker("Class", rank: .className, options: inGroup.map(\.className),
                        selection: Binding(get: { filters.className }, set: { filters.selectClass($0) }))
-            rankPicker("Order", rank: .order, options: inClass.map(\.taxonomy.order),
+            rankPicker("Order", rank: .order, options: inClass.map(\.order),
                        selection: Binding(get: { filters.order }, set: { filters.selectOrder($0) }))
-            rankPicker("Family", rank: .family, options: inOrder.map(\.taxonomy.family), selection: $filters.family)
+            rankPicker("Family", rank: .family, options: inOrder.map(\.family), selection: $filters.family)
         }
     }
 
@@ -180,7 +193,13 @@ struct LifeListFilterSheet: View {
     }
 
     private func count(_ candidate: LifeListFilters) -> Int {
-        items.lazy.filter(candidate.matches).count
+        items.lazy.filter {
+            candidate.matches($0, catalog: catalog, pinnedRange: pinnedRange)
+        }.count
+    }
+
+    private func countryName(_ code: String) -> String {
+        Locale.current.localizedString(forRegionCode: code) ?? code
     }
 
     private func useCurrentLocation() async {

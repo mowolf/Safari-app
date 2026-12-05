@@ -33,9 +33,8 @@ struct LifeListView: View {
     }
 
     @State private var sheet: Sheet?
-    @State private var taxonomyByID: [Int: AnimalTaxonomy] = [:]
-    @State private var traitsByID: [Int: AnimalTraits] = [:]
-    @State private var metadataReady = false
+    @State private var filterCatalog: LifeListFilterCatalog?
+    @State private var pinnedRange: LifeListRangeResult?
     @Query(sort: \AnimalTag.createdAt) private var tags: [AnimalTag]
 
     /// The wishlist first, then the other tags in the order they were made.
@@ -50,7 +49,7 @@ struct LifeListView: View {
     private var activeFilters: [ActiveFilter] {
         var active: [ActiveFilter] = []
         if let country = filters.location.country {
-            active.append(ActiveFilter(id: "country", title: SavedSightingFilter.countryName(country), symbol: "flag") {
+            active.append(ActiveFilter(id: "country", title: Locale.current.localizedString(forRegionCode: country) ?? country, symbol: "flag") {
                 filters.location.country = nil
             })
         }
@@ -84,10 +83,7 @@ struct LifeListView: View {
         return records.compactMap { record in
             guard query.isEmpty || record.displayName.localizedStandardContains(query)
                     || record.scientificName.localizedStandardContains(query) else { return nil }
-            return LifeListFilterItem(record: record,
-                                      taxonomy: taxonomyByID[record.taxonID] ?? AnimalTaxonomy(group: record.group),
-                                      traits: traitsByID[record.taxonID],
-                                      tagIDs: Set((tagsByTaxon[record.taxonID] ?? []).map(\.persistentModelID)))
+            return LifeListFilterItem(record: record, tagIDs: Set((tagsByTaxon[record.taxonID] ?? []).map(\.persistentModelID)))
         }
     }
 
@@ -107,9 +103,11 @@ struct LifeListView: View {
         NavigationStack {
             let tagsByTaxon = tags.byTaxon()
             let items = candidates(tagsByTaxon: tagsByTaxon)
-            let visible = sortedRecords(items.filter(filters.matches).map(\.record))
+            let visible = sortedRecords(items.filter {
+                filters.matches($0, catalog: filterCatalog, pinnedRange: pinnedRange)
+            }.map(\.record))
             let taxonomy = sortOrder == .taxonomy ? TaxonomySection.sections(visible) {
-                taxonomyByID[$0.taxonID] ?? AnimalTaxonomy(group: $0.group)
+                filterCatalog?.taxonomy(for: $0) ?? AnimalTaxonomy(group: $0.group)
             } : nil
             let listSections = taxonomy == nil ? sections(visible) : []
             let ordered = taxonomy?.flatMap(\.items) ?? listSections.flatMap(\.records)
@@ -178,7 +176,9 @@ struct LifeListView: View {
                 }
             }
             .overlay {
-                if !records.isEmpty && visible.isEmpty {
+                if let point = filters.location.point, pinnedRange?.point != point {
+                    ProgressView()
+                } else if !records.isEmpty && visible.isEmpty {
                     if !filters.isEmpty {
                         ContentUnavailableView {
                             Label("No Animals", systemImage: "pawprint")
@@ -202,7 +202,8 @@ struct LifeListView: View {
             .sheet(item: $sheet) { destination in
                 switch destination {
                 case .filters:
-                    LifeListFilterSheet(filters: $filters, items: items, tags: sortedTags, metadataReady: metadataReady)
+                    LifeListFilterSheet(filters: $filters, catalog: $filterCatalog, pinnedRange: $pinnedRange,
+                                        items: items, tags: sortedTags)
                 case .sighting:
                     SightingEditorView()
                 }
@@ -214,12 +215,22 @@ struct LifeListView: View {
                 let ids = records.map(\.taxonID)
                 async let taxonomy = library.taxonomy(for: ids)
                 async let traits = library.traits(for: ids)
+                async let countries = library.rangeCountries(for: ids)
                 let loadedTaxonomy = (try? await taxonomy) ?? [:]
                 let loadedTraits = (try? await traits) ?? [:]
+                let loadedCountries = (try? await countries) ?? [:]
                 if !Task.isCancelled {
-                    taxonomyByID = loadedTaxonomy
-                    traitsByID = loadedTraits
-                    metadataReady = true
+                    filterCatalog = LifeListFilterCatalog(taxonomyByID: loadedTaxonomy, traitsByID: loadedTraits,
+                                                          countriesByID: loadedCountries)
+                }
+            }
+            .task(id: filters.location.point.map { RangeRequest(point: $0, ids: Set(records.map(\.taxonID))) }) {
+                pinnedRange = nil
+                guard let point = filters.location.point else { return }
+                let ids = try? await library.taxa(at: point, among: Set(records.map(\.taxonID)),
+                                                  tolerance: AnimalFinderView.locationTolerance)
+                if !Task.isCancelled {
+                    pinnedRange = LifeListRangeResult(point: point, taxonIDs: ids)
                 }
             }
             .onChange(of: Set(tags.map(\.persistentModelID))) { _, ids in
@@ -260,6 +271,11 @@ struct LifeListView: View {
 }
 
 private extension LifeListView {
+    struct RangeRequest: Hashable {
+        let point: GeoPoint
+        let ids: Set<Int>
+    }
+
     struct SightingLocation: Hashable {
         var country: String? = nil
         var place: String? = nil
@@ -269,13 +285,12 @@ private extension LifeListView {
             return parts.isEmpty ? String(localized: "Unknown location") : parts.joined(separator: " – ")
         }
 
-        static func forAnimal(_ animal: SeenAnimal, filter: SavedSightingFilter, countryOnly: Bool) -> Self {
+        static func forAnimal(_ animal: SeenAnimal, countryOnly: Bool) -> Self {
             var newest: (sighting: Sighting, location: Self)?
-            for sighting in animal.allSightings where filter.matches(sighting) {
+            for sighting in animal.allSightings {
                 let name = sighting.location?.trimmingCharacters(in: .whitespacesAndNewlines)
                 let place = name.flatMap { $0.isEmpty ? nil : $0 } ?? sighting.point?.formatted
-                let country = SavedSightingFilter.countryCode(of: sighting).map(SavedSightingFilter.countryName(_:))
-                let location = Self(country: country, place: countryOnly ? nil : place)
+                let location = Self(country: sighting.countryName, place: countryOnly ? nil : place)
                 guard location.country != nil || location.place != nil else { continue }
                 if let previous = newest?.sighting {
                     let date = sighting.date ?? .distantPast
@@ -334,7 +349,7 @@ private extension LifeListView {
             return sections
         case .country, .location:
             let groups = Dictionary(grouping: records) {
-                SightingLocation.forAnimal($0, filter: filters.location, countryOnly: sortOrder == .country)
+                SightingLocation.forAnimal($0, countryOnly: sortOrder == .country)
             }
             return groups.keys.sorted(by: SightingLocation.precedes).map {
                 RecordSection(id: .location($0), records: groups[$0, default: []])

@@ -2622,16 +2622,6 @@
         }
       }
     },
-    "Filters use recorded sightings. A map pin shows sightings within 30 km.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Filter verwenden aufgezeichnete Sichtungen. Ein Kartenpunkt zeigt Sichtungen im Umkreis von 30 km."
-          }
-        }
-      }
-    },
     "Find Similar Animals": {
       "localizations": {
         "de": {
@@ -3528,6 +3518,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Standortzugriff ist ausgeschaltet. Erlaube ihn für Animal Guide in den Einstellungen."
+          }
+        }
+      }
+    },
+    "Location filters use the same animal ranges as Identify.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortsfilter verwenden dieselben Verbreitungsgebiete wie die Tierbestimmung."
           }
         }
       }

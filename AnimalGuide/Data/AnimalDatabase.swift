@@ -327,6 +327,25 @@ actor AnimalDatabase {
             """, bindings: [.int(taxonID)], map: Self.region)
     }
 
+    /// Uses the same bundled country membership as the Explore catalog.
+    func rangeCountries(for ids: [Int]) throws -> [Int: Set<String>] {
+        var countries: [Int: Set<String>] = [:]
+        for start in stride(from: 0, to: ids.count, by: 500) {
+            try Task.checkCancellation()
+            let batch = ids[start..<min(start + 500, ids.count)]
+            let placeholders = batch.map { _ in "?" }.joined(separator: ",")
+            let rows = try query("""
+                SELECT rt.taxon_id, r.iso_code
+                FROM region_taxon rt
+                JOIN region r ON r.key = rt.region_key
+                WHERE r.kind = 'country' AND r.iso_code IS NOT NULL
+                    AND rt.taxon_id IN (\(placeholders))
+                """, bindings: batch.map { .int($0) }) { ($0.int(0), $0.string(1)) }
+            for (id, country) in rows { countries[id, default: []].insert(country.uppercased()) }
+        }
+        return countries
+    }
+
     private func quantum(_ rangesConnection: SQLiteConnection) throws -> Double {
         if rangeQuantum == nil {
             rangeQuantum = try query("SELECT value FROM meta WHERE key = 'quantum'", on: rangesConnection) {

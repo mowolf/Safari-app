@@ -114,9 +114,9 @@ base for a safari and wildlife app.
 the catalog's localized names. Browse lists skip headings for ranks already selected
 and hide the sort choice within a single family. My List, tags, Explore search and
 Finder results use the same headings. In My List, **Country** and **Location** group
-each animal by its most recent matching sighting with the corresponding information.
-Animals without that information appear last. Filters match saved sightings by country
-or distance from a map pin, and can be combined with taxonomy, traits and tags.
+each animal by its most recent sighting with the corresponding information. Animals
+without that information appear last. The country and map filters use the bundled
+species ranges, like Identify, and combine with taxonomy, traits and tags.
 
 ### Import observations
 
