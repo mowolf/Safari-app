@@ -196,7 +196,7 @@ struct SettingsView: View {
             let note = (archive.unidentifiedSightings?.isEmpty == false && isCSV)
                 ? "\n\n" + String(localized: "Animals the catalog could not match are in Unidentified Sightings.") : ""
             alert = AlertMessage(title: String(localized: "Life List Imported"), message: summary + note)
-        } catch CocoaError.userCancelled {
+        } catch let error as CocoaError where error.code == .userCancelled {
             // Closing the file picker is not an import error.
         } catch {
             alert = AlertMessage(title: String(localized: "Import Failed"), message: error.localizedDescription)

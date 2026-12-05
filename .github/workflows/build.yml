@@ -32,6 +32,12 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -i ios
 
+      - name: Test observation CSV imports
+        run: |
+          xcrun swiftc AnimalGuide/Data/ObservationCSV.swift Tools/ObservationCSVTests/main.swift \
+            -o "$RUNNER_TEMP/observation-csv-tests"
+          "$RUNNER_TEMP/observation-csv-tests"
+
       - name: Build
         run: |
           xcodebuild build \
