@@ -56,6 +56,10 @@ final class AnimalLibrary {
         try await database?.animal(id: id)
     }
 
+    func taxonomy(for ids: [Int]) async throws -> [Int: AnimalTaxonomy] {
+        try await database?.taxonomy(for: ids) ?? [:]
+    }
+
     func searchAnimals(named name: String) async throws -> [Animal] {
         try await database?.searchAnimals(named: name) ?? []
     }

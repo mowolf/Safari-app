@@ -99,39 +99,47 @@ struct BrowseNode: Hashable, Sendable {
     }
 }
 
-/// Items of one family, with its class and order, for lists sorted by taxonomy
-/// (shown like "Mammals – Rodents – Squirrels").
-struct TaxonomySection<Item>: Identifiable {
-    let className: String?
-    let order: String?
-    let family: String?
-    var items: [Item]
+extension BrowseNode {
+    /// A family is already the last heading used by the taxonomy sort.
+    var supportsTaxonomySort: Bool { !constraints.contains { $0.rank == .family } }
+}
 
-    var id: String { [className, order, family].map { $0 ?? "" }.joined(separator: "/") }
+struct AnimalTaxonomy: Hashable, Sendable {
+    let group: AnimalGroup
+    var className: String? = nil
+    var order: String? = nil
+    var family: String? = nil
 
-    /// Groups the items by class, order and family, in taxonomic order (scientific names,
-    /// unknown ranks last). Items keep their order within a family.
-    static func sections(_ items: [Item], animal: (Item) -> Animal) -> [TaxonomySection] {
-        var sections: [String: TaxonomySection] = [:]
-        for item in items {
-            let a = animal(item)
-            let section = TaxonomySection(className: a.className, order: a.order, family: a.family, items: [])
-            sections[section.id, default: section].items.append(item)
-        }
-        // Unknown ranks sort after the named ones.
-        func key(_ s: TaxonomySection) -> (Int, String, Int, String, Int, String) {
-            (s.className == nil ? 1 : 0, s.className ?? "", s.order == nil ? 1 : 0, s.order ?? "",
-             s.family == nil ? 1 : 0, s.family ?? "")
-        }
-        return sections.values.sorted { key($0) < key($1) }
+    init(group: AnimalGroup, className: String? = nil, order: String? = nil, family: String? = nil) {
+        self.group = group
+        self.className = className
+        self.order = order
+        self.family = family
+    }
+
+    init(_ animal: Animal) {
+        self.init(group: animal.group, className: animal.className, order: animal.order, family: animal.family)
     }
 }
 
-extension AnimalLibrary {
-    /// "Class – Order – Family" with common names where the catalog has them.
-    func taxonomyTitle<Item>(_ section: TaxonomySection<Item>) -> String {
-        let names = [(TaxonRank.className, section.className), (.order, section.order), (.family, section.family)]
-            .compactMap { rank, name in name.map { higherTaxon(rank, $0)?.displayName ?? $0 } }
-        return names.isEmpty ? String(localized: "Unknown Classification") : names.joined(separator: " – ")
+/// A section of animals sharing a group, class, order and family.
+struct TaxonomySection<Item>: Identifiable {
+    let taxonomy: AnimalTaxonomy
+    let items: [Item]
+
+    var id: AnimalTaxonomy { taxonomy }
+
+    /// Keep input order within each family and put unidentified ranks last.
+    static func sections(_ items: [Item], taxonomy: (Item) -> AnimalTaxonomy) -> [TaxonomySection] {
+        let groups = Dictionary(grouping: items, by: taxonomy)
+        let groupOrder = Dictionary(uniqueKeysWithValues: AnimalGroup.allCases.enumerated().map { ($1, $0) })
+        func key(_ path: AnimalTaxonomy) -> (Int, String, Int, String, Int, String) {
+            (path.className == nil ? 1 : 0, path.className ?? "", path.order == nil ? 1 : 0,
+             path.order ?? "", path.family == nil ? 1 : 0, path.family ?? "")
+        }
+        return groups.keys.sorted { lhs, rhs in
+            if lhs.group != rhs.group { return groupOrder[lhs.group, default: 0] < groupOrder[rhs.group, default: 0] }
+            return key(lhs) < key(rhs)
+        }.map { TaxonomySection(taxonomy: $0, items: groups[$0, default: []]) }
     }
 }

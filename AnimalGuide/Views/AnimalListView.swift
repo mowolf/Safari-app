@@ -40,6 +40,12 @@ struct AnimalListView: View {
     private static let indexThreshold = 40
 
     private var title: String { node == .root ? catalog.displayName : library.title(for: node) }
+    private var displayedSortOrder: SortOrder {
+        sortOrder == .taxonomy && !node.supportsTaxonomySort ? .scientificName : sortOrder
+    }
+    private var sortSelection: Binding<SortOrder> {
+        Binding(get: { displayedSortOrder }, set: { sortOrder = $0 })
+    }
 
     /// The group chips only show in lists that mix groups.
     private var groupFilter: AnimalGroup? { node.group == nil ? catalog.listGroupFilter : nil }
@@ -78,17 +84,13 @@ struct AnimalListView: View {
     }
 
     private func sorted(_ animals: [Animal]) -> [Animal] {
-        switch sortOrder {
+        switch displayedSortOrder {
         case .mostObserved:
             return animals // the catalog is ordered by observations in the region
         case .name:
             return animals.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
-        case .scientificName:
+        case .scientificName, .taxonomy:
             return animals.sorted { $0.scientificName < $1.scientificName }
-        case .taxonomy:
-            // In the order of the sections the list shows.
-            return TaxonomySection.sections(animals.sorted { $0.scientificName < $1.scientificName }) { $0 }
-                .flatMap(\.items)
         }
     }
 
@@ -99,11 +101,11 @@ struct AnimalListView: View {
     }
 
     private func letterSections(_ animals: [Animal]) -> [LetterSection]? {
-        guard animals.count >= Self.indexThreshold, sortOrder == .name || sortOrder == .scientificName
+        guard animals.count >= Self.indexThreshold, displayedSortOrder == .name || displayedSortOrder == .scientificName
         else { return nil }
         var sections: [LetterSection] = []
         for animal in animals {
-            let name = sortOrder == .name ? animal.displayName : animal.scientificName
+            let name = displayedSortOrder == .name ? animal.displayName : animal.scientificName
             let letter = Self.indexLetter(name)
             if sections.last?.letter == letter {
                 sections[sections.count - 1].animals.append(animal)
@@ -126,7 +128,9 @@ struct AnimalListView: View {
         let base = baseAnimals(animals)
         let inGroup = groupFilter.map { group in base.filter { $0.group == group } } ?? base
         let visible = catalog.isLoadingTraitFilters ? [] : sorted(inGroup)
-        let sequence = AnimalSequence(visible)
+        let taxonomy = displayedSortOrder == .taxonomy
+            ? TaxonomySection.sections(visible, taxonomy: AnimalTaxonomy.init) : nil
+        let sequence = AnimalSequence(taxonomy?.flatMap(\.items) ?? visible)
         let sections = letterSections(visible)
         let groupCounts: [AnimalGroup: Int] = base.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
 
@@ -166,13 +170,10 @@ struct AnimalListView: View {
                     }
                     .sectionIndexLabel(Text(section.letter))
                 }
-            } else if sortOrder == .taxonomy && !visible.isEmpty {
-                // One section per family, like "Mammals – Rodents – Squirrels".
+            } else if let taxonomy, !visible.isEmpty {
                 Section {} header: { Text("\(visible.count) animals") }
-                ForEach(TaxonomySection.sections(visible) { $0 }) { section in
-                    Section(library.taxonomyTitle(section)) {
-                        rows(section.items, tagsByTaxon: tagsByTaxon, sequence: sequence)
-                    }
+                TaxonomyListSections(sections: taxonomy, node: node) {
+                    rows($0, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 }
             } else {
                 Section {
@@ -231,7 +232,8 @@ struct AnimalListView: View {
                 ListLayoutButton()
             }
             ToolbarItem(placement: .topBarTrailing) {
-                SortMenu(selection: $sortOrder)
+                SortMenu(selection: sortSelection,
+                         options: SortOrder.allCases.filter { $0 != .taxonomy || node.supportsTaxonomySort })
             }
             ToolbarItem(placement: .topBarTrailing) {
                 FilterButton(isFiltering: isFiltering) { isShowingFilters = true }

@@ -460,8 +460,8 @@ struct AnimalFinderResultsView: View {
         let shownConfirmed = confirmed.prefix(visibleLimit)
         let shownPossible = possible.prefix(visibleLimit - shownConfirmed.count)
         let shown = Array(shownConfirmed + shownPossible)
-        // Sorted by taxonomy: one section per family, like "Mammals – Rodents – Squirrels".
-        let taxonomySections = sortOrder == .taxonomy ? TaxonomySection.sections(shown, animal: \.animal) : nil
+        let taxonomySections = sortOrder == .taxonomy
+            ? TaxonomySection.sections(shown) { AnimalTaxonomy($0.animal) } : nil
         let sequence = AnimalSequence((taxonomySections.map { $0.flatMap(\.items) } ?? shown).map(\.animal))
 
         List {
@@ -474,10 +474,8 @@ struct AnimalFinderResultsView: View {
                 }
             }
             if let taxonomySections {
-                ForEach(taxonomySections) { section in
-                    Section(library.taxonomyTitle(section)) {
-                        rows(section.items[...], tagsByTaxon: tagsByTaxon, sequence: sequence)
-                    }
+                TaxonomyListSections(sections: taxonomySections) {
+                    rows($0[...], tagsByTaxon: tagsByTaxon, sequence: sequence)
                 }
             } else if !confirmed.isEmpty {
                 Section {

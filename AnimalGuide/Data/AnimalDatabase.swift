@@ -183,6 +183,25 @@ actor AnimalDatabase {
             """, bindings: [.int(id), .text(languageCode)], map: Self.animal).first
     }
 
+    /// Reads the ranks for saved animals in batches, without touching the life list or network.
+    func taxonomy(for ids: [Int]) throws -> [Int: AnimalTaxonomy] {
+        var result: [Int: AnimalTaxonomy] = [:]
+        for start in stride(from: 0, to: ids.count, by: 500) {
+            try Task.checkCancellation()
+            let batch = ids[start..<min(start + 500, ids.count)]
+            let placeholders = batch.map { _ in "?" }.joined(separator: ",")
+            let rows = try query("""
+                SELECT id, iconic_group, class, "order", family
+                FROM taxon WHERE id IN (\(placeholders))
+                """, bindings: batch.map { .int($0) }) { row in
+                (row.int(0), AnimalTaxonomy(group: AnimalGroup(iconicGroup: row.string(1)),
+                                           className: row.text(2), order: row.text(3), family: row.text(4)))
+            }
+            for (id, taxonomy) in rows { result[id] = taxonomy }
+        }
+        return result
+    }
+
     /// Local catalog search for attaching an animal to a sighting without a network connection.
     func searchAnimals(named name: String) throws -> [Animal] {
         try query("""

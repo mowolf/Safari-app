@@ -4,16 +4,19 @@ import SwiftData
 /// The user's single lifetime list of every animal marked as seen.
 struct LifeListView: View {
     enum SortOrder: String, SortOption {
-        case recent, name
+        case recent, name, taxonomy, location
         var id: String { rawValue }
         var title: String {
             switch self {
             case .recent: String(localized: "Recently Seen")
             case .name: String(localized: "Name")
+            case .taxonomy: String(localized: "Taxonomy")
+            case .location: String(localized: "Location")
             }
         }
     }
 
+    @Environment(AnimalLibrary.self) private var library
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \SeenAnimal.seenAt, order: .reverse) private var records: [SeenAnimal]
     @Query(filter: #Predicate<Sighting> { $0.needsIdentification })
@@ -26,6 +29,7 @@ struct LifeListView: View {
     @State private var pendingDeletion: [SeenAnimal] = []
     @State private var isShowingFilters = false
     @State private var isAddingSighting = false
+    @State private var taxonomyByID: [Int: AnimalTaxonomy] = [:]
     @Query(sort: \AnimalTag.createdAt) private var tags: [AnimalTag]
 
     /// The wishlist first, then the other tags in the order they were made.
@@ -57,8 +61,11 @@ struct LifeListView: View {
         switch sortOrder {
         case .recent:
             return filtered.sorted { $0.firstSeen > $1.firstSeen }
-        case .name:
-            return filtered.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        case .name, .taxonomy, .location:
+            return filtered.sorted {
+                let comparison = $0.displayName.localizedStandardCompare($1.displayName)
+                return comparison == .orderedSame ? $0.taxonID < $1.taxonID : comparison == .orderedAscending
+            }
         }
     }
 
@@ -66,7 +73,12 @@ struct LifeListView: View {
         NavigationStack {
             let visible = visibleRecords
             let tagsByTaxon = tags.byTaxon()
-            let sequence = AnimalSequence(taxonIDs: visible.map(\.taxonID))
+            let taxonomy = sortOrder == .taxonomy ? TaxonomySection.sections(visible) {
+                taxonomyByID[$0.taxonID] ?? AnimalTaxonomy(group: $0.group)
+            } : nil
+            let listSections = taxonomy == nil ? sections(visible) : []
+            let ordered = taxonomy?.flatMap(\.items) ?? listSections.flatMap(\.records)
+            let sequence = AnimalSequence(taxonIDs: ordered.map(\.taxonID))
             List {
                 if !records.isEmpty {
                     Section {
@@ -114,40 +126,23 @@ struct LifeListView: View {
                             .listRowSeparator(.hidden)
                     }
                 }
-                ForEach(sections(visible), id: \.title) { section in
-                    Section {
-                        ForEach(section.records) { record in
-                            let page = AnimalPage(sequence: sequence, taxonID: record.taxonID)
-                            let recordTags = tagsByTaxon[record.taxonID] ?? []
-                            if layout == .cards {
-                                AnimalCard(taxonID: record.taxonID, group: record.group, title: record.displayName,
-                                           subtitle: record.commonName != nil ? record.scientificName : nil,
-                                           isSeen: true) {
-                                    LifeListRowDetails(record: record, tags: recordTags)
+                if let taxonomy {
+                    TaxonomyListSections(sections: taxonomy) {
+                        recordRows($0, tagsByTaxon: tagsByTaxon, sequence: sequence)
+                    }
+                } else {
+                    ForEach(listSections) { section in
+                        Section {
+                            recordRows(section.records, tagsByTaxon: tagsByTaxon, sequence: sequence)
+                        } header: {
+                            if let title = section.title {
+                                HStack {
+                                    Text(title)
+                                    if sortOrder == .recent {
+                                        Spacer()
+                                        Text("\(section.records.count) new").monospacedDigit()
+                                    }
                                 }
-                                .animalCardRow(value: page)
-                            } else {
-                                NavigationLink(value: page) {
-                                    LifeListRow(record: record, tags: recordTags)
-                                }
-                            }
-                        }
-                        .onDelete { offsets in
-                            let selected = offsets.map { section.records[$0] }
-                            // Ask first when recorded sightings would be deleted too, as elsewhere.
-                            if selected.contains(where: { !$0.allSightings.isEmpty }) {
-                                pendingDeletion = selected
-                            } else {
-                                delete(selected)
-                            }
-                        }
-                    } header: {
-                        if let title = section.title {
-                            HStack {
-                                Text(title)
-                                Spacer()
-                                Text("\(section.records.count) new")
-                                    .monospacedDigit()
                             }
                         }
                     }
@@ -180,6 +175,11 @@ struct LifeListView: View {
             }
             .searchable(text: $searchText, prompt: "Search your life list")
             .navigationTitle("Life List")
+            .task(id: sortOrder == .taxonomy ? records.map(\.taxonID).sorted() : []) {
+                guard sortOrder == .taxonomy else { return }
+                let loaded = (try? await library.taxonomy(for: records.map(\.taxonID))) ?? [:]
+                if !Task.isCancelled { taxonomyByID = loaded }
+            }
             .sheet(isPresented: $isAddingSighting) {
                 SightingEditorView()
             }
@@ -227,28 +227,114 @@ struct LifeListView: View {
 }
 
 private extension LifeListView {
-    struct RecordSection {
-        /// "November 2026"; nil for the single section of the name order.
-        let title: String?
-        let records: [SeenAnimal]
-    }
+    struct SightingLocation: Hashable {
+        var country: String? = nil
+        var place: String? = nil
 
-    /// By month first seen in the recent order, like a journal; one section by name.
-    func sections(_ records: [SeenAnimal]) -> [RecordSection] {
-        guard sortOrder == .recent else { return [RecordSection(title: nil, records: records)] }
-        var sections: [RecordSection] = []
-        var current: (title: String, records: [SeenAnimal])?
-        for record in records {
-            let title = record.firstSeen.formatted(.dateTime.month(.wide).year())
-            if current?.title == title {
-                current?.records.append(record)
-            } else {
-                if let current { sections.append(RecordSection(title: current.title, records: current.records)) }
-                current = (title, [record])
+        var title: String {
+            let parts = [country, place].compactMap { $0 }
+            return parts.isEmpty ? String(localized: "Unknown location") : parts.joined(separator: " – ")
+        }
+
+        static func forAnimal(_ animal: SeenAnimal) -> Self {
+            var newest: (sighting: Sighting, location: Self)?
+            for sighting in animal.allSightings {
+                let name = sighting.location?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let place = name.flatMap { $0.isEmpty ? nil : $0 } ?? sighting.point?.formatted
+                let location = Self(country: sighting.countryName, place: place)
+                guard location.country != nil || location.place != nil else { continue }
+                if let previous = newest?.sighting {
+                    let date = sighting.date ?? .distantPast
+                    let previousDate = previous.date ?? .distantPast
+                    guard (date, sighting.createdAt) > (previousDate, previous.createdAt) else { continue }
+                }
+                newest = (sighting, location)
+            }
+            return newest?.location ?? Self()
+        }
+
+        static func precedes(_ lhs: Self, _ rhs: Self) -> Bool {
+            if let left = lhs.country, let right = rhs.country, left != right {
+                return ascending(left, right)
+            }
+            if (lhs.country == nil) != (rhs.country == nil) { return lhs.country != nil }
+            switch (lhs.place, rhs.place) {
+            case let (left?, right?): return ascending(left, right)
+            case (_?, nil): return true
+            default: return false
             }
         }
-        if let current { sections.append(RecordSection(title: current.title, records: current.records)) }
-        return sections
+
+        private static func ascending(_ left: String, _ right: String) -> Bool {
+            let comparison = left.localizedStandardCompare(right)
+            return comparison == .orderedSame ? left < right : comparison == .orderedAscending
+        }
+    }
+
+    struct RecordSection: Identifiable {
+        enum ID: Hashable { case all, month(String), location(SightingLocation) }
+        let id: ID
+        var records: [SeenAnimal]
+
+        var title: String? {
+            switch id {
+            case .all: nil
+            case .month(let month): month
+            case .location(let location): location.title
+            }
+        }
+    }
+
+    func sections(_ records: [SeenAnimal]) -> [RecordSection] {
+        switch sortOrder {
+        case .recent:
+            var sections: [RecordSection] = []
+            for record in records {
+                let id = RecordSection.ID.month(record.firstSeen.formatted(.dateTime.month(.wide).year()))
+                if sections.last?.id == id {
+                    sections[sections.count - 1].records.append(record)
+                } else {
+                    sections.append(RecordSection(id: id, records: [record]))
+                }
+            }
+            return sections
+        case .location:
+            let groups = Dictionary(grouping: records, by: SightingLocation.forAnimal)
+            return groups.keys.sorted(by: SightingLocation.precedes).map {
+                RecordSection(id: .location($0), records: groups[$0, default: []])
+            }
+        case .name, .taxonomy:
+            return [RecordSection(id: .all, records: records)]
+        }
+    }
+
+    func recordRows(_ records: [SeenAnimal], tagsByTaxon: [Int: [AnimalTag]],
+                    sequence: AnimalSequence) -> some View {
+        ForEach(records) { record in
+            let page = AnimalPage(sequence: sequence, taxonID: record.taxonID)
+            let recordTags = tagsByTaxon[record.taxonID] ?? []
+            if layout == .cards {
+                AnimalCard(taxonID: record.taxonID, group: record.group, title: record.displayName,
+                           subtitle: record.commonName != nil ? record.scientificName : nil,
+                           isSeen: true) {
+                    LifeListRowDetails(record: record, tags: recordTags)
+                }
+                .animalCardRow(value: page)
+            } else {
+                NavigationLink(value: page) {
+                    LifeListRow(record: record, tags: recordTags)
+                }
+            }
+        }
+        .onDelete { offsets in
+            let selected = offsets.map { records[$0] }
+            // Ask first when recorded sightings would be deleted too.
+            if selected.contains(where: { !$0.allSightings.isEmpty }) {
+                pendingDeletion = selected
+            } else {
+                delete(selected)
+            }
+        }
     }
 
     func delete(_ records: [SeenAnimal]) {

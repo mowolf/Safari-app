@@ -334,18 +334,20 @@ struct TagsOverview: View {
 /// The animals of one tag.
 struct TagDetailView: View {
     enum SortOrder: String, SortOption {
-        case recent, name
+        case recent, name, taxonomy
         var id: String { rawValue }
         var title: String {
             switch self {
             case .recent: String(localized: "Recently Added")
             case .name: String(localized: "Name")
+            case .taxonomy: String(localized: "Taxonomy")
             }
         }
     }
 
     let tag: AnimalTag
 
+    @Environment(AnimalLibrary.self) private var library
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query private var seenRecords: [SeenAnimal]
@@ -357,6 +359,7 @@ struct TagDetailView: View {
     @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
     /// Animals seen when the list appeared (see `AnimalListView`).
     @State private var hiddenSeen: Set<Int>?
+    @State private var taxonomyByID: [Int: AnimalTaxonomy] = [:]
 
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
@@ -364,7 +367,7 @@ struct TagDetailView: View {
         let unseen = hideSeen ? all.filter { !(hiddenSeen ?? seen).contains($0.taxonID) } : all
         let groupCounts: [AnimalGroup: Int] = unseen.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
         let filtered = groupFilter.map { group in unseen.filter { $0.group == group } } ?? unseen
-        let visible = sortOrder == .name
+        let visible = sortOrder != .recent
             ? filtered.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
             : filtered
         let isFiltering = hideSeen || groupFilter != nil
@@ -390,28 +393,15 @@ struct TagDetailView: View {
                     }
                 }
             }
-            Section {
-                ForEach(visible) { membership in
-                    if layout == .cards {
-                        AnimalCard(taxonID: membership.taxonID, group: membership.group,
-                                   title: membership.displayName,
-                                   subtitle: membership.commonName != nil ? membership.scientificName : nil,
-                                   isSeen: seen.contains(membership.taxonID)) {
-                            EmptyView()
-                        }
-                        .animalCardRow(value: membership.taxonID)
-                    } else {
-                        NavigationLink(value: membership.taxonID) {
-                            TagMemberRow(membership: membership, isSeen: seen.contains(membership.taxonID))
-                        }
-                    }
+            if sortOrder == .taxonomy {
+                let sections = TaxonomySection.sections(visible) {
+                    taxonomyByID[$0.taxonID] ?? AnimalTaxonomy(group: $0.group)
                 }
-                .onDelete { offsets in
-                    withAnimation {
-                        for index in offsets { modelContext.delete(visible[index]) }
-                        try? modelContext.save()
-                    }
+                TaxonomyListSections(sections: sections) { members in
+                    memberRows(members, seen: seen)
                 }
+            } else {
+                Section { memberRows(visible, seen: seen) }
             }
         }
         .overlay {
@@ -435,6 +425,11 @@ struct TagDetailView: View {
             }
         }
         .navigationTitle(tag.name)
+        .task(id: sortOrder == .taxonomy ? all.map(\.taxonID).sorted() : []) {
+            guard sortOrder == .taxonomy else { return }
+            let loaded = (try? await library.taxonomy(for: all.map(\.taxonID))) ?? [:]
+            if !Task.isCancelled { taxonomyByID = loaded }
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ListLayoutButton()
@@ -460,6 +455,30 @@ struct TagDetailView: View {
         }
         .sheet(isPresented: $isEditing) {
             TagEditorView(tag: tag, onDelete: { dismiss() })
+        }
+    }
+
+    private func memberRows(_ members: [TagMembership], seen: Set<Int>) -> some View {
+        ForEach(members) { membership in
+            if layout == .cards {
+                AnimalCard(taxonID: membership.taxonID, group: membership.group,
+                           title: membership.displayName,
+                           subtitle: membership.commonName != nil ? membership.scientificName : nil,
+                           isSeen: seen.contains(membership.taxonID)) {
+                    EmptyView()
+                }
+                .animalCardRow(value: membership.taxonID)
+            } else {
+                NavigationLink(value: membership.taxonID) {
+                    TagMemberRow(membership: membership, isSeen: seen.contains(membership.taxonID))
+                }
+            }
+        }
+        .onDelete { offsets in
+            withAnimation {
+                for index in offsets { modelContext.delete(members[index]) }
+                try? modelContext.save()
+            }
         }
     }
 

@@ -108,6 +108,15 @@ base for a safari and wildlife app.
   back to English. Country names come from the system locale, and Wikipedia summaries load in
   the device language when available.
 
+### Sorting animal lists
+
+**Taxonomy** groups animals under their animal group, class, order and family using
+the catalog's localized names. Browse lists skip headings for ranks already selected
+and hide the sort choice within a single family. My List, tags, Explore search and
+Finder results use the same headings. In My List, **Location** groups each animal under
+its most recent sighting with a recorded place, country or map pin. Animals without
+a recorded location appear last.
+
 ### Import observations
 
 Open **Settings → Import Life List** and choose an observation CSV.

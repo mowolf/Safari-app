@@ -19,11 +19,15 @@ struct BrowseView: View {
     /// Set by the filter sheet's region row; the picker opens once the sheet is gone.
     @State private var changesRegionAfterFilters = false
     @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
+    @AppStorage("browseSearchSort") private var sortOrder = AnimalListView.SortOrder.mostObserved
 
     private static let searchLimit = 150
 
     private var isRoot: Bool { node == .root }
     private var title: String { isRoot ? catalog.displayName : library.title(for: node) }
+    private var displayedSort: AnimalListView.SortOrder {
+        sortOrder == .taxonomy && !node.supportsTaxonomySort ? .scientificName : sortOrder
+    }
 
     var body: some View {
         let seen = Set(seenRecords.map(\.taxonID))
@@ -105,6 +109,12 @@ struct BrowseView: View {
             if !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
                     ListLayoutButton()
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    SortMenu(selection: Binding(get: { displayedSort }, set: { sortOrder = $0 }),
+                             options: AnimalListView.SortOrder.allCases.filter {
+                                 $0 != .taxonomy || node.supportsTaxonomySort
+                             })
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -190,7 +200,10 @@ struct BrowseView: View {
                                tagsByTaxon: [Int: [AnimalTag]]) -> some View {
         let groups = matchingGroups(query: query, animals: animals)
         let matches = animals.filter { $0.searchKey.localizedStandardContains(query) }
-        let sequence = AnimalSequence(Array(matches.prefix(Self.searchLimit)))
+        let shown = Array(sortedMatches(matches).prefix(Self.searchLimit))
+        let taxonomy = displayedSort == .taxonomy
+            ? TaxonomySection.sections(shown, taxonomy: AnimalTaxonomy.init) : nil
+        let sequence = AnimalSequence(taxonomy?.flatMap(\.items) ?? shown)
 
         if !groups.isEmpty {
             Section("Groups") {
@@ -205,40 +218,64 @@ struct BrowseView: View {
                 }
             }
         }
-        Section {
-            ForEach(matches.prefix(Self.searchLimit)) { animal in
-                let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
-                let page = AnimalPage(sequence: sequence, taxonID: animal.id)
-                if layout == .cards {
-                    AnimalCard(animal: animal,
-                               isSeen: seen.contains(animal.id),
-                               showsGroup: node.group == nil,
-                               isEndemic: catalog.isEndemic(animal),
-                               tags: tagsByTaxon[animal.id] ?? [])
-                        .animalCardRow(value: page)
-                        .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
-                } else {
-                    NavigationLink(value: page) {
-                        AnimalRow(animal: animal,
-                                  isSeen: seen.contains(animal.id),
-                                  showsGroup: node.group == nil,
-                                  isEndemic: catalog.isEndemic(animal),
-                                  tags: tagsByTaxon[animal.id] ?? [],
-                                  onToggleSeen: toggle)
-                    }
-                    .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
+        if let taxonomy, !shown.isEmpty {
+            TaxonomyListSections(sections: taxonomy, node: node) {
+                searchRows($0, seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
+            }
+            if matches.count > Self.searchLimit {
+                Section {} footer: {
+                    Text("Showing \(Self.searchLimit) of \(matches.count) matches. Refine your search to see more.")
                 }
             }
-        } header: {
-            if !matches.isEmpty { Text("Animals") }
-        } footer: {
-            if matches.count > Self.searchLimit {
-                Text("Showing \(Self.searchLimit) of \(matches.count) matches. Refine your search to see more.")
+        } else {
+            Section {
+                searchRows(shown, seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
+            } header: {
+                if !matches.isEmpty { Text("Animals") }
+            } footer: {
+                if matches.count > Self.searchLimit {
+                    Text("Showing \(Self.searchLimit) of \(matches.count) matches. Refine your search to see more.")
+                }
             }
         }
         if groups.isEmpty && matches.isEmpty {
             ContentUnavailableView.search(text: query)
                 .listRowBackground(Color.clear)
+        }
+    }
+
+    private func sortedMatches(_ animals: [Animal]) -> [Animal] {
+        switch displayedSort {
+        case .mostObserved: animals
+        case .name: animals.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        case .scientificName, .taxonomy: animals.sorted { $0.scientificName < $1.scientificName }
+        }
+    }
+
+    private func searchRows(_ animals: [Animal], seen: Set<Int>, tagsByTaxon: [Int: [AnimalTag]],
+                            sequence: AnimalSequence) -> some View {
+        ForEach(animals) { animal in
+            let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
+            let page = AnimalPage(sequence: sequence, taxonID: animal.id)
+            if layout == .cards {
+                AnimalCard(animal: animal,
+                           isSeen: seen.contains(animal.id),
+                           showsGroup: node.group == nil,
+                           isEndemic: catalog.isEndemic(animal),
+                           tags: tagsByTaxon[animal.id] ?? [])
+                    .animalCardRow(value: page)
+                    .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
+            } else {
+                NavigationLink(value: page) {
+                    AnimalRow(animal: animal,
+                              isSeen: seen.contains(animal.id),
+                              showsGroup: node.group == nil,
+                              isEndemic: catalog.isEndemic(animal),
+                              tags: tagsByTaxon[animal.id] ?? [],
+                              onToggleSeen: toggle)
+                }
+                .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
+            }
         }
     }
 

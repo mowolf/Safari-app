@@ -15,11 +15,12 @@ protocol SortOption: CaseIterable, Identifiable, Hashable where AllCases: Random
 /// Toolbar menu to choose a list's sort order; the current one is checked.
 struct SortMenu<Option: SortOption>: View {
     @Binding var selection: Option
+    var options = Array(Option.allCases)
 
     var body: some View {
         Menu("Sort", systemImage: "arrow.up.arrow.down") {
             Picker("Sort By", selection: $selection) {
-                ForEach(Option.allCases) { Text($0.title).tag($0) }
+                ForEach(options) { Text($0.title).tag($0) }
             }
             .pickerStyle(.inline)
         }
