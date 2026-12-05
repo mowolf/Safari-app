@@ -1032,6 +1032,16 @@
         }
       }
     },
+    "Animal Sounds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tierlaute"
+          }
+        }
+      }
+    },
     "Animal lists, range maps and characteristics are on your device and work without a connection.": {
       "localizations": {
         "de": {
@@ -1042,12 +1052,12 @@
         }
       }
     },
-    "Animal names and taxonomy come from the iNaturalist taxonomy export. Which animals live in a region is derived from the iNaturalist Open Range Maps (CC BY 4.0), intersected with Natural Earth country borders. Small spill-overs of a range across a border are ignored. Range maps are model estimates, so lists may include vagrants or miss rare species. Photos are loaded from iNaturalist and belong to their credited authors.": {
+    "Animal names and taxonomy come from the iNaturalist taxonomy export. Which animals live in a region is derived from the iNaturalist Open Range Maps (CC BY 4.0), intersected with Natural Earth country borders. Small spill-overs of a range across a border are ignored. Range maps are model estimates, so lists may include vagrants or miss rare species. Photos and sounds are loaded from iNaturalist and belong to their credited authors.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tiernamen und Taxonomie stammen aus dem Taxonomie-Export von iNaturalist. Welche Tiere in einer Region leben, wird aus den iNaturalist Open Range Maps (CC BY 4.0) und den Ländergrenzen von Natural Earth abgeleitet. Kleine Überlappungen eines Verbreitungsgebiets über eine Grenze werden ignoriert. Verbreitungskarten sind Modellschätzungen, daher können Listen Irrgäste enthalten oder seltene Arten fehlen. Fotos werden von iNaturalist geladen und gehören den genannten Urhebern."
+            "value": "Tiernamen und Taxonomie stammen aus dem Taxonomie-Export von iNaturalist. Welche Tiere in einer Region leben, wird aus den iNaturalist Open Range Maps (CC BY 4.0) und den Ländergrenzen von Natural Earth abgeleitet. Kleine Überlappungen eines Verbreitungsgebiets über eine Grenze werden ignoriert. Verbreitungskarten sind Modellschätzungen, daher können Listen Irrgäste enthalten oder seltene Arten fehlen. Fotos und Tierlaute werden von iNaturalist geladen und gehören den genannten Urhebern."
           }
         }
       }
@@ -1788,6 +1798,16 @@
         }
       }
     },
+    "Couldn’t load sounds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tierlaute konnten nicht geladen werden."
+          }
+        }
+      }
+    },
     "Country": {
       "localizations": {
         "de": {
@@ -1874,6 +1894,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Löschen"
+          }
+        }
+      }
+    },
+    "Delete Saved Media": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Medien löschen"
           }
         }
       }
@@ -1998,6 +2028,36 @@
         }
       }
     },
+    "Download All Sounds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Tierlaute laden"
+          }
+        }
+      }
+    },
+    "Download Options": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download-Optionen"
+          }
+        }
+      }
+    },
+    "Download Photos and Sounds for %lld Animals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos und Laute für %lld Tiere laden"
+          }
+        }
+      }
+    },
     "Download Photos of %lld Animals": {
       "localizations": {
         "de": {
@@ -2034,6 +2094,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Downloadgröße"
+          }
+        }
+      }
+    },
+    "Download size before sounds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloadgröße ohne Tierlaute"
           }
         }
       }
@@ -3022,6 +3092,16 @@
         }
       }
     },
+    "Keep the app open while it downloads. Saved files are skipped, so you can stop and continue later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass die App während des Downloads geöffnet. Bereits gespeicherte Dateien werden übersprungen, du kannst also anhalten und später weitermachen."
+          }
+        }
+      }
+    },
     "Keep the app open while it downloads. Saved photos are skipped, so you can stop and continue later.": {
       "localizations": {
         "de": {
@@ -3755,6 +3835,16 @@
         }
       }
     },
+    "No licensed sounds found.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine lizenzierten Tierlaute gefunden."
+          }
+        }
+      }
+    },
     "No tags": {
       "localizations": {
         "de": {
@@ -3916,6 +4006,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus"
+          }
+        }
+      }
+    },
+    "Offline Downloads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline-Downloads"
           }
         }
       }
@@ -4210,6 +4310,16 @@
         }
       }
     },
+    "Photos and sounds you have already opened are saved too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereits geöffnete Fotos und Tierlaute sind ebenfalls gespeichert."
+          }
+        }
+      }
+    },
     "Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.": {
       "localizations": {
         "de": {
@@ -4296,6 +4406,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plattformnest"
+          }
+        }
+      }
+    },
+    "Play Recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme abspielen"
           }
         }
       }
@@ -4741,12 +4861,32 @@
         }
       }
     },
+    "Save all Creative Commons recordings for the selected animals.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichert alle Creative-Commons-Aufnahmen für die ausgewählten Tiere."
+          }
+        }
+      }
+    },
     "Saved %lld animals of %@.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld Tiere aus %2$@ gespeichert."
+          }
+        }
+      }
+    },
+    "Saved Media": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Medien"
           }
         }
       }
@@ -5152,6 +5292,16 @@
         }
       }
     },
+    "Show More Sounds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Tierlaute anzeigen"
+          }
+        }
+      }
+    },
     "Show as Cards": {
       "localizations": {
         "de": {
@@ -5537,6 +5687,16 @@
         }
       }
     },
+    "Stop Recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme stoppen"
+          }
+        }
+      }
+    },
     "Stripes": {
       "localizations": {
         "de": {
@@ -5757,6 +5917,16 @@
         }
       }
     },
+    "This recording couldn’t be played.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aufnahme konnte nicht abgespielt werden."
+          }
+        }
+      }
+    },
     "Thrush to starling": {
       "localizations": {
         "de": {
@@ -5823,6 +5993,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tropischer Regenwald"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
           }
         }
       }

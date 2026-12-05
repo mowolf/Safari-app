@@ -16,8 +16,8 @@ Licences can change; check again before adding in-app purchases.
 | Status | Sources |
 |---|---|
 | Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, RESOLVE Ecoregions, COMBINE, AnAge, SquamBase, bird nest database, Co-BreeD |
-| Fine now, **must change before in-app purchases** | FishBase (CC BY-NC), iNaturalist photos with NC licences |
-| Never shown | iNaturalist photos without a licence ("all rights reserved") |
+| Fine now, **must change before in-app purchases** | FishBase (CC BY-NC), iNaturalist photos and sounds with NC licences |
+| Never shown | iNaturalist photos and sounds without a licence ("all rights reserved") |
 | Accepted | Using the iNaturalist API and its open data exports (photos still follow each photo's own licence) |
 | Not used | Animal Diversity Web (CC BY-NC-SA), IUCN Red List data and API (non-commercial without a licence), EOL trait export (no overall licence) |
 
@@ -53,9 +53,10 @@ Licences can change; check again before adding in-app purchases.
 |---|---|---|---|
 | Wikipedia articles (all app languages) | full article text, offline copies | CC BY-SA 4.0 (credit and link shown in the reader) | Yes. CC BY-SA allows commercial use; the text stays CC BY-SA and keeps its credit |
 | iNaturalist Wikipedia summaries | "About" text | CC BY-SA (Wikipedia) | Yes, as above |
-| iNaturalist photos | animal photos, gallery | **Each photo has its own licence.** In a sample of the 60 most observed animals: default photos were CC BY-NC 31, no licence 8, CC BY-SA 6, CC BY-NC-SA 6, CC BY 4, CC BY-NC-ND 3, CC0 2 | Only CC0, CC BY, CC BY-SA (and CC BY-ND, shown unchanged). 52 of those 60 animals have at least one such photo. Set `PhotoLicensePolicy.allowsNonCommercial = false` |
+| iNaturalist photos | animal photos, gallery | **Each photo has its own licence.** In a sample of the 60 most observed animals: default photos were CC BY-NC 31, no licence 8, CC BY-SA 6, CC BY-NC-SA 6, CC BY 4, CC BY-NC-ND 3, CC0 2 | Only CC0, CC BY, CC BY-SA (and CC BY-ND, shown unchanged). 52 of those 60 animals have at least one such photo. Set `MediaLicensePolicy.allowsNonCommercial = false` |
+| iNaturalist observation sounds | animal detail recordings and offline downloads | Each recording is checked for a Creative Commons licence. The iNaturalist credit and link to the source observation are shown. Audio is kept unchanged. | Set `MediaLicensePolicy.allowsNonCommercial = false` to exclude CC BY-NC variants. |
 
-`PhotoLicensePolicy` (in `TaxonMediaService.swift`) already skips photos without a licence and
+`MediaLicensePolicy` (in `TaxonMediaService.swift`) already skips photos without a licence and
 picks the first allowed photo as the animal's main photo. Details saved before this change
 keep their old photo until the offline data is cleared in Settings or downloaded again.
 
@@ -73,8 +74,7 @@ The 12 app icon photos are CC0 iNaturalist observations (see `AppIconPicker.swif
   whether the data may be used in an app with in-app purchases.
 
 - **iNaturalist API.** Accepted: iNaturalist's code is open source and its data exports
-  are openly licensed, so the app keeps using the API. This does not cover the photos:
-  each one keeps its own licence, which `PhotoLicensePolicy` checks. Their terms forbid
+  are openly licensed, so the app keeps using the API. Photos and recordings each keep their own licence, which `MediaLicensePolicy` checks. Their terms forbid
   using iNaturalist data to train commercial AI models; the app does not do that.
 - **Code licence.** The repository has no `LICENSE` file yet, so the code is not open source
   in the legal sense. MIT or Apache-2.0 work with the App Store; GPL is awkward there.
@@ -93,5 +93,5 @@ The 12 app icon photos are CC0 iNaturalist observations (see `AppIconPicker.swif
 
 CC BY sources need credit: *Settings → Data Sources* and *Animal Characteristics* list every
 source with a link, the animal page names the sources of its characteristics, the photo shows
-its photographer and licence, and the Wikipedia reader shows the CC BY-SA notice and a link to
+its photographer and licence, each recording credits its author and links to the source observation, and the Wikipedia reader shows the CC BY-SA notice and a link to
 the article.

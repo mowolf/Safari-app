@@ -8,8 +8,8 @@ de = {
  "All %lld species": "Alle %lld Arten", "All of %@": "Ganz %@", "All seen": "Alle gesehen",
  "Amphibians": "Amphibien", "Animal Groups": "Tiergruppen", "Animal Guide": "Animal Guide",
  "Animal Not Found": "Tier nicht gefunden",
- "Animal names and taxonomy come from the iNaturalist taxonomy export. Which animals live in a region is derived from the iNaturalist Open Range Maps (CC BY 4.0), intersected with Natural Earth country borders. Small spill-overs of a range across a border are ignored. Range maps are model estimates, so lists may include vagrants or miss rare species. Photos are loaded from iNaturalist and belong to their credited authors.":
-   "Tiernamen und Taxonomie stammen aus dem Taxonomie-Export von iNaturalist. Welche Tiere in einer Region leben, wird aus den iNaturalist Open Range Maps (CC BY 4.0) und den Ländergrenzen von Natural Earth abgeleitet. Kleine Überlappungen eines Verbreitungsgebiets über eine Grenze werden ignoriert. Verbreitungskarten sind Modellschätzungen, daher können Listen Irrgäste enthalten oder seltene Arten fehlen. Fotos werden von iNaturalist geladen und gehören den genannten Urhebern.",
+ "Animal names and taxonomy come from the iNaturalist taxonomy export. Which animals live in a region is derived from the iNaturalist Open Range Maps (CC BY 4.0), intersected with Natural Earth country borders. Small spill-overs of a range across a border are ignored. Range maps are model estimates, so lists may include vagrants or miss rare species. Photos and sounds are loaded from iNaturalist and belong to their credited authors.":
+   "Tiernamen und Taxonomie stammen aus dem Taxonomie-Export von iNaturalist. Welche Tiere in einer Region leben, wird aus den iNaturalist Open Range Maps (CC BY 4.0) und den Ländergrenzen von Natural Earth abgeleitet. Kleine Überlappungen eines Verbreitungsgebiets über eine Grenze werden ignoriert. Verbreitungskarten sind Modellschätzungen, daher können Listen Irrgäste enthalten oder seltene Arten fehlen. Fotos und Tierlaute werden von iNaturalist geladen und gehören den genannten Urhebern.",
  "AnimalGuide.sqlite is not part of the app bundle. Run DataPipeline/build_database.py to create it.":
    "AnimalGuide.sqlite ist nicht in der App enthalten. Erstelle die Datei mit DataPipeline/build_database.py.",
  "Animals": "Tiere", "Arachnids": "Spinnentiere", "Birds": "Vögel", "Built": "Erstellt", "Catalog": "Katalog",
@@ -206,7 +206,27 @@ de = {
  "Lion": "Löwe", "Elephant": "Elefant", "Giraffe": "Giraffe", "Zebra": "Zebra", "Leopard": "Leopard",
  "Cheetah": "Gepard", "Rhino": "Nashorn", "Tiger": "Tiger", "Gorilla": "Gorilla",
  "Lilac-breasted Roller": "Gabelracke", "Meerkat": "Erdmännchen", "Hippo": "Flusspferd",
- # Offline photos sheet
+ # Animal sounds
+ "Animal Sounds": "Tierlaute",
+ "Play Recording": "Aufnahme abspielen", "Stop Recording": "Aufnahme stoppen",
+ "This recording couldn’t be played.": "Diese Aufnahme konnte nicht abgespielt werden.",
+ "Couldn’t load sounds.": "Tierlaute konnten nicht geladen werden.",
+ "Show More Sounds": "Weitere Tierlaute anzeigen",
+ "No licensed sounds found.": "Keine lizenzierten Tierlaute gefunden.",
+ "Try Again": "Erneut versuchen",
+ # Offline photos and sounds
+ "Offline Downloads": "Offline-Downloads",
+ "Download All Sounds": "Alle Tierlaute laden",
+ "Save all Creative Commons recordings for the selected animals.":
+   "Speichert alle Creative-Commons-Aufnahmen für die ausgewählten Tiere.",
+ "Download size before sounds": "Downloadgröße ohne Tierlaute",
+ "Download Photos and Sounds for %lld Animals": "Fotos und Laute für %lld Tiere laden",
+ "Download Options": "Download-Optionen",
+ "Keep the app open while it downloads. Saved files are skipped, so you can stop and continue later.":
+   "Lass die App während des Downloads geöffnet. Bereits gespeicherte Dateien werden übersprungen, du kannst also anhalten und später weitermachen.",
+ "Saved Media": "Gespeicherte Medien", "Delete Saved Media": "Gespeicherte Medien löschen",
+ "Photos and sounds you have already opened are saved too.":
+   "Bereits geöffnete Fotos und Tierlaute sind ebenfalls gespeichert.",
  "Offline Photos": "Offline-Fotos", "Other Regions": "Andere Regionen", "On This Device": "Auf diesem Gerät",
  "Saves the **photos** and full Wikipedia articles of the animals in %@ on this device. Lists, range maps and characteristics work offline anyway.":
    "Speichert die **Fotos** und vollständigen Wikipedia-Artikel der Tiere in %@ auf diesem Gerät. Listen, Verbreitungskarten und Merkmale funktionieren ohnehin offline.",

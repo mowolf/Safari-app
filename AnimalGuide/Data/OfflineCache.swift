@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 import UIKit
 
-/// Photos, their iNaturalist details (photo URLs, attribution, description) and Wikipedia articles are
+/// iNaturalist photos and sounds, their details and Wikipedia articles are
 /// saved on the device after loading once, so they show again later, also offline.
 /// They live in Application Support rather than Caches so iOS does not purge them;
 /// Settings shows their size and can clear them.
@@ -59,6 +59,35 @@ enum OfflineCache {
     static func storeMedia(_ media: TaxonMedia, taxonID: Int, language: String) {
         guard let data = try? JSONEncoder().encode(media) else { return }
         try? data.write(to: mediaFile(taxonID: taxonID, language: language), options: .atomic)
+    }
+
+    // MARK: Sounds
+
+    static func soundFile(for sound: TaxonSound) -> URL {
+        let file = subdirectory("Sounds").appending(path: "\(sound.id)")
+        let ext = sound.url.pathExtension
+        return ext.isEmpty ? file : file.appendingPathExtension(ext)
+    }
+
+    private static func soundListFile(taxonID: Int) -> URL {
+        subdirectory("SoundLists").appending(path: "\(taxonID).json")
+    }
+
+    static func sounds(taxonID: Int) -> TaxonSoundList? {
+        guard let data = try? Data(contentsOf: soundListFile(taxonID: taxonID)) else { return nil }
+        return try? JSONDecoder().decode(TaxonSoundList.self, from: data)
+    }
+
+    static func storeSounds(_ list: TaxonSoundList, taxonID: Int) {
+        guard let data = try? JSONEncoder().encode(list) else { return }
+        try? data.write(to: soundListFile(taxonID: taxonID), options: .atomic)
+    }
+
+    static func hasAllSounds(taxonID: Int) -> Bool {
+        guard let list = sounds(taxonID: taxonID), list.nextCursor == nil else { return false }
+        return list.sounds.lazy.filter(\.isAllowed).allSatisfy {
+            FileManager.default.fileExists(atPath: soundFile(for: $0).path())
+        }
     }
 
     // MARK: Wikipedia articles

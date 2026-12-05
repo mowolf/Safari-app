@@ -82,6 +82,11 @@ base for a safari and wildlife app.
   *Settings → Life List → iCloud Sync* shows whether sync is on, when it last synced, or its error.
 - **iPhone, iPad and Mac.** On iPad (and on Mac) the tabs become a sidebar. The Mac runs the iPad
   app ("Designed for iPad", Apple silicon); alternate app icons are not available there.
+- **Animal sounds.** Expand Animal Sounds on a species page to play Creative Commons
+  recordings from iNaturalist and see who recorded them. Played recordings are saved
+  for offline use. To save all eligible recordings for a region's animals, choose
+  Settings → Offline Downloads → a region and turn on **Download All Sounds**. The same
+  animal group, endemic, location and most observed filters apply to photos and sounds.
 - **Offline download.** *Download for Offline Use* on the region overview saves the photos
   and descriptions of all the region's animals (or only the 500 most observed, with or without
   large photos) before a trip. Filters narrow it down to some animal groups (e.g. only fish)

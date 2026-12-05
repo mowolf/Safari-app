@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import UIKit
 
-/// Saves photos, descriptions and full Wikipedia articles of a region's animals on the device before a trip, so
+/// Saves photos, sounds, descriptions and Wikipedia articles for a region's animals, so
 /// lists and animal pages show them without a connection. The catalog, range maps and
 /// trait data are bundled with the app and always work offline.
 ///
@@ -39,9 +39,9 @@ final class OfflineDownloader {
     private nonisolated static let photoConcurrency = 6
     private static let batchSize = 30
 
-    /// Downloads details and list photos of `animals` (in order), and the large photo
-    /// shown on animal pages too when `includeLargePhotos` is set.
-    func start(animals: [Animal], includeLargePhotos: Bool, regionName: String) {
+    /// Saves details and list photos in animal order. The options also enable large
+    /// photos and complete recording lists with their audio files.
+    func start(animals: [Animal], includeLargePhotos: Bool, includeSounds: Bool, regionName: String) {
         task?.cancel()
         self.regionName = regionName
         completed = 0
@@ -56,20 +56,11 @@ final class OfflineDownloader {
             for start in stride(from: 0, to: ids.count, by: Self.batchSize) {
                 guard !Task.isCancelled else { break }
                 let batch = Array(ids[start..<min(start + Self.batchSize, ids.count)])
-                guard let media = await TaxonMediaService.shared.media(forBatch: batch) else {
-                    failed += batch.count
-                    completed += batch.count
-                    continue
-                }
-                let urls = batch.flatMap { id -> [URL] in
-                    guard let item = media[id] else { return [] }
-                    return [item.thumbnailURL, includeLargePhotos ? item.photoURL : nil].compactMap { $0 }
-                }
-                async let articleFailures = Self.saveArticles(batch.map { ($0, media[$0]?.wikipediaURL) })
-                let photoFailures = await Self.savePhotos(urls)
-                _ = await articleFailures
+                async let photoFailures = Self.savePhotoPack(batch, includeLargePhotos: includeLargePhotos)
+                let soundFailures = includeSounds ? await Self.saveSoundPack(batch) : []
+                let failures = (await photoFailures).union(soundFailures)
                 guard !Task.isCancelled else { break }
-                failed += min(photoFailures, batch.count)
+                failed += failures.count
                 completed += batch.count
             }
             // A cancelled task leaves the phase to whoever cancelled it: `cancel()`, or
@@ -93,19 +84,44 @@ final class OfflineDownloader {
         UIApplication.shared.isIdleTimerDisabled = false
     }
 
-    /// Saves the photos a few at a time; returns how many failed.
-    private nonisolated static func savePhotos(_ urls: [URL]) async -> Int {
-        await withTaskGroup(of: Bool.self) { group in
-            var failures = 0
-            var iterator = urls.makeIterator()
-            for _ in 0..<photoConcurrency {
-                guard let url = iterator.next() else { break }
-                group.addTask { await PhotoLoader.save(url) }
+    private nonisolated static func savePhotoPack(_ ids: [Int], includeLargePhotos: Bool) async -> Set<Int> {
+        guard let media = await TaxonMediaService.shared.media(forBatch: ids) else { return Set(ids) }
+        guard !Task.isCancelled else { return [] }
+        let files = ids.flatMap { id -> [(Int, URL)] in
+            guard let item = media[id] else { return [] }
+            return [item.thumbnailURL, includeLargePhotos ? item.photoURL : nil].compactMap { $0 }.map { (id, $0) }
+        }
+        async let articles: Int = saveArticles(ids.map { ($0, media[$0]?.wikipediaURL) })
+        let failures = await saveFiles(files, concurrency: photoConcurrency, save: PhotoLoader.save)
+        _ = await articles
+        return failures
+    }
+
+    private nonisolated static func saveSoundPack(_ ids: [Int]) async -> Set<Int> {
+        guard let lists = try? await TaxonSoundService.shared.allSounds(for: ids) else { return Set(ids) }
+        let files = ids.flatMap { id in
+            (lists[id]?.sounds ?? []).filter(\.isAllowed).map { (id, $0) }
+        }
+        return await saveFiles(files, concurrency: 3) { sound in
+            (try? await SoundLoader.file(for: sound)) != nil
+        }
+    }
+
+    /// Keeps a bounded number of file downloads in flight and counts each failed animal once.
+    private nonisolated static func saveFiles<File: Sendable>(
+        _ files: [(Int, File)], concurrency: Int, save: @escaping @Sendable (File) async -> Bool
+    ) async -> Set<Int> {
+        await withTaskGroup(of: Int?.self) { group in
+            var failures: Set<Int> = []
+            var iterator = files.makeIterator()
+            for _ in 0..<concurrency {
+                guard let (id, file) = iterator.next() else { break }
+                group.addTaskUnlessCancelled { await save(file) ? nil : id }
             }
-            for await saved in group {
-                if !saved { failures += 1 }
-                if let url = iterator.next() {
-                    group.addTask { await PhotoLoader.save(url) }
+            for await failedID in group {
+                if let failedID { failures.insert(failedID) }
+                if !Task.isCancelled, let (id, file) = iterator.next() {
+                    group.addTaskUnlessCancelled { await save(file) ? nil : id }
                 }
             }
             return failures
@@ -132,9 +148,12 @@ final class OfflineDownloader {
         }
     }
 
-    /// How many of the animals already have their details saved (checked on disk).
-    nonisolated static func savedCount(of taxonIDs: [Int]) -> Int {
+    /// How many animals have saved details and, if selected, all their recordings.
+    nonisolated static func savedCount(of taxonIDs: [Int], includeSounds: Bool) -> Int {
         let language = ContentLanguage.preferred
-        return taxonIDs.lazy.filter { OfflineCache.hasMedia(taxonID: $0, language: language) }.count
+        return taxonIDs.lazy.filter {
+            OfflineCache.hasMedia(taxonID: $0, language: language)
+                && (!includeSounds || OfflineCache.hasAllSounds(taxonID: $0))
+        }.count
     }
 }

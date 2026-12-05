@@ -53,6 +53,7 @@ struct AnimalDetailView: View {
                     if !countries.isEmpty {
                         distribution
                     }
+                    AnimalSoundsSection(taxonID: animal.id)
                     about
                     taxonomy
                 }

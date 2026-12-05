@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Sheet from the offline button on the region overview: saves the photos of the selected
-/// region's animals, and leads to other regions and the saved photos.
+/// Sheet from the offline button on the region overview: saves media for the selected
+/// region's animals and leads to other regions and storage settings.
 ///
 /// The sheet filters its own copy of the region, starting from the overview's endemic and
 /// location filters, so choosing what to download leaves Explore as it is.
@@ -15,13 +15,13 @@ struct OfflinePackView: View {
         NavigationStack {
             Group {
                 if let packCatalog {
-                    OfflinePackForm(showsSavedPhotos: true)
+                    OfflinePackForm(showsSavedMedia: true)
                         .environment(packCatalog)
                 } else {
                     ProgressView()
                 }
             }
-            .navigationTitle("Offline Photos")
+            .navigationTitle("Offline Downloads")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -45,13 +45,14 @@ struct OfflinePackView: View {
 struct OfflinePackForm: View {
     enum Scope: Hashable { case all, common }
 
-    /// Adds other regions and the saved photos below the form (the sheet's top level).
-    var showsSavedPhotos = false
+    /// Adds other regions and storage settings below the form (the sheet's top level).
+    var showsSavedMedia = false
 
     @Environment(RegionCatalog.self) private var catalog
     @Environment(OfflineDownloader.self) private var downloader
     @State private var scope = Scope.all
     @AppStorage("offlineLargePhotos") private var includeLargePhotos = true
+    @AppStorage("offlineSounds") private var includeSounds = false
     @State private var savedCount: Int?
     @State private var isShowingFilters = false
 
@@ -132,8 +133,8 @@ struct OfflinePackForm: View {
                 resultSection
             }
 
-            if showsSavedPhotos {
-                SavedPhotosSection()
+            if showsSavedMedia {
+                SavedMediaSection()
             }
         }
         .contentMargins(.top, 8, for: .scrollContent)
@@ -156,6 +157,9 @@ struct OfflinePackForm: View {
                               clearAll: clearFilters)
         }
         .task(id: selectedAnimals.map(\.id)) { await refreshSavedCount() }
+        .onChange(of: includeSounds) {
+            Task { await refreshSavedCount() }
+        }
         .onChange(of: downloader.phase) {
             guard !downloader.isRunning else { return }
             Task { await refreshSavedCount() }
@@ -177,7 +181,10 @@ struct OfflinePackForm: View {
     private func refreshSavedCount() async {
         savedCount = nil
         let ids = selectedAnimals.map(\.id)
-        savedCount = await Task.detached { OfflineDownloader.savedCount(of: ids) }.value
+        let sounds = includeSounds
+        let count = await Task.detached { OfflineDownloader.savedCount(of: ids, includeSounds: sounds) }.value
+        guard !Task.isCancelled, sounds == includeSounds, ids == selectedAnimals.map(\.id) else { return }
+        savedCount = count
     }
 
     // MARK: Sections
@@ -198,6 +205,10 @@ struct OfflinePackForm: View {
                 Text("Large photos")
                 Text("For animal pages; small ones are always saved.")
             }
+            Toggle(isOn: $includeSounds) {
+                Text("Download All Sounds")
+                Text("Save all Creative Commons recordings for the selected animals.")
+            }
             LabeledContent("Already saved") {
                 if let savedCount {
                     Text("\(savedCount) of \(selectedAnimals.count)")
@@ -205,14 +216,22 @@ struct OfflinePackForm: View {
                     ProgressView()
                 }
             }
-            LabeledContent("Download size", value: "≈ \(estimatedBytes.formatted(.byteCount(style: .file)))")
+            LabeledContent {
+                Text("≈ \(estimatedBytes.formatted(.byteCount(style: .file)))")
+            } label: {
+                if includeSounds {
+                    Text("Download size before sounds")
+                } else {
+                    Text("Download size")
+                }
+            }
         } header: {
-            Text("Photos to Save")
+            Text("Download Options")
         } footer: {
             if isBusyElsewhere {
                 Text("\(downloader.regionName) is downloading. Wait until it is done or stop it there.")
             } else {
-                Text("Keep the app open while it downloads. Saved photos are skipped, so you can stop and continue later.")
+                Text("Keep the app open while it downloads. Saved files are skipped, so you can stop and continue later.")
             }
         }
         .monospacedDigit()
@@ -221,12 +240,20 @@ struct OfflinePackForm: View {
     private var downloadButton: some View {
         Button {
             downloader.start(animals: selectedAnimals, includeLargePhotos: includeLargePhotos,
-                             regionName: regionName)
+                             includeSounds: includeSounds, regionName: regionName)
         } label: {
-            Label("Download Photos of \(selectedAnimals.count) Animals", systemImage: "arrow.down.circle.fill")
-                .font(.headline)
-                .contentTransition(.numericText())
-                .frame(maxWidth: .infinity, minHeight: 34)
+            Label {
+                if includeSounds {
+                    Text("Download Photos and Sounds for \(selectedAnimals.count) Animals")
+                } else {
+                    Text("Download Photos of \(selectedAnimals.count) Animals")
+                }
+            } icon: {
+                Image(systemName: "arrow.down.circle.fill")
+            }
+            .font(.headline)
+            .contentTransition(.numericText())
+            .frame(maxWidth: .infinity, minHeight: 34)
         }
         .buttonStyle(.glassProminent)
         .disabled(selectedAnimals.isEmpty || isBusyElsewhere || catalog.isUpdatingLocation)
@@ -302,7 +329,7 @@ struct OfflineButton: View {
                 Image(systemName: "arrow.down.circle")
             }
         }
-        .accessibilityLabel("Offline Photos")
+        .accessibilityLabel("Offline Downloads")
         .accessibilityValue(downloader.isRunning
                             ? Text("\(downloader.completed) of \(downloader.total) animals") : Text(""))
         .sheet(isPresented: $isShowingSheet) {
@@ -311,11 +338,11 @@ struct OfflineButton: View {
     }
 }
 
-/// Other regions to download, the size of the saved photos and deleting them.
-private struct SavedPhotosSection: View {
+/// Other regions to download and controls for offline storage.
+private struct SavedMediaSection: View {
     @Environment(OfflineDownloader.self) private var downloader
-    @State private var savedPhotosSize: Int64?
-    @State private var isClearingPhotos = false
+    @State private var savedMediaSize: Int64?
+    @State private var isClearingMedia = false
 
     var body: some View {
         Section {
@@ -324,26 +351,26 @@ private struct SavedPhotosSection: View {
             } label: {
                 Label("Other Regions", systemImage: "globe.europe.africa")
             }
-            LabeledContent("Saved Photos") {
-                if let savedPhotosSize {
-                    Text(savedPhotosSize.formatted(.byteCount(style: .file)))
+            LabeledContent("Saved Media") {
+                if let savedMediaSize {
+                    Text(savedMediaSize.formatted(.byteCount(style: .file)))
                 } else {
                     ProgressView()
                 }
             }
-            Button("Delete Saved Photos", systemImage: "trash", role: .destructive) {
-                isClearingPhotos = true
+            Button("Delete Saved Media", systemImage: "trash", role: .destructive) {
+                isClearingMedia = true
                 Task {
                     await Task.detached { await OfflineCache.clear() }.value
                     await refresh()
-                    isClearingPhotos = false
+                    isClearingMedia = false
                 }
             }
-            .disabled(isClearingPhotos || savedPhotosSize == 0 || downloader.isRunning)
+            .disabled(isClearingMedia || savedMediaSize == 0 || downloader.isRunning)
         } header: {
             Text("On This Device")
         } footer: {
-            Text("Photos you have already viewed are saved too.")
+            Text("Photos and sounds you have already opened are saved too.")
         }
         .task { await refresh() }
         .onChange(of: downloader.phase) {
@@ -353,13 +380,13 @@ private struct SavedPhotosSection: View {
     }
 
     private func refresh() async {
-        savedPhotosSize = await Task.detached { OfflineCache.size() }.value
+        savedMediaSize = await Task.detached { OfflineCache.size() }.value
     }
 }
 
 // MARK: - Any region
 
-/// Lists every country, subregion and continent to download photos for, without
+/// Lists every country, subregion and continent to download media for, without
 /// changing the region selected in Explore.
 struct OfflineRegionListView: View {
     @Environment(AnimalLibrary.self) private var library

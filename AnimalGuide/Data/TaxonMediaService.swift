@@ -20,20 +20,17 @@ struct TaxonPhoto: Sendable, Hashable, Codable {
     var license: String? = nil
 }
 
-/// Which photo licences the app shows. A photo without a licence is "all rights reserved"
-/// and is never shown. Non-commercial licences (CC BY-NC …) are fine while the app earns no
-/// money; set `allowsNonCommercial` to false before adding in-app purchases (see
-/// DATA_LICENSES.md), and only CC0, CC BY and CC BY-SA photos remain.
-enum PhotoLicensePolicy {
+/// Each photo and recording has its own licence. Disable NC media before monetizing
+/// the app (see DATA_LICENSES.md). ND media is displayed or played unchanged.
+enum MediaLicensePolicy {
     static let allowsNonCommercial = true
 
-    static func allows(_ code: String?) -> Bool {
+    static let creativeCommonsLicenses = ["cc0", "cc-by", "cc-by-sa", "cc-by-nd"]
+        + (allowsNonCommercial ? ["cc-by-nc", "cc-by-nc-sa", "cc-by-nc-nd"] : [])
+
+    static func allowsPhoto(_ code: String?) -> Bool {
         guard let code = code?.lowercased() else { return false }
-        switch code {
-        case "cc0", "pd", "cc-by", "cc-by-sa", "cc-by-nd": return true
-        case "cc-by-nc", "cc-by-nc-sa", "cc-by-nc-nd": return allowsNonCommercial
-        default: return false
-        }
+        return code == "pd" || creativeCommonsLicenses.contains(code)
     }
 }
 
@@ -80,9 +77,8 @@ actor TaxonMediaService {
         }
     }
 
-    /// Waits for the next free request slot. Slots are reserved before sleeping, so
-    /// row requests and offline downloads together stay within the rate limit.
-    private func waitForRequestSlot() async {
+    /// Shares the API request limit across photos, sounds and offline downloads.
+    func waitForRequestSlot() async {
         let slot = max(ContinuousClock.now, lastRequest + minimumInterval)
         lastRequest = slot
         try? await Task.sleep(until: slot, clock: .continuous)
@@ -181,7 +177,7 @@ actor TaxonMediaService {
                 let candidates = [taxon.defaultPhoto].compactMap { $0 } + (taxon.taxonPhotos ?? []).map(\.photo)
                 var photos: [TaxonPhoto] = []
                 var thumbnailURL: URL?
-                for photo in candidates where PhotoLicensePolicy.allows(photo.licenseCode) {
+                for photo in candidates where MediaLicensePolicy.allowsPhoto(photo.licenseCode) {
                     guard let url = photo.mediumUrl.flatMap(URL.init(string:)),
                           !photos.contains(where: { $0.url == url }) else { continue }
                     if photos.isEmpty { thumbnailURL = photo.squareUrl.flatMap(URL.init(string:)) }

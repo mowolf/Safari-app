@@ -40,6 +40,13 @@ struct SettingsView: View {
                     }
                     Button("Show Introduction", systemImage: "sparkles") { isShowingIntroduction = true }
                 }
+                Section {
+                    NavigationLink {
+                        OfflineRegionListView()
+                    } label: {
+                        Label("Offline Downloads", systemImage: "arrow.down.circle")
+                    }
+                }
                 lifeListSection
                 catalogSection
                 sourcesSection
@@ -113,7 +120,7 @@ struct SettingsView: View {
         } header: {
             Text("Data Sources")
         } footer: {
-            Text("Animal names and taxonomy come from the iNaturalist taxonomy export. Which animals live in a region is derived from the iNaturalist Open Range Maps (CC BY 4.0), intersected with Natural Earth country borders. Small spill-overs of a range across a border are ignored. Range maps are model estimates, so lists may include vagrants or miss rare species. Photos are loaded from iNaturalist and belong to their credited authors.")
+            Text("Animal names and taxonomy come from the iNaturalist taxonomy export. Which animals live in a region is derived from the iNaturalist Open Range Maps (CC BY 4.0), intersected with Natural Earth country borders. Small spill-overs of a range across a border are ignored. Range maps are model estimates, so lists may include vagrants or miss rare species. Photos and sounds are loaded from iNaturalist and belong to their credited authors.")
         }
 
         Section {
