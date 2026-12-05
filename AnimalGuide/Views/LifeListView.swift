@@ -194,10 +194,23 @@ struct LifeListView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     SettingsButton()
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Add Sighting", systemImage: "plus") {
-                        isAddingSighting = true
+                ToolbarItem(placement: .largeTitle) {
+                    HStack(spacing: 12) {
+                        Text("Life List")
+                            .font(.largeTitle.bold())
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 8)
+                        Button {
+                            isAddingSighting = true
+                        } label: {
+                            Label("Add Sighting", systemImage: "plus")
+                                .labelStyle(.iconOnly)
+                                .font(.title3.weight(.semibold))
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .buttonStyle(.glass)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     ListLayoutButton()

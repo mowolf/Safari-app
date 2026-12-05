@@ -88,9 +88,14 @@ struct ObservationCSV: Sendable {
                 }.map { String($0) } ?? id
                 source = "inaturalist:\(observationID)"
             } else {
-                let prefix = isEBird ? "ebird" : "inaturalist-row"
-                let fields = [prefix, field("submission id") ?? "", scientific?.lowercased() ?? label ?? "",
-                              dateText ?? "", field("time") ?? "", place ?? ""]
+                let name = scientific?.lowercased() ?? label ?? ""
+                let fields: [String]
+                if isEBird, let checklist = field("submission id") {
+                    fields = ["ebird", checklist, name]
+                } else {
+                    fields = [isEBird ? "ebird-row" : "inaturalist-row", name, dateText ?? "",
+                              field("time") ?? "", place ?? ""]
+                }
                 let base = fields.map { "\($0.utf8.count):\($0)" }.joined()
                 let occurrence = occurrences[base, default: 0]
                 occurrences[base] = occurrence + 1

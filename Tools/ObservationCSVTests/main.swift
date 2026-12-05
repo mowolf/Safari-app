@@ -25,7 +25,7 @@ let ebirdRow = ebirdRows[0]
 precondition(ebirdRow.scientificName == "Ardea cinerea")
 precondition(ebirdRow.country == "DE" && ebirdRow.place == "Lake, north bank")
 precondition(ebirdRow.latitude == 48 && ebirdRow.longitude == 11 && ebirdRow.notes == "Hunting")
-let repeated = try observations(eBird)
+let repeated = try observations(eBird.replacingOccurrences(of: "Lake, north bank", with: "Lake trail"))
 precondition(repeated[0].id == ebirdRow.id && ebirdRow.id != inatRow.id)
 
 do {
