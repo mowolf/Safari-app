@@ -163,9 +163,9 @@ extension ModelContext {
     }
 
     /// Records a sighting, putting the animal on the life list if needed.
-    func addSighting(_ sighting: Sighting, to animal: Animal) {
+    func insertSighting(_ sighting: Sighting, for animal: Animal) throws {
         let record: SeenAnimal
-        if let existing = seenRecord(for: animal) {
+        if let existing = try fetchSeenRecord(for: animal) {
             record = existing
         } else {
             record = SeenAnimal(animal: animal)
@@ -173,15 +173,29 @@ extension ModelContext {
         }
         insert(sighting)
         sighting.animal = record
-        try? save()
+    }
+
+    /// Commit a sighting and its photo changes together. Keep the previous store state on failure.
+    func saveSightingChanges(_ changes: () throws -> Void) throws {
+        do {
+            try changes()
+            try save()
+        } catch {
+            rollback()
+            throw error
+        }
     }
 
     func seenRecord(for animal: Animal) -> SeenAnimal? {
+        try? fetchSeenRecord(for: animal)
+    }
+
+    private func fetchSeenRecord(for animal: Animal) throws -> SeenAnimal? {
         let id = animal.id
         var descriptor = FetchDescriptor<SeenAnimal>(predicate: #Predicate { $0.taxonID == id },
                                                      sortBy: [SortDescriptor(\.seenAt)])
         descriptor.fetchLimit = 1
-        return (try? fetch(descriptor))?.first
+        return try fetch(descriptor).first
     }
 
     /// Folds records of the same animal into the earliest one, moving their sightings

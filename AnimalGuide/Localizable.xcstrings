@@ -1788,6 +1788,16 @@
         }
       }
     },
+    "Could Not Save Sighting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtung konnte nicht gespeichert werden"
+          }
+        }
+      }
+    },
     "Could not determine your location.": {
       "localizations": {
         "de": {
@@ -1934,6 +1944,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tag löschen"
+          }
+        }
+      }
+    },
+    "Delete this sighting?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Sichtung löschen?"
           }
         }
       }

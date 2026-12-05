@@ -23,6 +23,8 @@ struct SightingEditorView: View {
     @State private var notes = ""
     @State private var photos: [EditorPhoto] = []
     @State private var didUsePhotoMetadata = false
+    @State private var saveError: String?
+    @State private var isConfirmingDeletion = false
 
     var body: some View {
         NavigationStack {
@@ -92,12 +94,10 @@ struct SightingEditorView: View {
                         .lineLimit(3...10)
                 }
                 SightingPhotosSection(photos: $photos, onPicked: usePhotoMetadata)
-                if let sighting {
+                if sighting != nil {
                     Section {
                         Button("Delete Sighting", role: .destructive) {
-                            modelContext.delete(sighting)
-                            try? modelContext.save()
-                            dismiss()
+                            isConfirmingDeletion = true
                         }
                     }
                 }
@@ -111,6 +111,17 @@ struct SightingEditorView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
                 }
+            }
+            .confirmationDialog("Delete this sighting?", isPresented: $isConfirmingDeletion, titleVisibility: .visible) {
+                Button("Delete Sighting", role: .destructive, action: delete)
+                Button("Cancel", role: .cancel) {}
+            }
+            .alert("Could Not Save Sighting", isPresented: Binding(
+                get: { saveError != nil }, set: { if !$0 { saveError = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(saveError ?? "")
             }
             .onAppear(perform: load)
             .onChange(of: point) { _, newPoint in
@@ -192,19 +203,34 @@ struct SightingEditorView: View {
     private func save() {
         let place = location.trimmingCharacters(in: .whitespacesAndNewlines)
         let target = sighting ?? Sighting()
-        target.date = hasDate ? Calendar.current.startOfDay(for: date) : nil
-        target.countryCode = countryCode
-        target.location = place.isEmpty ? nil : place
-        target.latitude = point?.latitude
-        target.longitude = point?.longitude
-        let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        target.notes = trimmedNotes.isEmpty ? nil : trimmedNotes
-        if sighting == nil {
-            modelContext.addSighting(target, to: animal)
+        do {
+            try modelContext.saveSightingChanges {
+                if sighting == nil {
+                    try modelContext.insertSighting(target, for: animal)
+                }
+                target.date = hasDate ? Calendar.current.startOfDay(for: date) : nil
+                target.countryCode = countryCode
+                target.location = place.isEmpty ? nil : place
+                target.latitude = point?.latitude
+                target.longitude = point?.longitude
+                let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+                target.notes = trimmedNotes.isEmpty ? nil : trimmedNotes
+                savePhotos(to: target)
+            }
+            dismiss()
+        } catch {
+            saveError = error.localizedDescription
         }
-        savePhotos(to: target)
-        try? modelContext.save()
-        dismiss()
+    }
+
+    private func delete() {
+        guard let sighting else { return }
+        do {
+            try modelContext.saveSightingChanges { modelContext.delete(sighting) }
+            dismiss()
+        } catch {
+            saveError = error.localizedDescription
+        }
     }
 }
 

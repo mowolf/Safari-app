@@ -173,15 +173,29 @@ private struct SightingOptions: ViewModifier {
 
     @Environment(\.modelContext) private var modelContext
     @State private var isEditing = false
+    @State private var saveError: String?
 
     func body(content: Content) -> some View {
         content
             .confirmationDialog("Add a sighting?", isPresented: $isPresented, titleVisibility: .visible) {
                 if let animal {
-                    Button("Add Current Date & Location") { modelContext.addCurrentSighting(to: animal) }
+                    Button("Add Current Date & Location") {
+                        do {
+                            try modelContext.addCurrentSighting(to: animal)
+                        } catch {
+                            saveError = error.localizedDescription
+                        }
+                    }
                     Button("Set Date & Location…") { isEditing = true }
                 }
                 Button("Cancel", role: .cancel) {}
+            }
+            .alert("Could Not Save Sighting", isPresented: Binding(
+                get: { saveError != nil }, set: { if !$0 { saveError = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(saveError ?? "")
             }
             .sheet(isPresented: $isEditing) {
                 if let animal {
@@ -195,18 +209,22 @@ extension ModelContext {
     /// Records today's date at once, then the position and place once they are known
     /// (left empty if location access is off).
     @MainActor
-    func addCurrentSighting(to animal: Animal) {
+    func addCurrentSighting(to animal: Animal) throws {
         let sighting = Sighting(date: Calendar.current.startOfDay(for: .now))
-        addSighting(sighting, to: animal)
+        try saveSightingChanges { try insertSighting(sighting, for: animal) }
         Task {
             guard let point = try? await LocationLookup.currentPosition() else { return }
-            sighting.latitude = point.latitude
-            sighting.longitude = point.longitude
-            if let place = await LocationLookup.place(at: point) {
-                if let code = place.countryCode, code.count == 2 { sighting.countryCode = code.uppercased() }
-                sighting.location = place.name
+            let place = await LocationLookup.place(at: point)
+            guard sighting.modelContext != nil, !sighting.isDeleted, sighting.point == nil else { return }
+            // Location enrichment is optional. If it fails, the dated sighting is already saved.
+            try? saveSightingChanges {
+                sighting.latitude = point.latitude
+                sighting.longitude = point.longitude
+                if sighting.countryCode == nil, let code = place?.countryCode, code.count == 2 {
+                    sighting.countryCode = code.uppercased()
+                }
+                if sighting.location == nil { sighting.location = place?.name }
             }
-            try? save()
         }
     }
 }

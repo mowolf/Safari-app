@@ -222,6 +222,7 @@ struct SeenBarButton: View {
     @State private var isExpanded = false
     @State private var isEditingSighting = false
     @State private var addedSightings = 0
+    @State private var saveError: String?
 
     init(animal: Animal) {
         self.animal = animal
@@ -278,6 +279,13 @@ struct SeenBarButton: View {
             try? await Task.sleep(for: .seconds(6))
             if !Task.isCancelled { collapse() }
         }
+        .alert("Could Not Save Sighting", isPresented: Binding(
+            get: { saveError != nil }, set: { if !$0 { saveError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(saveError ?? "")
+        }
         .sheet(isPresented: $isEditingSighting) {
             SightingEditorView(animal: animal)
         }
@@ -285,9 +293,13 @@ struct SeenBarButton: View {
 
     private func tap() {
         if isExpanded {
-            modelContext.addCurrentSighting(to: animal)
-            addedSightings += 1
-            collapse()
+            do {
+                try modelContext.addCurrentSighting(to: animal)
+                addedSightings += 1
+                collapse()
+            } catch {
+                saveError = error.localizedDescription
+            }
             return
         }
         withAnimation(.snappy) {
