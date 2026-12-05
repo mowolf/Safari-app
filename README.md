@@ -108,6 +108,21 @@ base for a safari and wildlife app.
   back to English. Country names come from the system locale, and Wikipedia summaries load in
   the device language when available.
 
+### Import observations
+
+Open **Settings → Import Life List** and choose an observation CSV.
+
+- [iNaturalist Export Observations](https://www.inaturalist.org/observations/export): export
+  your observations with the default columns. Keep the observation ID, observation date,
+  taxon ID and scientific name if you customize the export.
+- [My eBird → Download My Data](https://ebird.org/downloadMyData): unzip the download in
+  Files and choose `MyEBirdData.csv`. This includes Merlin records present in the eBird export.
+
+Imports work offline and merge into the life list. Reimporting the same observations skips
+existing records. Sightings without a matching catalog animal stay in **Unidentified
+Sightings**. CSV imports preserve dates, notes and locations provided in the file, but do not
+retrieve remote photos or recordings.
+
 ## Project layout
 
 ```

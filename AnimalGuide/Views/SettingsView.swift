@@ -15,6 +15,7 @@ struct SettingsView: View {
 
     @State private var exportDocument: LifeListDocument?
     @State private var isImporting = false
+    @State private var isReadingImport = false
     @State private var alert: AlertMessage?
     @State private var isShowingIntroduction = false
 
@@ -72,8 +73,8 @@ struct SettingsView: View {
             .fullScreenCover(isPresented: $isShowingIntroduction) {
                 OnboardingView()
             }
-            .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
-                importFile(result)
+            .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json, .commaSeparatedText]) { result in
+                Task { await importFile(result) }
             }
             .alert(alert?.title ?? "", isPresented: Binding(get: { alert != nil }, set: { if !$0 { alert = nil } }),
                    presenting: alert) { _ in
@@ -94,6 +95,8 @@ struct SettingsView: View {
             Button("Export Life List", systemImage: "square.and.arrow.up", action: export)
                 .disabled(records.isEmpty && unidentifiedSightings.isEmpty && !tags.contains { !$0.isWishlist || !$0.taxonIDs.isEmpty })
             Button("Import Life List", systemImage: "square.and.arrow.down") { isImporting = true }
+                .disabled(isReadingImport)
+            if isReadingImport { ProgressView("Importing sightings…") }
         } header: {
             Text("Life List")
         } footer: {
@@ -102,6 +105,7 @@ struct SettingsView: View {
                     Text("iCloud sync is off. Your life list is stored on this device. You can move it to another device with a backup.")
                 }
                 Text("Export a backup of your life list, sightings, photos, notes and tags as a JSON file. Importing merges the backup with your existing life list.")
+                Text("You can also import iNaturalist and eBird observation CSVs.")
             }
         }
     }
@@ -169,16 +173,31 @@ struct SettingsView: View {
         }
     }
 
-    private func importFile(_ result: Result<URL, Error>) {
+    private func importFile(_ result: Result<URL, Error>) async {
+        isReadingImport = true
+        defer { isReadingImport = false }
         do {
             let url = try result.get()
             let accessing = url.startAccessingSecurityScopedResource()
             defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-            let archive = try LifeListArchive.decode(try Data(contentsOf: url))
+            let isCSV = url.pathExtension.lowercased() == "csv"
+            let archive: LifeListArchive
+            if isCSV {
+                let csv = try await Task.detached {
+                    try ObservationCSV(data: Data(contentsOf: url))
+                }.value
+                let assigned = Set(records.flatMap(\.allSightings).compactMap(\.backupID))
+                archive = try await csv.archive(using: library, skipping: assigned)
+            } else {
+                archive = try await Task.detached { try LifeListArchive.decode(Data(contentsOf: url)) }.value
+            }
             let imported = try modelContext.importLifeList(archive)
-            alert = AlertMessage(
-                title: String(localized: "Life List Imported"),
-                message: String(localized: "New animals: \(imported.newAnimals)\nNew sightings: \(imported.newSightings)\nNew tagged animals: \(imported.newTaggedAnimals)"))
+            let summary = String(localized: "New animals: \(imported.newAnimals)\nNew sightings: \(imported.newSightings)\nNew tagged animals: \(imported.newTaggedAnimals)")
+            let note = (archive.unidentifiedSightings?.isEmpty == false && isCSV)
+                ? "\n\n" + String(localized: "Animals the catalog could not match are in Unidentified Sightings.") : ""
+            alert = AlertMessage(title: String(localized: "Life List Imported"), message: summary + note)
+        } catch CocoaError.userCancelled {
+            // Closing the file picker is not an import error.
         } catch {
             alert = AlertMessage(title: String(localized: "Import Failed"), message: error.localizedDescription)
         }

@@ -1122,6 +1122,16 @@
         }
       }
     },
+    "Animals the catalog could not match are in Unidentified Sightings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiere ohne eindeutige Zuordnung findest du unter „Unbestimmte Sichtungen“."
+          }
+        }
+      }
+    },
     "Animals you mark as seen appear here.": {
       "localizations": {
         "de": {
@@ -1604,6 +1614,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle ein Land oder eine Region, um die dort lebenden Tiere zu sehen."
+          }
+        }
+      }
+    },
+    "Choose an iNaturalist observations CSV or an eBird My Data CSV.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle eine Beobachtungs-CSV von iNaturalist oder die CSV aus „My Data“ von eBird."
           }
         }
       }
@@ -3088,6 +3108,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Liste importieren"
+          }
+        }
+      }
+    },
+    "Imported identification: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importierte Bestimmung: %@"
+          }
+        }
+      }
+    },
+    "Importing sightings…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtungen werden importiert …"
           }
         }
       }
@@ -6057,6 +6097,16 @@
         }
       }
     },
+    "This CSV file could not be read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese CSV-Datei konnte nicht gelesen werden."
+          }
+        }
+      }
+    },
     "This animal is no longer in the catalog.": {
       "localizations": {
         "de": {
@@ -6646,6 +6696,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gelb"
+          }
+        }
+      }
+    },
+    "You can also import iNaturalist and eBird observation CSVs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst auch Beobachtungs-CSV-Dateien von iNaturalist und eBird importieren."
           }
         }
       }

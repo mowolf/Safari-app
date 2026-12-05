@@ -75,6 +75,15 @@ de = {
    "Exportiere eine Sicherung deiner Liste, Sichtungen, Fotos, Notizen und Tags als JSON-Datei. Beim Import wird die Sicherung mit deiner vorhandenen Liste zusammengeführt.",
 
  "Export Failed": "Export fehlgeschlagen", "Import Failed": "Import fehlgeschlagen",
+ "Importing sightings…": "Sichtungen werden importiert …",
+ "You can also import iNaturalist and eBird observation CSVs.":
+   "Du kannst auch Beobachtungs-CSV-Dateien von iNaturalist und eBird importieren.",
+ "This CSV file could not be read.": "Diese CSV-Datei konnte nicht gelesen werden.",
+ "Choose an iNaturalist observations CSV or an eBird My Data CSV.":
+   "Wähle eine Beobachtungs-CSV von iNaturalist oder die CSV aus „My Data“ von eBird.",
+ "Imported identification: %@": "Importierte Bestimmung: %@",
+ "Animals the catalog could not match are in Unidentified Sightings.":
+   "Tiere ohne eindeutige Zuordnung findest du unter „Unbestimmte Sichtungen“.",
  "Life List Imported": "Liste importiert",
  "New animals: %lld\nNew sightings: %lld\nNew tagged animals: %lld": "Neue Tiere: %1$lld\nNeue Sichtungen: %2$lld\nNeu getaggte Tiere: %3$lld",
  "This file is not an Animal Guide life list.": "Diese Datei ist keine Liste aus Animal Guide.",

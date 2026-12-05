@@ -28,6 +28,19 @@ struct LifeListArchive: Codable, Sendable {
         var notes: String?
         var photos: [PhotoEntry]?
 
+        init(backupID: UUID, date: Date?, countryCode: String?, location: String?, latitude: Double?,
+             longitude: Double?, createdAt: Date, notes: String?) {
+            self.backupID = backupID
+            self.date = date
+            self.countryCode = countryCode
+            self.location = location
+            self.latitude = latitude
+            self.longitude = longitude
+            self.createdAt = createdAt
+            self.notes = notes
+            photos = nil
+        }
+
         init(_ sighting: Sighting) {
             backupID = sighting.backupID
             date = sighting.date
