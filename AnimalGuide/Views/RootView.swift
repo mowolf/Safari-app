@@ -12,7 +12,6 @@ struct RootView: View {
     @State private var selectedTab = TabID.explore
     @State private var pendingAnimalLink: AnimalLink?
     @State private var presentedAnimalLink: AnimalLink?
-    @State private var isAddingSighting = false
     /// Comma-separated ids of the regions chosen in Explore.
     @AppStorage("selectedRegionIDs") private var selectedRegionIDs = ""
     /// Animals of the selected regions, shared by both tabs (animal pages in the life list
@@ -46,21 +45,7 @@ struct RootView: View {
                 }
                 // A sidebar on iPad and Mac (switchable to tabs), the tab bar on iPhone.
                 .tabViewStyle(.sidebarAdaptable)
-                .tabViewBottomAccessory {
-                    Button {
-                        isAddingSighting = true
-                    } label: {
-                        Label("Add Sighting", systemImage: "plus.circle.fill")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
-                }
-                .sheet(isPresented: $isAddingSighting, onDismiss: openPendingAnimal) {
-                    SightingEditorView()
-                }
+                .tabBarMinimizeBehavior(.onScrollDown)
                 .sheet(item: $presentedAnimalLink, onDismiss: openPendingAnimal) { link in
                     LinkedAnimalView(link: link)
                 }
@@ -74,13 +59,13 @@ struct RootView: View {
             }
         }
         .onOpenURL { url in
-            if let link = AnimalLink(url: url) { pendingAnimalLink = link }
+            if let link = AnimalLink(url: url), link != presentedAnimalLink { pendingAnimalLink = link }
         }
         .task { await library.load() }
     }
 
     private func openPendingAnimal() {
-        guard let pendingAnimalLink, presentedAnimalLink == nil, !isAddingSighting else { return }
+        guard let pendingAnimalLink, presentedAnimalLink == nil else { return }
         presentedAnimalLink = pendingAnimalLink
         self.pendingAnimalLink = nil
     }

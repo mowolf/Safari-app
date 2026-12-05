@@ -112,10 +112,9 @@ struct AnimalDetailView: View {
     }
 
     private var hero: some View {
-        // The page runs under the status bar: make the photo that much taller and crop it
-        // around the part below the bar, so nothing important hides behind it.
+        // One continuous crop fills the hero, including the area behind the status bar.
         let topInset = Self.statusBarInset
-        return TaxonPhotoView(taxonID: animal.id, group: animal.group, style: .hero, topInset: topInset)
+        return TaxonPhotoView(taxonID: animal.id, group: animal.group, style: .hero)
             .frame(maxWidth: .infinity)
             .frame(height: 280 + topInset)
             .clipped()

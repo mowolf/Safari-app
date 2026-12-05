@@ -25,6 +25,7 @@ struct LifeListView: View {
     @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
     @State private var pendingDeletion: [SeenAnimal] = []
     @State private var isShowingFilters = false
+    @State private var isAddingSighting = false
     @Query(sort: \AnimalTag.createdAt) private var tags: [AnimalTag]
 
     /// The wishlist first, then the other tags in the order they were made.
@@ -179,6 +180,9 @@ struct LifeListView: View {
             }
             .searchable(text: $searchText, prompt: "Search your life list")
             .navigationTitle("Life List")
+            .sheet(isPresented: $isAddingSighting) {
+                SightingEditorView()
+            }
             .navigationDestination(for: Int.self) { taxonID in
                 AnimalLoaderView(taxonID: taxonID)
             }
@@ -189,6 +193,11 @@ struct LifeListView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     SettingsButton()
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Add Sighting", systemImage: "plus") {
+                        isAddingSighting = true
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     ListLayoutButton()
