@@ -124,8 +124,8 @@ de = {
  "Colours": "Farben", "Pattern": "Muster", "Landscape": "Landschaft", "Where Was It?": "Wo war es?",
  "Time of Day": "Tageszeit", "Identify an Animal": "Tier bestimmen", "Identify": "Bestimmen", "Reset": "Zurücksetzen",
  "Best Matches": "Beste Treffer", "Possible Matches": "Mögliche Treffer",
- "Showing %lld of %lld animals. Choose more features to narrow the list.":
-   "%1$lld von %2$lld Tieren. Wähle weitere Merkmale, um die Liste einzugrenzen.",
+ "Show More Animals": "Weitere Tiere anzeigen",
+ "Showing %lld of %lld animals.": "%1$lld von %2$lld Tieren.",
  "No Matching Animals": "Keine passenden Tiere",
  "Try fewer features or a neighbouring size.": "Versuche es mit weniger Merkmalen oder einer benachbarten Größe.",
  "What did you see? Size, colour, place …": "Was hast du gesehen? Größe, Farbe, Ort …",

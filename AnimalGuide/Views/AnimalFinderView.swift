@@ -20,6 +20,9 @@ struct FinderResultsDestination: Hashable {
 struct AnimalFinderView: View {
     @Environment(AnimalLibrary.self) private var library
     @Environment(RegionCatalog.self) private var catalog
+    @Environment(SeenStore.self) private var seenStore
+    @AppStorage("hideSeen") private var hideSeen = false
+    @AppStorage("onlyNamed") private var onlyNamed = false
     @State private var criteria: FinderCriteria
     private let similarTo: String?
     /// Shown as the Identify tab: the tab bar stays visible.
@@ -45,10 +48,11 @@ struct AnimalFinderView: View {
     }
 
     var body: some View {
-        let animals = catalog.animals
+        let hidden = hideSeen ? seenStore.ids : []
+        let animals = catalog.animals.filter { !hidden.contains($0.id) && (!onlyNamed || $0.hasCommonName) }
         let results = catalog.traitsLoaded
             ? AnimalFinder(criteria: criteria).results(for: animals, traits: catalog.traits) : []
-        let groupCounts = Dictionary(grouping: animals, by: \.group).mapValues(\.count)
+        let groupCounts = Dictionary(grouping: catalog.animals, by: \.group).mapValues(\.count)
         let groups = AnimalGroup.allCases.filter { groupCounts[$0, default: 0] > 0 }
 
         List {
@@ -164,7 +168,8 @@ struct AnimalFinderView: View {
             .padding(.bottom, 8)
         }
         .sensoryFeedback(.selection, trigger: criteria)
-        .task(id: PreviewInput(criteria: criteria, traitsLoaded: catalog.traitsLoaded, animalCount: animals.count)) {
+        .task(id: PreviewInput(criteria: criteria, traitsLoaded: catalog.traitsLoaded,
+                               animalCount: animals.count, hidden: hidden, onlyNamed: onlyNamed)) {
             guard catalog.traitsLoaded else { return }
             let options: [FinderOption] = groups.map { .group($0) }
                 + AnimalColor.allCases.map { .color($0) }
@@ -208,6 +213,8 @@ struct AnimalFinderView: View {
         let criteria: FinderCriteria
         let traitsLoaded: Bool
         let animalCount: Int
+        let hidden: Set<Int>
+        let onlyNamed: Bool
     }
 
     // MARK: Sections
@@ -402,7 +409,8 @@ struct AnimalFinderResultsView: View {
     /// Animals seen when the list appeared (see `AnimalListView`).
     @State private var hiddenSeen: Set<Int>?
 
-    private static let limit = 300
+    private static let pageSize = 300
+    @State private var visibleLimit = AnimalFinderResultsView.pageSize
 
     private var isFiltering: Bool { hideSeen || onlyNamed }
 
@@ -449,8 +457,9 @@ struct AnimalFinderResultsView: View {
         let isSimilar = criteria.relatedTo != nil
         let confirmed = isSimilar ? results : results.filter(\.isConfirmed)
         let possible = isSimilar ? [] : results.filter { !$0.isConfirmed }
-        let shownPossible = possible.prefix(max(0, Self.limit - confirmed.count))
-        let shown = Array(confirmed.prefix(Self.limit) + shownPossible)
+        let shownConfirmed = confirmed.prefix(visibleLimit)
+        let shownPossible = possible.prefix(visibleLimit - shownConfirmed.count)
+        let shown = Array(shownConfirmed + shownPossible)
         // Sorted by taxonomy: one section per family, like "Mammals – Rodents – Squirrels".
         let taxonomySections = sortOrder == .taxonomy ? TaxonomySection.sections(shown, animal: \.animal) : nil
         let sequence = AnimalSequence((taxonomySections.map { $0.flatMap(\.items) } ?? shown).map(\.animal))
@@ -465,15 +474,6 @@ struct AnimalFinderResultsView: View {
                 }
             }
             if let taxonomySections {
-                if !shown.isEmpty {
-                    Section {} header: {
-                        Text("\(shown.count) animals")
-                    } footer: {
-                        if results.count > Self.limit {
-                            Text("Showing \(Self.limit) of \(results.count) animals. Choose more features to narrow the list.")
-                        }
-                    }
-                }
                 ForEach(taxonomySections) { section in
                     Section(library.taxonomyTitle(section)) {
                         rows(section.items[...], tagsByTaxon: tagsByTaxon, sequence: sequence)
@@ -481,14 +481,10 @@ struct AnimalFinderResultsView: View {
                 }
             } else if !confirmed.isEmpty {
                 Section {
-                    rows(confirmed.prefix(Self.limit), tagsByTaxon: tagsByTaxon, sequence: sequence)
+                    rows(shownConfirmed, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 } header: {
                     Text(isSimilar ? LocalizedStringKey("Most Similar")
                          : criteria.featureCount == 0 ? "Animals" : "Best Matches")
-                } footer: {
-                    if isSimilar && results.count > Self.limit {
-                        Text("Showing \(Self.limit) of \(results.count) animals. Choose more features to narrow the list.")
-                    }
                 }
             }
             if taxonomySections == nil && !shownPossible.isEmpty {
@@ -496,10 +492,17 @@ struct AnimalFinderResultsView: View {
                     rows(shownPossible, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 } header: {
                     Text("Possible Matches")
-                } footer: {
-                    if results.count > Self.limit {
-                        Text("Showing \(Self.limit) of \(results.count) animals. Choose more features to narrow the list.")
+                }
+            }
+            if shown.count < results.count {
+                Section {
+                    Button {
+                        visibleLimit += Self.pageSize
+                    } label: {
+                        Label("Show More Animals", systemImage: "plus.circle")
                     }
+                } footer: {
+                    Text("Showing \(shown.count) of \(results.count) animals.")
                 }
             }
         }
@@ -541,13 +544,18 @@ struct AnimalFinderResultsView: View {
         }
         .task { await catalog.loadTraits() }
         .onAppear { hiddenSeen = seenStore.ids }
-        .onChange(of: hideSeen) { hiddenSeen = seenStore.ids }
+        .onChange(of: hideSeen) {
+            hiddenSeen = seenStore.ids
+            visibleLimit = Self.pageSize
+        }
+        .onChange(of: onlyNamed) { visibleLimit = Self.pageSize }
+        .onChange(of: sortOrder) { visibleLimit = Self.pageSize }
         .toolbar(.hidden, for: .tabBar)
         .unmarkSeenConfirmation($pendingUnmark)
         .sheet(isPresented: $isShowingFilters) {
             AnimalFilterSheet(hideSeen: $hideSeen,
                               onlyNamed: $onlyNamed,
-                              resultCount: min(results.count, Self.limit),
+                              resultCount: results.count,
                               isFiltering: isFiltering,
                               clearAll: clearFilters)
         }

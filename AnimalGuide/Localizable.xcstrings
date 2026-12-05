@@ -5342,6 +5342,16 @@
         }
       }
     },
+    "Show More Animals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Tiere anzeigen"
+          }
+        }
+      }
+    },
     "Show More Sounds": {
       "localizations": {
         "de": {
@@ -5392,12 +5402,12 @@
         }
       }
     },
-    "Showing %lld of %lld animals. Choose more features to narrow the list.": {
+    "Showing %lld of %lld animals.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld von %2$lld Tieren. Wähle weitere Merkmale, um die Liste einzugrenzen."
+            "value": "%1$lld von %2$lld Tieren."
           }
         }
       }
