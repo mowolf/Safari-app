@@ -16,6 +16,8 @@ struct LifeListView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \SeenAnimal.seenAt, order: .reverse) private var records: [SeenAnimal]
+    @Query(filter: #Predicate<Sighting> { $0.needsIdentification })
+    private var unidentifiedSightings: [Sighting]
     @State private var searchText = ""
     @State private var groupFilter: AnimalGroup?
     @State private var tagFilter: AnimalTag?
@@ -68,6 +70,19 @@ struct LifeListView: View {
                 if !records.isEmpty {
                     Section {
                         LifeListSummary(records: records)
+                    }
+                }
+                if searchText.isEmpty && !unidentifiedSightings.isEmpty {
+                    Section {
+                        NavigationLink {
+                            UnidentifiedSightingsView()
+                        } label: {
+                            LabeledContent {
+                                Text(unidentifiedSightings.count.formatted())
+                            } label: {
+                                Label("Unidentified Sightings", systemImage: "binoculars")
+                            }
+                        }
                     }
                 }
                 if searchText.isEmpty {

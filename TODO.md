@@ -6,8 +6,14 @@ sighting notes and photos.
 
 ## Feature ideas
 
-- **Trip mode.** Group sightings into trips (e.g. "Kenya 2026") with dates, a map of the
-  trip's sightings and a trip summary (new animals, totals per group).
+- **Trip packs.** Save dates, regions, a wishlist and offline downloads for a trip. Show
+  its sightings on a map, along with new species and a trip summary.
+- **Optional iNaturalist verification.** Let people link a sighting to an existing
+  iNaturalist observation first. Later offer account connection and opt-in submission
+  with a photo and location review. Show iNaturalist's identification and Research
+  Grade separately from the name saved in Animal Guide.
+- **Camera and photo export.** Take a photo from the sighting editor and offer to save
+  a copy to Photos.
 - **Share card.** Render an animal (photo, name, date and place seen) or the life list total
   as an image for sharing on social media.
 - **Photo identification.** Pick a photo from the camera roll and suggest animals, combined
@@ -17,8 +23,6 @@ sighting notes and photos.
 - **Checklists and badges.** Lists such as the Big Five, the "Ugly Five" or the endemic birds
   of a country, with progress and a badge when complete.
 
-- **Camera in the sighting editor.** Photos come from the photo library; a "Take Photo"
-  button (needs a camera usage description) would save a step in the field.
 
 ## Before App Store submission
 

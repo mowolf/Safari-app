@@ -8,6 +8,15 @@ de = {
  "All %lld species": "Alle %lld Arten", "All of %@": "Ganz %@", "All seen": "Alle gesehen",
  "Amphibians": "Amphibien", "Animal Groups": "Tiergruppen", "Animal Guide": "Animal Guide",
  "Animal Not Found": "Tier nicht gefunden",
+ "Animal": "Tier", "Unidentified": "Unbestimmt",
+ "Clear Identification": "Bestimmung entfernen",
+ "Unidentified Sightings": "Unbestimmte Sichtungen",
+ "No Unidentified Sightings": "Keine unbestimmten Sichtungen",
+ "Identify Sighting": "Sichtung bestimmen", "Animal name": "Tiername",
+ "Search for an Animal": "Tier suchen",
+ "Enter a common or scientific name.": "Gib einen Trivialnamen oder wissenschaftlichen Namen ein.",
+ "Leave the animal unidentified to finish identifying it later in your life list.":
+   "Du kannst die Sichtung unbestimmt lassen und das Tier später in deiner Liste bestimmen.",
  "Animal names and taxonomy come from the iNaturalist taxonomy export. Which animals live in a region is derived from the iNaturalist Open Range Maps (CC BY 4.0), intersected with Natural Earth country borders. Small spill-overs of a range across a border are ignored. Range maps are model estimates, so lists may include vagrants or miss rare species. Photos and sounds are loaded from iNaturalist and belong to their credited authors.":
    "Tiernamen und Taxonomie stammen aus dem Taxonomie-Export von iNaturalist. Welche Tiere in einer Region leben, wird aus den iNaturalist Open Range Maps (CC BY 4.0) und den Ländergrenzen von Natural Earth abgeleitet. Kleine Überlappungen eines Verbreitungsgebiets über eine Grenze werden ignoriert. Verbreitungskarten sind Modellschätzungen, daher können Listen Irrgäste enthalten oder seltene Arten fehlen. Fotos und Tierlaute werden von iNaturalist geladen und gehören den genannten Urhebern.",
  "AnimalGuide.sqlite is not part of the app bundle. Run DataPipeline/build_database.py to create it.":

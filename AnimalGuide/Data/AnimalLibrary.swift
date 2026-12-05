@@ -56,6 +56,10 @@ final class AnimalLibrary {
         try await database?.animal(id: id)
     }
 
+    func searchAnimals(named name: String) async throws -> [Animal] {
+        try await database?.searchAnimals(named: name) ?? []
+    }
+
     func traits(in region: Region) async throws -> [Int: AnimalTraits] {
         try await database?.traits(in: region.id) ?? [:]
     }

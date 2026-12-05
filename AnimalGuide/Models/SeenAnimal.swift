@@ -85,6 +85,8 @@ final class SeenAnimal {
 final class Sighting {
     /// Optional so stores and CloudKit records from before full backups can still open.
     var backupID: UUID?
+    /// Explicitly queued for identification. A nil animal link can also occur during sync.
+    var needsIdentification = false
     var date: Date?
     /// ISO 3166-1 alpha-2 country code.
     var countryCode: String?
@@ -174,8 +176,9 @@ extension ModelContext {
             record = SeenAnimal(animal: animal)
             insert(record)
         }
-        insert(sighting)
+        if sighting.modelContext == nil { insert(sighting) }
         sighting.animal = record
+        sighting.needsIdentification = false
     }
 
     /// Commit a sighting and its photo changes together. Keep the previous store state on failure.

@@ -10,6 +10,8 @@ struct SettingsView: View {
     @Environment(SyncMonitor.self) private var syncMonitor
     @Query private var records: [SeenAnimal]
     @Query private var tags: [AnimalTag]
+    @Query(filter: #Predicate<Sighting> { $0.needsIdentification })
+    private var unidentifiedSightings: [Sighting]
 
     @State private var exportDocument: LifeListDocument?
     @State private var isImporting = false
@@ -22,7 +24,7 @@ struct SettingsView: View {
         let message: String
     }
 
-    private var sightingCount: Int { records.reduce(0) { $0 + $1.allSightings.count } }
+    private var sightingCount: Int { records.reduce(unidentifiedSightings.count) { $0 + $1.allSightings.count } }
 
     private var appVersion: String {
         let info = Bundle.main.infoDictionary
@@ -90,7 +92,7 @@ struct SettingsView: View {
             LabeledContent("Sightings", value: sightingCount.formatted())
             SyncStatusRow(status: syncMonitor.effectiveStatus)
             Button("Export Life List", systemImage: "square.and.arrow.up", action: export)
-                .disabled(records.isEmpty && !tags.contains { !$0.isWishlist || !$0.taxonIDs.isEmpty })
+                .disabled(records.isEmpty && unidentifiedSightings.isEmpty && !tags.contains { !$0.isWishlist || !$0.taxonIDs.isEmpty })
             Button("Import Life List", systemImage: "square.and.arrow.down") { isImporting = true }
         } header: {
             Text("Life List")
@@ -160,7 +162,8 @@ struct SettingsView: View {
 
     private func export() {
         do {
-            exportDocument = LifeListDocument(data: try LifeListArchive(records: records, tags: tags).encoded())
+            let archive = LifeListArchive(records: records, tags: tags, unidentified: unidentifiedSightings)
+            exportDocument = LifeListDocument(data: try archive.encoded())
         } catch {
             alert = AlertMessage(title: String(localized: "Export Failed"), message: error.localizedDescription)
         }

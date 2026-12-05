@@ -183,6 +183,23 @@ actor AnimalDatabase {
             """, bindings: [.int(id), .text(languageCode)], map: Self.animal).first
     }
 
+    /// Local catalog search for attaching an animal to a sighting without a network connection.
+    func searchAnimals(named name: String) throws -> [Animal] {
+        try query("""
+            SELECT \(animalColumns)
+            FROM taxon t
+            LEFT JOIN vernacular_name v ON v.taxon_id = t.id AND v.language = ?2
+            WHERE instr(lower(t.scientific_name), lower(?1)) > 0
+               OR instr(lower(t.common_name), lower(?1)) > 0
+               OR instr(lower(v.name), lower(?1)) > 0
+            ORDER BY
+                CASE WHEN lower(?1) IN (lower(t.scientific_name), lower(t.common_name), lower(v.name))
+                     THEN 0 ELSE 1 END,
+                t.observation_count DESC, t.id
+            LIMIT 50
+            """, bindings: [.text(name), .text(languageCode)], map: Self.animal)
+    }
+
     /// Classes, orders and families with their (localized) common names.
     /// Older catalogs without the `higher_taxon` table yield an empty list.
     func higherTaxa() throws -> [HigherTaxon] {

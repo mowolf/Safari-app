@@ -992,6 +992,16 @@
         }
       }
     },
+    "Animal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tier"
+          }
+        }
+      }
+    },
     "Animal Characteristics": {
       "localizations": {
         "de": {
@@ -1058,6 +1068,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tierlisten, Verbreitungskarten und Merkmale sind auf deinem Gerät und funktionieren ohne Verbindung."
+          }
+        }
+      }
+    },
+    "Animal name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiername"
           }
         }
       }
@@ -1634,6 +1654,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Filter zurücksetzen"
+          }
+        }
+      }
+    },
+    "Clear Identification": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestimmung entfernen"
           }
         }
       }
@@ -2381,6 +2411,16 @@
         }
       }
     },
+    "Enter a common or scientific name.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib einen Trivialnamen oder wissenschaftlichen Namen ein."
+          }
+        }
+      }
+    },
     "Europe": {
       "localizations": {
         "de": {
@@ -2982,6 +3022,16 @@
         }
       }
     },
+    "Identify Sighting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtung bestimmen"
+          }
+        }
+      }
+    },
     "Identify an Animal": {
       "localizations": {
         "de": {
@@ -3228,6 +3278,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht gefährdet"
+          }
+        }
+      }
+    },
+    "Leave the animal unidentified to finish identifying it later in your life list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst die Sichtung unbestimmt lassen und das Tier später in deiner Liste bestimmen."
           }
         }
       }
@@ -3841,6 +3901,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine passenden Tiere"
+          }
+        }
+      }
+    },
+    "No Unidentified Sightings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine unbestimmten Sichtungen"
           }
         }
       }
@@ -5031,6 +5101,16 @@
         }
       }
     },
+    "Search for an Animal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tier suchen"
+          }
+        }
+      }
+    },
     "Search your life list": {
       "localizations": {
         "de": {
@@ -6123,6 +6203,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unter der Erde"
+          }
+        }
+      }
+    },
+    "Unidentified": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbestimmt"
+          }
+        }
+      }
+    },
+    "Unidentified Sightings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbestimmte Sichtungen"
           }
         }
       }

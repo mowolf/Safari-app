@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// The life list as a portable JSON file, for backups and moving to another device.
 struct LifeListArchive: Codable, Sendable {
     static let formatName = "animal-guide-life-list"
-    static let currentVersion = 2
+    static let currentVersion = 3
 
     struct Entry: Codable, Sendable {
         var taxonID: Int
@@ -27,6 +27,29 @@ struct LifeListArchive: Codable, Sendable {
         var createdAt: Date?
         var notes: String?
         var photos: [PhotoEntry]?
+
+        init(_ sighting: Sighting) {
+            backupID = sighting.backupID
+            date = sighting.date
+            countryCode = sighting.countryCode
+            location = sighting.location
+            latitude = sighting.latitude
+            longitude = sighting.longitude
+            createdAt = sighting.createdAt
+            notes = sighting.notes
+            photos = sighting.sortedPhotos.map {
+                PhotoEntry(imageData: $0.imageData, thumbnailData: $0.thumbnailData, createdAt: $0.createdAt)
+            }
+        }
+
+        func restore() -> Sighting {
+            let sighting = Sighting(date: date, countryCode: countryCode, location: location,
+                                    latitude: latitude, longitude: longitude)
+            sighting.backupID = backupID
+            if let createdAt { sighting.createdAt = createdAt }
+            sighting.notes = notes
+            return sighting
+        }
     }
 
     struct PhotoEntry: Codable, Sendable {
@@ -58,8 +81,9 @@ struct LifeListArchive: Codable, Sendable {
     var exportedAt = Date.now
     var animals: [Entry]
     var tags: [TagEntry]?
+    var unidentifiedSightings: [SightingEntry]?
 
-    init(records: [SeenAnimal], tags: [AnimalTag] = []) {
+    init(records: [SeenAnimal], tags: [AnimalTag] = [], unidentified: [Sighting] = []) {
         animals = records
             .sorted { $0.seenAt < $1.seenAt }
             .map { record in
@@ -68,21 +92,9 @@ struct LifeListArchive: Codable, Sendable {
                       commonName: record.commonName,
                       group: record.groupRawValue,
                       seenAt: record.seenAt,
-                      sightings: record.sortedSightings.map { sighting in
-                          SightingEntry(backupID: sighting.backupID,
-                                        date: sighting.date,
-                                        countryCode: sighting.countryCode,
-                                        location: sighting.location,
-                                        latitude: sighting.latitude,
-                                        longitude: sighting.longitude,
-                                        createdAt: sighting.createdAt,
-                                        notes: sighting.notes,
-                                        photos: sighting.sortedPhotos.map {
-                                            PhotoEntry(imageData: $0.imageData, thumbnailData: $0.thumbnailData,
-                                                       createdAt: $0.createdAt)
-                                        })
-                      })
+                      sightings: record.sortedSightings.map(SightingEntry.init))
             }
+        unidentifiedSightings = unidentified.sorted { $0.createdAt < $1.createdAt }.map(SightingEntry.init)
         self.tags = tags.sorted { $0.createdAt < $1.createdAt }.map { tag in
             TagEntry(name: tag.name, symbol: tag.symbol, color: tag.colorName, isWishlist: tag.isWishlist,
                      createdAt: tag.createdAt,
@@ -159,6 +171,9 @@ extension ModelContext {
         var result = LifeListArchive.ImportResult()
         let existing = try fetch(FetchDescriptor<SeenAnimal>())
         var byTaxon = Dictionary(existing.map { ($0.taxonID, $0) }, uniquingKeysWith: { first, _ in first })
+        let drafts = try fetch(FetchDescriptor<Sighting>(predicate: #Predicate { $0.needsIdentification }))
+        var draftsByID = Dictionary(drafts.compactMap { sighting in sighting.backupID.map { ($0, sighting) } },
+                                    uniquingKeysWith: { first, _ in first })
 
         for entry in archive.animals {
             let record: SeenAnimal
@@ -175,7 +190,24 @@ extension ModelContext {
                 result.newAnimals += 1
             }
 
-            result.newSightings += importSightings(entry.sightings, for: record)
+            result.newSightings += importSightings(entry.sightings, for: record, draftsByID: &draftsByID)
+        }
+        let identifiedByID = Dictionary(byTaxon.values.flatMap(\.allSightings).compactMap { sighting in
+            sighting.backupID.map { ($0, sighting) }
+        }, uniquingKeysWith: { first, _ in first })
+        for item in archive.unidentifiedSightings ?? [] {
+            let target: Sighting
+            if let id = item.backupID, let existing = identifiedByID[id] ?? draftsByID[id] {
+                target = existing
+            } else {
+                target = item.restore()
+                if target.backupID == nil { target.backupID = UUID() }
+                target.needsIdentification = true
+                insert(target)
+                if let id = target.backupID { draftsByID[id] = target }
+                result.newSightings += 1
+            }
+            importPhotos(item.photos ?? [], for: target)
         }
         result.newTaggedAnimals = try importTags(archive.tags ?? [])
         try save()
@@ -183,7 +215,8 @@ extension ModelContext {
         return result
     }
 
-    private func importSightings(_ entries: [LifeListArchive.SightingEntry], for record: SeenAnimal) -> Int {
+    private func importSightings(_ entries: [LifeListArchive.SightingEntry], for record: SeenAnimal,
+                                 draftsByID: inout [UUID: Sighting]) -> Int {
         var added = 0
         let existing = record.allSightings
         var byBackupID = Dictionary(existing.compactMap { sighting in
@@ -197,6 +230,10 @@ extension ModelContext {
             let target: Sighting
             if let id = item.backupID, let exact = byBackupID[id] {
                 target = exact
+            } else if let id = item.backupID, let draft = draftsByID.removeValue(forKey: id) {
+                target = draft
+                target.animal = record
+                target.needsIdentification = false
             } else if let legacy = byDetails[details]?.first(where: { sighting in
                 !matched.contains(sighting.persistentModelID)
                     && (item.backupID == nil || sighting.backupID == nil)
@@ -205,11 +242,7 @@ extension ModelContext {
                 target = legacy
                 if let id = item.backupID { target.backupID = id }
             } else {
-                target = Sighting(date: item.date, countryCode: item.countryCode, location: item.location,
-                                  latitude: item.latitude, longitude: item.longitude)
-                target.backupID = item.backupID
-                if let createdAt = item.createdAt { target.createdAt = createdAt }
-                target.notes = item.notes
+                target = item.restore()
                 insert(target)
                 target.animal = record
                 added += 1

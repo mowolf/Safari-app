@@ -3,7 +3,7 @@ import SwiftData
 
 /// Adds or edits one sighting: an optional date, GPS position, country and place.
 struct SightingEditorView: View {
-    let animal: Animal
+    var animal: Animal? = nil
     /// The sighting to edit, or nil to add a new one.
     var sighting: Sighting?
     /// Countries where the animal lives, offered first in the country picker.
@@ -11,6 +11,8 @@ struct SightingEditorView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @State private var identifiedAnimal: Animal?
+    @State private var didLoad = false
     @State private var hasDate = true
     @State private var date = Date.now
     @State private var countryCode: String?
@@ -29,6 +31,24 @@ struct SightingEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if animal == nil {
+                    Section {
+                        NavigationLink {
+                            SightingAnimalPicker(selection: $identifiedAnimal)
+                        } label: {
+                            LabeledContent("Animal") {
+                                Text(identifiedAnimal?.displayName ?? String(localized: "Unidentified"))
+                            }
+                        }
+                        if identifiedAnimal != nil {
+                            Button("Clear Identification", systemImage: "xmark.circle") {
+                                identifiedAnimal = nil
+                            }
+                        }
+                    } footer: {
+                        Text("Leave the animal unidentified to finish identifying it later in your life list.")
+                    }
+                }
                 Section {
                     Toggle("Date", systemImage: "calendar", isOn: $hasDate.animation())
                     if hasDate {
@@ -132,6 +152,8 @@ struct SightingEditorView: View {
     }
 
     private func load() {
+        guard !didLoad else { return }
+        didLoad = true
         guard let sighting else { return }
         hasDate = sighting.date != nil
         date = sighting.date ?? .now
@@ -205,8 +227,13 @@ struct SightingEditorView: View {
         let target = sighting ?? Sighting()
         do {
             try modelContext.saveSightingChanges {
-                if sighting == nil {
-                    try modelContext.insertSighting(target, for: animal)
+                if let selected = animal ?? identifiedAnimal {
+                    if sighting == nil || target.needsIdentification {
+                        try modelContext.insertSighting(target, for: selected)
+                    }
+                } else if sighting == nil {
+                    target.needsIdentification = true
+                    modelContext.insert(target)
                 }
                 target.date = hasDate ? Calendar.current.startOfDay(for: date) : nil
                 target.countryCode = countryCode

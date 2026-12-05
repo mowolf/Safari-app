@@ -74,6 +74,10 @@ base for a safari and wildlife app.
   photo library. Photos are scaled to 2048 px and stored with the life list (synced through
   iCloud as CloudKit assets); a photo's date and GPS position fill in an empty date or location.
   The animal page shows your photos, and the life list uses your own photo as the thumbnail.
+- **Unidentified sightings.** Tap **Add Sighting** above the tab bar to save a date, place,
+  photos and notes offline, with or without choosing an animal. Open **Unidentified
+  Sightings** in the life list to identify it later using the bundled catalog. Backups
+  include these sightings and their photos.
 - **Home screen widget.** Shows how many animals of the selected region you have seen
   (small, medium and lock screen sizes); the medium size adds photos of the latest animals.
   The app writes the widget's data into a shared App Group container.
