@@ -56,6 +56,9 @@ struct LifeListFilterSheet: View {
                 .padding(.bottom, 8)
             }
         }
+        .task(id: isLocating) {
+            if isLocating { await useCurrentLocation() }
+        }
     }
 
     private var locationSection: some View {
@@ -76,10 +79,8 @@ struct LifeListFilterSheet: View {
                 LabeledContent("Coordinates", value: point.formatted)
                 Button("Remove Pin", systemImage: "mappin.slash") { filters.location.point = nil }
             }
-            Button {
-                Task { await useCurrentLocation() }
-            } label: {
-                Label("Use Current Location", systemImage: "location.fill")
+            Button("Use Current Location", systemImage: "location.fill") {
+                isLocating = true
             }
             .disabled(isLocating)
             NavigationLink {
@@ -183,13 +184,14 @@ struct LifeListFilterSheet: View {
     }
 
     private func useCurrentLocation() async {
-        isLocating = true
         locationError = nil
         defer { isLocating = false }
         do {
-            filters.location.point = try await LocationLookup.currentPosition()
+            let point = try await LocationLookup.currentPosition()
+            try Task.checkCancellation()
+            filters.location.point = point
         } catch {
-            locationError = error.localizedDescription
+            if !Task.isCancelled { locationError = error.localizedDescription }
         }
     }
 }

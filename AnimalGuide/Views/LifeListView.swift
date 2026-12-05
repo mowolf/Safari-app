@@ -209,6 +209,7 @@ struct LifeListView: View {
             }
             .searchable(text: $searchText, prompt: "Search your life list")
             .navigationTitle("Life List")
+            .navigationBarTitleDisplayMode(.inline)
             .task(id: records.map(\.taxonID).sorted()) {
                 let ids = records.map(\.taxonID)
                 async let taxonomy = library.taxonomy(for: ids)
