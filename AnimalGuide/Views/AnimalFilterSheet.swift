@@ -80,6 +80,21 @@ extension ActiveFilter {
             filters.append(ActiveFilter(id: "location", title: location.title, symbol: "mappin.and.ellipse",
                                         color: .accentColor) { catalog.clearLocationFilter() })
         }
+        let traits = catalog.traitFilters
+        func add<Value>(_ value: Value?, key: WritableKeyPath<BrowseTraitFilters, Value?>,
+                        id: String, title: (Value) -> String, symbol: String) {
+            guard let value else { return }
+            filters.append(ActiveFilter(id: id, title: title(value), symbol: symbol, color: .habitat) {
+                catalog.traitFilters[keyPath: key] = nil
+            })
+        }
+        add(traits.habitat, key: \.habitat, id: "habitat", title: { $0.title }, symbol: traits.habitat?.symbol ?? "tree")
+        add(traits.biome, key: \.biome, id: "biome", title: { $0.title }, symbol: "globe")
+        add(traits.activity, key: \.activity, id: "activity", title: { $0.title }, symbol: traits.activity?.symbol ?? "sun.max")
+        add(traits.colour, key: \.colour, id: "colour", title: { $0.title }, symbol: "paintpalette")
+        add(traits.pattern, key: \.pattern, id: "pattern", title: { $0.title }, symbol: traits.pattern?.symbol ?? "circle.grid.3x3")
+        add(traits.lifestyle, key: \.lifestyle, id: "lifestyle", title: { $0.title }, symbol: traits.lifestyle?.symbol ?? "pawprint")
+        add(traits.size, key: \.size, id: "size", title: { $0.title }, symbol: "ruler")
         return filters
     }
 }
@@ -151,8 +166,7 @@ struct ActiveFilterChip: View {
 /// the bottom button shows the resulting count.
 struct AnimalFilterSheet: View {
     var groups: (counts: [AnimalGroup: Int], selection: Binding<AnimalGroup?>)?
-    /// Habitat chips (the catalog's habitat filter); needs the catalog's traits.
-    var habitatCounts: [HabitatFilter: Int]?
+    var showsTraitFilters = false
     var tags: (tags: [AnimalTag], counts: [PersistentIdentifier: Int], selection: Binding<AnimalTag?>)?
     /// The catalog's endemic and location filters.
     var showsRegionFilters = false
@@ -189,26 +203,12 @@ struct AnimalFilterSheet: View {
                     }
                 }
 
-                if let habitatCounts, let catalog {
-                    Section("Habitat") {
-                        if catalog.traitsLoaded {
-                            FlowLayout(spacing: 8) {
-                                ForEach(HabitatFilter.allCases.filter {
-                                    habitatCounts[$0, default: 0] > 0 || catalog.habitatFilter == $0
-                                }) { habitat in
-                                    FilterChip(title: habitat.title, symbol: habitat.symbol,
-                                               count: habitatCounts[habitat, default: 0], color: .habitat,
-                                               isSelected: catalog.habitatFilter == habitat) {
-                                        withAnimation(.snappy) {
-                                            catalog.habitatFilter = catalog.habitatFilter == habitat ? nil : habitat
-                                        }
-                                    }
-                                }
-                            }
-                            .padding(.vertical, 4)
-                        } else {
-                            ProgressView()
-                                .frame(maxWidth: .infinity)
+                if showsTraitFilters, let catalog {
+                    if catalog.traitsLoaded {
+                        BrowseTraitFilterFields(selection: Bindable(catalog).traitFilters)
+                    } else {
+                        Section("Animal Characteristics") {
+                            ProgressView().frame(maxWidth: .infinity)
                         }
                     }
                 }
@@ -291,7 +291,41 @@ struct AnimalFilterSheet: View {
                 .padding(.bottom, 8)
             }
         }
+        .task {
+            if showsTraitFilters { await catalog?.loadTraits() }
+        }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+}
+
+
+private struct BrowseTraitFilterFields: View {
+    @Binding var selection: BrowseTraitFilters
+
+    var body: some View {
+        Section {
+            picker("Habitat", HabitatFilter.allCases, $selection.habitat) { $0.title }
+            picker("Biome", Biome.allCases, $selection.biome) { $0.title }
+            picker("Time of Day", Activity.allCases, $selection.activity) { $0.title }
+            picker("Colour", AnimalColor.allCases, $selection.colour) { $0.title }
+            picker("Pattern", AnimalPattern.allCases, $selection.pattern) { $0.title }
+            picker("Where It Lives", Lifestyle.allCases, $selection.lifestyle) { $0.title }
+            picker("Size", SizeClass.allCases, $selection.size) { $0.title }
+        } header: {
+            Text("Animal Characteristics")
+        } footer: {
+            Text("Only animals with known matching characteristics are shown.")
+        }
+    }
+
+    private func picker<Value: Hashable>(_ label: LocalizedStringKey, _ values: [Value],
+                                         _ selection: Binding<Value?>, title: @escaping (Value) -> String) -> some View {
+        Picker(label, selection: selection) {
+            Text("Any").tag(nil as Value?)
+            ForEach(values, id: \.self) { value in
+                Text(title(value)).tag(Optional(value))
+            }
+        }
     }
 }

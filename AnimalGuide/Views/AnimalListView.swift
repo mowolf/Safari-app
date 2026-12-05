@@ -43,15 +43,10 @@ struct AnimalListView: View {
 
     /// The group chips only show in lists that mix groups.
     private var groupFilter: AnimalGroup? { node.group == nil ? catalog.listGroupFilter : nil }
-    private var habitatFilter: HabitatFilter? { catalog.habitatFilter }
 
     /// The filters that are on, except the group (its chips are always visible).
     private var activeFilters: [ActiveFilter] {
-        var filters: [ActiveFilter] = []
-        if let habitatFilter {
-            filters.append(.habitat(habitatFilter) { catalog.habitatFilter = nil })
-        }
-        filters += ActiveFilter.region(catalog)
+        var filters = ActiveFilter.region(catalog)
         if hideSeen { filters.append(.hideSeen { hideSeen = false }) }
         if onlyNamed { filters.append(.onlyNamed { onlyNamed = false }) }
         return filters
@@ -62,7 +57,7 @@ struct AnimalListView: View {
     private func clearFilters() {
         withAnimation {
             if node.group == nil { catalog.listGroupFilter = nil }
-            catalog.habitatFilter = nil
+            catalog.traitFilters = BrowseTraitFilters()
             catalog.endemicOnly = false
             if catalog.locationFilter != nil { catalog.clearLocationFilter() }
             hideSeen = false
@@ -70,10 +65,7 @@ struct AnimalListView: View {
         }
     }
 
-    /// The habitat filter needs the traits, which are loaded on first use.
-    private var isLoadingHabitats: Bool { habitatFilter != nil && !catalog.traitsLoaded }
-
-    /// Every filter except the group and habitat chips (which count against this).
+    /// Every filter except the group chips (which count against this).
     private func baseAnimals(_ animals: [Animal]) -> [Animal] {
         // Only reads the life list (and redraws with it) before `hiddenSeen` is taken.
         let hidden = hideSeen ? (hiddenSeen ?? seenStore.ids) : []
@@ -133,8 +125,7 @@ struct AnimalListView: View {
         let animals = catalog.animals(in: node)
         let base = baseAnimals(animals)
         let inGroup = groupFilter.map { group in base.filter { $0.group == group } } ?? base
-        let visible = isLoadingHabitats ? []
-            : sorted(habitatFilter.map { habitat in inGroup.filter { habitat.matches(catalog.traits[$0.id]) } } ?? inGroup)
+        let visible = catalog.isLoadingTraitFilters ? [] : sorted(inGroup)
         let sequence = AnimalSequence(visible)
         let sections = letterSections(visible)
         let groupCounts: [AnimalGroup: Int] = base.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
@@ -195,18 +186,10 @@ struct AnimalListView: View {
         }
         .listSectionIndexVisibility(sections == nil ? .hidden : .visible)
         .overlay {
-            if catalog.isLoading || isLoadingHabitats {
+            if catalog.isLoading || catalog.isLoadingTraitFilters {
                 ProgressView()
             } else if visible.isEmpty {
-                if let habitatFilter, searchText.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Animals in This Habitat", systemImage: habitatFilter.symbol)
-                    } description: {
-                        Text("None of these animals are known to live in this habitat.")
-                    } actions: {
-                        Button("Show All Habitats") { catalog.habitatFilter = nil }
-                    }
-                } else if catalog.locationFilter != nil && searchText.isEmpty {
+                if catalog.locationFilter != nil && searchText.isEmpty && catalog.traitFilters.isEmpty {
                     ContentUnavailableView {
                         Label("No Animals Here", systemImage: "mappin.slash")
                     } description: {
@@ -214,7 +197,7 @@ struct AnimalListView: View {
                     } actions: {
                         Button("Show All Animals") { catalog.clearLocationFilter() }
                     }
-                } else if catalog.endemicOnly && searchText.isEmpty {
+                } else if catalog.endemicOnly && searchText.isEmpty && catalog.traitFilters.isEmpty {
                     ContentUnavailableView {
                         Label("No Endemic Animals", systemImage: "star.slash")
                     } description: {
@@ -238,8 +221,7 @@ struct AnimalListView: View {
         .onAppear { hiddenSeen = seenStore.ids }
         .onChange(of: hideSeen) { hiddenSeen = seenStore.ids }
         .task {
-            // For the habitat chips and their counts.
-            await catalog.loadTraits()
+            if !catalog.traitFilters.isEmpty { await catalog.loadTraits() }
         }
         .unmarkSeenConfirmation($pendingUnmark)
         .searchable(text: $searchText, prompt: "Search \(title)")
@@ -258,7 +240,7 @@ struct AnimalListView: View {
         .sheet(isPresented: $isShowingFilters) {
             AnimalFilterSheet(groups: node.group == nil
                                 ? (counts: groupCounts, selection: Bindable(catalog).listGroupFilter) : nil,
-                              habitatCounts: habitatCounts(inGroup),
+                              showsTraitFilters: true,
                               showsRegionFilters: true,
                               hideSeen: $hideSeen,
                               onlyNamed: $onlyNamed,
@@ -268,16 +250,7 @@ struct AnimalListView: View {
         }
     }
 
-    private func habitatCounts(_ animals: [Animal]) -> [HabitatFilter: Int] {
-        var counts: [HabitatFilter: Int] = [:]
-        for animal in animals {
-            guard let traits = catalog.traits[animal.id] else { continue }
-            for habitat in HabitatFilter.allCases where habitat.matches(traits) {
-                counts[habitat, default: 0] += 1
-            }
-        }
-        return counts
-    }
+
 
     private func rows(_ animals: [Animal], tagsByTaxon: [Int: [AnimalTag]],
                       sequence: AnimalSequence) -> some View {

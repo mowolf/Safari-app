@@ -17,7 +17,10 @@ final class RegionCatalog {
     /// Group and habitat chosen in the species lists; kept while the regions stay selected,
     /// so a list opened again (or returned to) shows the same animals.
     var listGroupFilter: AnimalGroup?
-    var habitatFilter: HabitatFilter?
+    var traitFilters = BrowseTraitFilters() {
+        didSet { nodeCache.removeAll() }
+    }
+    var isLoadingTraitFilters: Bool { !traitFilters.isEmpty && !traitsLoaded }
     /// Traits of the animals, loaded on first use by the animal finder or the habitat chips.
     private(set) var traits: [Int: AnimalTraits] = [:]
     private(set) var traitsLoaded = false
@@ -37,6 +40,7 @@ final class RegionCatalog {
     private struct CacheKey: Hashable {
         let node: BrowseNode
         let endemicOnly: Bool
+        let applyingTraits: Bool
     }
 
     @ObservationIgnored private var nodeCache: [CacheKey: [Animal]] = [:]
@@ -95,14 +99,16 @@ final class RegionCatalog {
         }
     }
 
-    /// Animals belonging to a node (honouring the endemic and location filters), most observed first.
-    func animals(in node: BrowseNode) -> [Animal] {
+    /// Animals belonging to a node, with the current browse filters, most observed first.
+    func animals(in node: BrowseNode, applyingTraits: Bool = true) -> [Animal] {
         let atLocation = locationFilter?.taxonIDs
-        if node == .root && !endemicOnly && atLocation == nil { return animals }
-        let key = CacheKey(node: node, endemicOnly: endemicOnly)
+        let matchTraits = applyingTraits && !traitFilters.isEmpty && traitsLoaded
+        if node == .root && !endemicOnly && atLocation == nil && !matchTraits { return animals }
+        let key = CacheKey(node: node, endemicOnly: endemicOnly, applyingTraits: matchTraits)
         if let cached = nodeCache[key] { return cached }
         let result = animals.filter {
             node.matches($0) && (!endemicOnly || isEndemic($0)) && (atLocation?.contains($0.id) ?? true)
+                && (!matchTraits || traitFilters.matches($0, traits: traits[$0.id]))
         }
         nodeCache[key] = result
         return result
@@ -116,6 +122,7 @@ final class RegionCatalog {
             merged.merge(regionTraits) { first, _ in first }
         }
         traits = merged
+        nodeCache.removeAll()
         traitsLoaded = true
     }
 

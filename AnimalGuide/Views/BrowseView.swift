@@ -68,8 +68,11 @@ struct BrowseView: View {
             }
         }
         .overlay {
-            if catalog.isLoading {
+            if catalog.isLoading || catalog.isLoadingTraitFilters {
                 ProgressView()
+            } else if animals.isEmpty && !catalog.traitFilters.isEmpty && query.isEmpty {
+                ContentUnavailableView("No Animals", systemImage: "pawprint",
+                                       description: Text("No animals match the current filters."))
             } else if animals.isEmpty && catalog.locationFilter != nil && query.isEmpty && !isRoot {
                 ContentUnavailableView("No Animals Here", systemImage: "mappin.slash",
                                        description: Text("None of these animals live at this place."))
@@ -80,6 +83,9 @@ struct BrowseView: View {
                 ContentUnavailableView("Could Not Load Animals", systemImage: "exclamationmark.triangle",
                                        description: Text(error))
             }
+        }
+        .task(id: catalog.traitFilters.isEmpty) {
+            if !catalog.traitFilters.isEmpty { await catalog.loadTraits() }
         }
         .unmarkSeenConfirmation($pendingUnmark)
         .searchable(text: $searchText,
@@ -111,7 +117,7 @@ struct BrowseView: View {
                 changeRegion?()
             }
         }) {
-            AnimalFilterSheet(showsRegionFilters: true,
+            AnimalFilterSheet(showsTraitFilters: true, showsRegionFilters: true,
                               changeRegion: changeRegion == nil ? nil : { changesRegionAfterFilters = true } as () -> Void,
                               resultCount: animals.count,
                               isFiltering: isFiltering,
@@ -121,11 +127,12 @@ struct BrowseView: View {
 
     // MARK: Filters
 
-    private var isFiltering: Bool { catalog.endemicOnly || catalog.locationFilter != nil }
+    private var isFiltering: Bool { catalog.endemicOnly || catalog.locationFilter != nil || !catalog.traitFilters.isEmpty }
 
     private func clearFilters() {
         withAnimation {
             catalog.endemicOnly = false
+            catalog.traitFilters = BrowseTraitFilters()
             if catalog.locationFilter != nil { catalog.clearLocationFilter() }
         }
     }

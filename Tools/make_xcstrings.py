@@ -130,6 +130,9 @@ de = {
  "None of these animals are known to live in this habitat.": "Von keinem dieser Tiere ist bekannt, dass es in diesem Lebensraum lebt.",
  "Choose what you remember about the animal. Animals that live in %@ are ranked by how well they match; you can skip anything you're unsure about.":
    "Wähle, woran du dich bei dem Tier erinnerst. Die Tiere, die in %@ leben, werden danach sortiert, wie gut sie passen; was du nicht sicher weißt, kannst du auslassen.",
+ "Any": "Beliebig", "Biome": "Biom", "Colour": "Farbe",
+ "Only animals with known matching characteristics are shown.":
+   "Es werden nur Tiere mit bekannten passenden Merkmalen angezeigt.",
  "Animal Group": "Tiergruppe", "Size": "Größe",
  "Sizes are relative to the animal group: a large bird is duck-sized, a large insect is a big beetle.":
    "Größen beziehen sich auf die Tiergruppe: Ein großer Vogel ist so groß wie eine Ente, ein großes Insekt wie ein großer Käfer.",

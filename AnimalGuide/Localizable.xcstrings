@@ -1153,6 +1153,16 @@
         }
       }
     },
+    "Any": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beliebig"
+          }
+        }
+      }
+    },
     "Any Habitat": {
       "localizations": {
         "de": {
@@ -1271,6 +1281,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beste Treffer"
+          }
+        }
+      }
+    },
+    "Biome": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biom"
           }
         }
       }
@@ -4256,6 +4276,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Es passen nur Tiere, deren Verbreitungskarte diesen Ort enthält. Tiere ohne Verbreitungskarte bleiben als mögliche Treffer in der Liste."
+          }
+        }
+      }
+    },
+    "Only animals with known matching characteristics are shown.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es werden nur Tiere mit bekannten passenden Merkmalen angezeigt."
           }
         }
       }

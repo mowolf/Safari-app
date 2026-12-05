@@ -34,6 +34,7 @@ struct OfflinePackView: View {
             let copy = RegionCatalog(regions: catalog.regions)
             await copy.load(using: library)
             copy.endemicOnly = catalog.endemicOnly
+            copy.traitFilters = catalog.traitFilters
             if let point = catalog.locationFilter?.point { copy.filter(at: point) }
             packCatalog = copy
         }
@@ -63,7 +64,9 @@ struct OfflinePackForm: View {
     private var groupFilter: AnimalGroup? { catalog.listGroupFilter }
 
     /// The region's animals after the endemic and location filters (all groups).
-    private var regionAnimals: [Animal] { catalog.animals(in: .root) }
+    private var regionAnimals: [Animal] {
+        catalog.isLoadingTraitFilters ? [] : catalog.animals(in: .root)
+    }
 
     /// The animals left after every filter, most observed first.
     private var filteredAnimals: [Animal] {
@@ -151,10 +154,13 @@ struct OfflinePackForm: View {
         }
         .sheet(isPresented: $isShowingFilters) {
             AnimalFilterSheet(groups: (counts: groupCounts, selection: Bindable(catalog).listGroupFilter),
-                              showsRegionFilters: true,
+                              showsTraitFilters: true, showsRegionFilters: true,
                               resultCount: filteredAnimals.count,
                               isFiltering: isFiltering,
                               clearAll: clearFilters)
+        }
+        .task(id: catalog.traitFilters.isEmpty) {
+            if !catalog.traitFilters.isEmpty { await catalog.loadTraits() }
         }
         .task(id: selectedAnimals.map(\.id)) { await refreshSavedCount() }
         .onChange(of: includeSounds) {
@@ -177,6 +183,7 @@ struct OfflinePackForm: View {
         withAnimation {
             catalog.listGroupFilter = nil
             catalog.endemicOnly = false
+            catalog.traitFilters = BrowseTraitFilters()
             if catalog.locationFilter != nil { catalog.clearLocationFilter() }
         }
     }
