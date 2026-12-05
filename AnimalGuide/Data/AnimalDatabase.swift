@@ -267,6 +267,23 @@ actor AnimalDatabase {
         return Dictionary(rows, uniquingKeysWith: { first, _ in first })
     }
 
+    /// Catalog traits for saved animals, including those outside the selected regions.
+    func traits(for ids: [Int]) throws -> [Int: AnimalTraits] {
+        guard hasTraits else { return [:] }
+        var result: [Int: AnimalTraits] = [:]
+        for start in stride(from: 0, to: ids.count, by: 500) {
+            try Task.checkCancellation()
+            let batch = ids[start..<min(start + 500, ids.count)]
+            let placeholders = batch.map { _ in "?" }.joined(separator: ",")
+            let rows = try query("""
+                SELECT \(traitColumns) FROM taxon_trait tt
+                WHERE tt.taxon_id IN (\(placeholders))
+                """, bindings: batch.map { .int($0) }) { ($0.int(0), Self.traits($0)) }
+            for (id, value) in rows { result[id] = value }
+        }
+        return result
+    }
+
     func traits(for taxonID: Int) throws -> AnimalTraits? {
         guard hasTraits else { return nil }
         guard var traits = try query("SELECT \(traitColumns) FROM taxon_trait tt WHERE tt.taxon_id = ?1",

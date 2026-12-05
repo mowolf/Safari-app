@@ -2622,6 +2622,16 @@
         }
       }
     },
+    "Filters use recorded sightings. A map pin shows sightings within 30 km.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Filter verwenden aufgezeichnete Sichtungen. Ein Kartenpunkt zeigt Sichtungen im Umkreis von 30 km."
+          }
+        }
+      }
+    },
     "Find Similar Animals": {
       "localizations": {
         "de": {

@@ -108,7 +108,7 @@ final class RegionCatalog {
         if let cached = nodeCache[key] { return cached }
         let result = animals.filter {
             node.matches($0) && (!endemicOnly || isEndemic($0)) && (atLocation?.contains($0.id) ?? true)
-                && (!matchTraits || traitFilters.matches($0, traits: traits[$0.id]))
+                && (!matchTraits || traitFilters.matches(group: $0.group, traits: traits[$0.id]))
         }
         nodeCache[key] = result
         return result

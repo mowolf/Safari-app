@@ -81,12 +81,19 @@ extension ActiveFilter {
             filters.append(ActiveFilter(id: "location", title: location.title, symbol: "mappin.and.ellipse",
                                         color: .accentColor) { catalog.clearLocationFilter() })
         }
-        let traits = catalog.traitFilters
+        filters += traits(Bindable(catalog).traitFilters)
+        return filters
+    }
+
+    @MainActor
+    static func traits(_ selection: Binding<BrowseTraitFilters>) -> [ActiveFilter] {
+        var filters: [ActiveFilter] = []
+        let traits = selection.wrappedValue
         func add<Value>(_ value: Value?, key: WritableKeyPath<BrowseTraitFilters, Value?>,
                         id: String, title: (Value) -> String, symbol: String) {
             guard let value else { return }
             filters.append(ActiveFilter(id: id, title: title(value), symbol: symbol, color: .habitat) {
-                catalog.traitFilters[keyPath: key] = nil
+                selection.wrappedValue[keyPath: key] = nil
             })
         }
         add(traits.habitat, key: \.habitat, id: "habitat", title: { $0.title }, symbol: traits.habitat?.symbol ?? "tree")
@@ -185,54 +192,9 @@ struct AnimalFilterSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let groups {
-                    Section("Animal Group") {
-                        FlowLayout(spacing: 8) {
-                            ForEach(AnimalGroup.allCases.filter {
-                                groups.counts[$0, default: 0] > 0 || groups.selection.wrappedValue == $0
-                            }) { group in
-                                FilterChip(title: group.title, symbol: group.symbol,
-                                           count: groups.counts[group, default: 0], color: group.color,
-                                           isSelected: groups.selection.wrappedValue == group) {
-                                    withAnimation(.snappy) {
-                                        groups.selection.wrappedValue = groups.selection.wrappedValue == group ? nil : group
-                                    }
-                                }
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
-
-                if showsTraitFilters, let catalog {
-                    if catalog.traitsLoaded {
-                        BrowseTraitFilterFields(selection: Bindable(catalog).traitFilters)
-                    } else {
-                        Section("Animal Characteristics") {
-                            ProgressView().frame(maxWidth: .infinity)
-                        }
-                    }
-                }
-
-                if let tags, !tags.tags.isEmpty {
-                    Section("Tag") {
-                        FlowLayout(spacing: 8) {
-                            ForEach(tags.tags) { tag in
-                                FilterChip(title: tag.name, symbol: tag.symbol,
-                                           count: tags.counts[tag.persistentModelID, default: 0],
-                                           color: tag.color.color, isSelected: tags.selection.wrappedValue == tag) {
-                                    withAnimation(.snappy) {
-                                        tags.selection.wrappedValue = tags.selection.wrappedValue == tag ? nil : tag
-                                    }
-                                }
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
-
                 if showsRegionFilters, let catalog {
                     Section("Where") {
+                        LocationFilterRow()
                         if let changeRegion {
                             Button {
                                 changeRegion()
@@ -254,7 +216,52 @@ struct AnimalFilterSheet: View {
                                  : String(localized: "\(catalog.endemicCount) animals live nowhere else"))
                         }
                         .disabled(catalog.endemicCount == 0 && !catalog.endemicOnly)
-                        LocationFilterRow()
+                    }
+                }
+
+                if let groups {
+                    Section("Animal Group") {
+                        FlowLayout(spacing: 8) {
+                            ForEach(AnimalGroup.allCases.filter {
+                                groups.counts[$0, default: 0] > 0 || groups.selection.wrappedValue == $0
+                            }) { group in
+                                FilterChip(title: group.title, symbol: group.symbol,
+                                           count: groups.counts[group, default: 0], color: group.color,
+                                           isSelected: groups.selection.wrappedValue == group) {
+                                    withAnimation(.snappy) {
+                                        groups.selection.wrappedValue = groups.selection.wrappedValue == group ? nil : group
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+
+                if showsTraitFilters, let catalog {
+                    if catalog.traitsLoaded {
+                        TraitFilterTiles(selection: Bindable(catalog).traitFilters)
+                    } else {
+                        Section("Animal Characteristics") {
+                            ProgressView().frame(maxWidth: .infinity)
+                        }
+                    }
+                }
+
+                if let tags, !tags.tags.isEmpty {
+                    Section("Tag") {
+                        FlowLayout(spacing: 8) {
+                            ForEach(tags.tags) { tag in
+                                FilterChip(title: tag.name, symbol: tag.symbol,
+                                           count: tags.counts[tag.persistentModelID, default: 0],
+                                           color: tag.color.color, isSelected: tags.selection.wrappedValue == tag) {
+                                    withAnimation(.snappy) {
+                                        tags.selection.wrappedValue = tags.selection.wrappedValue == tag ? nil : tag
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.vertical, 4)
                     }
                 }
 
@@ -297,36 +304,5 @@ struct AnimalFilterSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-    }
-}
-
-
-private struct BrowseTraitFilterFields: View {
-    @Binding var selection: BrowseTraitFilters
-
-    var body: some View {
-        Section {
-            picker("Habitat", HabitatFilter.allCases, $selection.habitat) { $0.title }
-            picker("Biome", Biome.allCases, $selection.biome) { $0.title }
-            picker("Time of Day", Activity.allCases, $selection.activity) { $0.title }
-            picker("Colour", AnimalColor.allCases, $selection.colour) { $0.title }
-            picker("Pattern", AnimalPattern.allCases, $selection.pattern) { $0.title }
-            picker("Where It Lives", Lifestyle.allCases, $selection.lifestyle) { $0.title }
-            picker("Size", SizeClass.allCases, $selection.size) { $0.title }
-        } header: {
-            Text("Animal Characteristics")
-        } footer: {
-            Text("Only animals with known matching characteristics are shown.")
-        }
-    }
-
-    private func picker<Value: Hashable>(_ label: LocalizedStringKey, _ values: [Value],
-                                         _ selection: Binding<Value?>, title: @escaping (Value) -> String) -> some View {
-        Picker(label, selection: selection) {
-            Text("Any").tag(nil as Value?)
-            ForEach(values, id: \.self) { value in
-                Text(title(value)).tag(Optional(value))
-            }
-        }
     }
 }

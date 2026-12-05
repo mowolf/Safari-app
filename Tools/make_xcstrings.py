@@ -142,6 +142,8 @@ de = {
  "Any": "Beliebig", "Biome": "Biom", "Colour": "Farbe",
  "Only animals with known matching characteristics are shown.":
    "Es werden nur Tiere mit bekannten passenden Merkmalen angezeigt.",
+ "Filters use recorded sightings. A map pin shows sightings within 30 km.":
+   "Die Filter verwenden aufgezeichnete Sichtungen. Ein Kartenpunkt zeigt Sichtungen im Umkreis von 30 km.",
  "Animal Group": "Tiergruppe", "Size": "Größe",
  "Sizes are relative to the animal group: a large bird is duck-sized, a large insect is a big beetle.":
    "Größen beziehen sich auf die Tiergruppe: Ein großer Vogel ist so groß wie eine Ente, ein großes Insekt wie ein großer Käfer.",

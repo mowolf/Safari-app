@@ -12,7 +12,7 @@ struct BrowseTraitFilters: Equatable {
 
     var isEmpty: Bool { self == BrowseTraitFilters() }
 
-    func matches(_ animal: Animal, traits: AnimalTraits?) -> Bool {
+    func matches(group: AnimalGroup, traits: AnimalTraits?) -> Bool {
         guard !isEmpty else { return true }
         guard let traits else { return false }
         if let habitat, !habitat.matches(traits) { return false }
@@ -21,8 +21,8 @@ struct BrowseTraitFilters: Equatable {
         if let colour, !traits.colors.contains(colour) { return false }
         if let pattern, !traits.patterns.contains(pattern) { return false }
         if let lifestyle, !traits.lifestyle.contains(lifestyle),
-           !(lifestyle == .air && animal.group == .birds) { return false }
-        if let size, traits.sizeClass(for: animal.group) != size { return false }
+           !(lifestyle == .air && group == .birds) { return false }
+        if let size, traits.sizeClass(for: group) != size { return false }
         return true
     }
 }

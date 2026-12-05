@@ -644,7 +644,7 @@ private struct TraitSummaryLine: View {
 // MARK: - Selection controls
 
 /// A selectable tile: a big icon above its title (`.large`) or an icon beside it (`.compact`).
-private struct FinderTile: View {
+struct FinderTile: View {
     enum Style { case large, compact }
 
     let title: String
@@ -737,7 +737,7 @@ private struct MatchCount: View {
 }
 
 /// A round colour swatch with its name; a check mark when selected.
-private struct ColorSwatchButton: View {
+struct ColorSwatchButton: View {
     let color: AnimalColor
     let isSelected: Bool
     var effect: FinderPreview.Effect? = nil
