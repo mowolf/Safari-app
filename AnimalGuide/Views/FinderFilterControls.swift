@@ -98,3 +98,38 @@ struct FinderColourSection<Swatch: View>: View {
         }
     }
 }
+
+
+/// A selected location with its map preview and removal action.
+struct FinderLocationCard: View {
+    let point: GeoPoint
+    let title: String
+    var detail: String? = nil
+    let remove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SightingMapPreview(point: point)
+                .frame(width: 72, height: 72)
+                .clipShape(.rect(cornerRadius: 10))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(2)
+                if let detail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Remove Location", systemImage: "xmark.circle.fill") {
+                withAnimation { remove() }
+            }
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            .foregroundStyle(.secondary)
+            .buttonStyle(.borderless)
+        }
+    }
+}

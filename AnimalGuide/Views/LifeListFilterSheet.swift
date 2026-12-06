@@ -81,8 +81,9 @@ struct LifeListFilterSheet: View {
                 Label("Country", systemImage: "flag")
             }
             if let point = filters.location.point {
-                LabeledContent("Coordinates", value: point.formatted)
-                Button("Remove Pin", systemImage: "mappin.slash") { filters.location.point = nil }
+                FinderLocationCard(point: point, title: point.formatted) {
+                    filters.location.point = nil
+                }
             }
             Button("Use Current Location", systemImage: "location.fill") {
                 isLocating = true
@@ -91,7 +92,8 @@ struct LifeListFilterSheet: View {
             NavigationLink {
                 MapLocationPicker(point: $filters.location.point)
             } label: {
-                Label("Choose on Map", systemImage: "map")
+                Label(filters.location.point == nil ? LocalizedStringKey("Choose on Map") : "Change on Map",
+                      systemImage: "map")
             }
             .disabled(isLocating)
             if isLocating { ProgressView() }

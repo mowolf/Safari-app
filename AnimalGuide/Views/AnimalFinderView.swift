@@ -223,26 +223,9 @@ struct AnimalFinderView: View {
     private var locationSection: some View {
         Section {
             if let location = criteria.location {
-                HStack(spacing: 12) {
-                    SightingMapPreview(point: location.point)
-                        .frame(width: 72, height: 72)
-                        .clipShape(.rect(cornerRadius: 10))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(location.title)
-                            .font(.headline)
-                            .lineLimit(2)
-                        Text(String(localized: "\(location.taxonIDs.count) animals with a range map here"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Remove Location", systemImage: "xmark.circle.fill") {
-                        withAnimation { criteria.location = nil }
-                    }
-                    .labelStyle(.iconOnly)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .buttonStyle(.borderless)
+                FinderLocationCard(point: location.point, title: location.title,
+                                   detail: String(localized: "\(location.taxonIDs.count) animals with a range map here")) {
+                    criteria.location = nil
                 }
             }
             if isLocating {
