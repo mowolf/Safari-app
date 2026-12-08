@@ -253,8 +253,16 @@ resumes. The result is `DataPipeline/taxon_sounds.csv.gz` (committed, so `apply`
 network). Each recording is checked again for a CC licence, an attribution and an HTTPS
 file URL. `apply` writes `taxon_sound` (URLs relative to
 `https://static.inaturalist.org/sounds/`) and `taxon_sound_count` (all such observations of
-the species on iNaturalist, so the app can link to more). Run it after `build_database.py`,
-which recreates the catalog.
+the species on iNaturalist, so the app can link to more) to `AnimalSounds.sqlite`.
+
+## Companion files
+
+GitHub refuses files over 100 MB, so tables the app only reads by key are kept out of
+`AnimalGuide.sqlite`: `vernacular_name` is in `AnimalNames.sqlite` and the recording tables
+are in `AnimalSounds.sqlite` (`companions.py` moves them). The app ATTACHes both to the
+catalog connection, so queries name those tables as if they were in the catalog.
+`vernacular_names.py` copies `vernacular_name` back into the catalog while it works and
+moves it out again at the end.
 
 ## Facts read from Wikipedia (`wikipedia_facts.py`)
 
@@ -275,15 +283,15 @@ dataset value always wins, and writes the notes to `taxon_note`.
 | `meta`            | `key`, `value`: `geomodel_version`, `built_at`, `groups`, `languages`, `taxa`, `regions` |
 | `taxon`           | `id` (iNaturalist taxon id), `scientific_name`, `common_name` (English), `rank`, `iconic_group`, `phylum`, `class`, `order`, `family`, `genus`, `region_count` (countries), `observation_count` (iNaturalist observations worldwide), `endemic_country`, `endemic_subregion`, `endemic_continent` (region ids or NULL) |
 | `higher_taxon`    | `id` (iNaturalist taxon id), `rank` (`class`/`order`/`family`), `scientific_name`, `common_name` (English) — the classes, orders and families used by the taxa, for browsing |
-| `vernacular_name` | `taxon_id`, `language`, `name` (non-English names, for taxa and higher taxa; `zh-Hans`/`zh-Hant` for Chinese; more languages and Wikidata gaps from `vernacular_names.py`) |
+| `vernacular_name` | `taxon_id`, `language`, `name` (non-English names, for taxa and higher taxa; `zh-Hans`/`zh-Hant` for Chinese; more languages and Wikidata gaps from `vernacular_names.py`) — in `AnimalNames.sqlite` |
 | `region`          | `key` (integer), `id` (`country:KE`, `subregion:eastern-africa`, `continent:africa`), `kind`, `name`, `iso_code`, `continent`, `subregion`, `parent_id`, `label_lat`, `label_lon`, `taxon_count` |
 | `region_taxon`    | `region_key`, `taxon_id` (indexed both ways), `observation_count` (iNaturalist observations in that region) |
 | `taxon_trait`     | `taxon_id`, `mass_g`, `length_cm`, `length_kind` (`total`/`body`/`svl`/`standard`/`fork`), `wingspan_cm`, `sex_size` (`male_larger`/`female_larger`/`similar`), `sex_looks` (`different`/`similar`), comma lists `colors`, `patterns`, `habitats`, `lifestyle`, `activity`, `diet`, `migration` (1–3), `biomes` (`savanna:62,desert:20`), `lifespan_y`, `young`, `broods_per_year`, `gestation_d`, `incubation_d`, `maturity_d`, `group_size`, `home_range_km2`, `birth` (`eggs`/`live`/`larvae`), `depth_min_m`, `depth_max_m`, `danger` (`venomous`/`bites`/`poisonous`), `iucn_status` (`LC` … `EX`, `DD`), `weaning_d`, `hibernates` (0/1), `elevation_min_m`, `elevation_max_m`, `openness` (`dense`/`semi_open`/`open`), `nest` (`parasite`, `mound`, or nest types then sites), `sources` — written by `build_traits.py` |
 | `taxon_note`      | `taxon_id`, `language` (`en`/`de`), `position`, `kind` (`sexes`/`defence`/`behaviour`/`notable`), `text` — in `AnimalNotes.sqlite`, written by `build_traits.py` from `wikipedia_facts/` |
 | `taxon_plumage`   | `taxon_id`, `position`, `sex` (`male`/`female`/NULL), `morph` (source label or NULL), comma-separated `colors` — illustration palettes read for individual animal pages |
 | `taxon_wiki`      | `taxon_id`, `language`, `title` (Wikipedia article title) — written by `build_links.py` |
-| `taxon_sound`     | `taxon_id`, `position`, `sound_id`, `observation_id`, `url` (relative to `https://static.inaturalist.org/sounds/` unless absolute), `license`, `attribution` — written by `inat_sounds.py` |
-| `taxon_sound_count` | `taxon_id`, `observations` (iNaturalist observations with a CC recording) — written by `inat_sounds.py` |
+| `taxon_sound`     | `taxon_id`, `position`, `sound_id`, `observation_id`, `url` (relative to `https://static.inaturalist.org/sounds/` unless absolute), `license`, `attribution` — in `AnimalSounds.sqlite`, written by `inat_sounds.py` |
+| `taxon_sound_count` | `taxon_id`, `observations` (iNaturalist observations with a CC recording) — in `AnimalSounds.sqlite`, written by `inat_sounds.py` |
 
 `AnimalRanges.sqlite` holds `meta` (`quantum`, ...) and `taxon_range(taxon_id, min_lon,
 min_lat, max_lon, max_lat, shape)`. `shape` is raw DEFLATE (what Apple's

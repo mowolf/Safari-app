@@ -30,6 +30,23 @@ private final class SQLiteConnection: @unchecked Sendable {
         self.handle = handle
     }
 
+    /// Attaches a companion catalog file (`AnimalNames.sqlite`, `AnimalSounds.sqlite`) read-only.
+    /// Its tables resolve without a schema name, as if they were in this file.
+    func attach(_ url: URL, as name: String) throws {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, "ATTACH DATABASE ?1 AS \(name)", -1, &statement, nil) == SQLITE_OK,
+              let statement else {
+            throw AnimalDatabaseError.open(String(cString: sqlite3_errmsg(handle)))
+        }
+        defer { sqlite3_finalize(statement) }
+        let uri = url.absoluteString + "?immutable=1"
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        sqlite3_bind_text(statement, 1, uri, -1, transient)
+        guard sqlite3_step(statement) == SQLITE_DONE else {
+            throw AnimalDatabaseError.open(String(cString: sqlite3_errmsg(handle)))
+        }
+    }
+
     deinit {
         sqlite3_close(handle)
     }
@@ -68,7 +85,9 @@ private struct Row {
 }
 
 /// Read-only access to the bundled catalog built by `DataPipeline/build_database.py`:
-/// `AnimalGuide.sqlite` (taxa and regions) and `AnimalRanges.sqlite` (range shapes).
+/// `AnimalGuide.sqlite` (taxa and regions) and `AnimalRanges.sqlite` (range shapes), with
+/// `AnimalNames.sqlite` and `AnimalSounds.sqlite` attached (split off to keep each file under
+/// GitHub's 100 MB limit).
 actor AnimalDatabase {
     private let connection: SQLiteConnection
     private let rangesConnection: SQLiteConnection?
@@ -92,8 +111,12 @@ actor AnimalDatabase {
     /// catalog itself (older builds); nil when there are none.
     private let notesConnection: SQLiteConnection?
 
-    init(url: URL, rangesURL: URL?, notesURL: URL? = nil, languageCode: String) throws {
+    init(url: URL, rangesURL: URL?, notesURL: URL? = nil, companionURLs: [URL] = [],
+         languageCode: String) throws {
         let connection = try SQLiteConnection(url: url)
+        for (index, companion) in companionURLs.enumerated() {
+            try connection.attach(companion, as: "companion\(index)")
+        }
         self.connection = connection
         self.rangesConnection = try rangesURL.map(SQLiteConnection.init(url:))
         let notes = try notesURL.map(SQLiteConnection.init(url:))

@@ -37,6 +37,8 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
+from companions import NAMES, NAMES_TABLES, companion_path, move_out
+
 import numpy as np
 import pyogrio
 import shapely
@@ -906,7 +908,9 @@ def main() -> None:
     n_taxa, n_regions = write_database(args.output, regions, taxa, higher, vernacular, pairs,
                                        land_overlap, args.endemic_share, observations,
                                        regional_observations, languages, info)
-    log(f"Wrote {args.output} ({args.output.stat().st_size / 1e6:.1f} MB): {n_taxa} taxa, {n_regions} regions")
+    move_out(args.output, companion_path(args.output, NAMES), NAMES_TABLES)
+    log(f"Wrote {args.output} ({args.output.stat().st_size / 1e6:.1f} MB): {n_taxa} taxa, {n_regions} regions; "
+        f"names in {NAMES}")
     write_ranges(args.ranges_output, shapes, {tid for tid, _ in pairs if tid in taxa}, info)
     log(f"Wrote {args.ranges_output} ({args.ranges_output.stat().st_size / 1e6:.1f} MB)")
 

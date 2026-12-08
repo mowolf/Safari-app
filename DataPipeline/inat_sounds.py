@@ -9,7 +9,8 @@ API which ones exist. The audio files themselves are not bundled.
 
 `fetch` writes `DataPipeline/taxon_sounds.csv.gz` (committed) and caches API answers in
 `DataPipeline/.cache/sounds/`, so an interrupted run resumes where it stopped.
-`apply` (re)writes the `taxon_sound` and `taxon_sound_count` tables.
+`apply` (re)writes the `taxon_sound` and `taxon_sound_count` tables in `AnimalSounds.sqlite`
+next to the catalog (see companions.py).
 """
 
 import argparse
@@ -23,6 +24,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+from companions import SOUNDS, SOUNDS_TABLES, companion_path, move_out
 
 DATA = Path(__file__).with_name("taxon_sounds.csv.gz")
 CACHE = Path(__file__).with_name(".cache") / "sounds"
@@ -238,9 +241,8 @@ def apply(database: Path) -> None:
         connection.executemany(
             "INSERT INTO taxon_sound_count VALUES (?, ?)",
             [(int(r["taxon_id"]), int(r["observations"])) for r in rows if r["observations"]])
-    print(f"applied {len(rows):,} recordings to {database}")
-    with sqlite3.connect(database) as connection:
-        connection.execute("VACUUM")
+    move_out(database, companion_path(database, SOUNDS), SOUNDS_TABLES)
+    print(f"applied {len(rows):,} recordings to {companion_path(database, SOUNDS)}")
 
 
 def main() -> None:

@@ -12,7 +12,8 @@ and fills names iNaturalist lacks from Wikidata:
 
     python3 DataPipeline/vernacular_names.py AnimalGuide/Resources/AnimalGuide.sqlite
 
-Run it after `build_database.py` and `build_links.py` (it reads `taxon_links.csv.gz`).
+Run it after `build_database.py` and `build_links.py` (it reads `taxon_links.csv.gz`). The names
+are stored in `AnimalNames.sqlite` next to the catalog (see companions.py).
 Wikidata answers are cached in `.cache/wikidata/names/`.
 """
 
@@ -32,7 +33,8 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
-from build_links import log, sparql, values
+from build_links import USER_AGENT, log, sparql, values
+from companions import NAMES, NAMES_TABLES, companion_path, move_in, move_out
 
 HERE = Path(__file__).parent
 DWCA = HERE / ".cache" / "inaturalist-taxonomy.dwca.zip"
@@ -175,26 +177,24 @@ def taxobox_names(wikitext: str) -> dict[str, str]:
             if f.get("WissName") and f.get("Name") and f["Name"] != f["WissName"]}
 
 
-def dewiki_taxobox_name(scientific: str) -> str | None:
-    """The German name that German Wikipedia taxoboxes give a class, order or family.
-
-    Many families have no German article (Fulgoridae), but the taxoboxes of their species
-    name them ("Echte Laternenträger"). Reads the top search results; the most common name
-    wins."""
+def dewiki_pages(titles: list[str]) -> list[str]:
+    """Lead sections (with the taxobox) of German Wikipedia articles, 50 per request."""
     DEWIKI_CACHE.mkdir(parents=True, exist_ok=True)
-    path = DEWIKI_CACHE / f"{scientific}.json"
-    if path.exists():
-        pages = json.loads(path.read_text())
-    else:
-        params = {"action": "query", "format": "json", "formatversion": "2", "generator": "search",
-                  "gsrsearch": f'"{scientific}"', "gsrlimit": "5", "prop": "revisions",
-                  "rvprop": "content", "rvslots": "main", "rvsection": "0"}
-        url = f"{DEWIKI_API}?{urllib.parse.urlencode(params)}"
+    texts: list[str] = []
+    for start in range(0, len(titles), 50):
+        chunk = sorted(titles[start:start + 50])
+        path = DEWIKI_CACHE / f"pages-{hashlib.sha1('|'.join(chunk).encode()).hexdigest()}.json"
+        if path.exists():
+            texts.extend(json.loads(path.read_text()))
+            continue
+        params = {"action": "query", "format": "json", "formatversion": "2", "prop": "revisions",
+                  "rvprop": "content", "rvslots": "main", "redirects": "1", "titles": "|".join(chunk)}
+        request = urllib.request.Request(f"{DEWIKI_API}?{urllib.parse.urlencode(params)}",
+                                         headers={"User-Agent": USER_AGENT})
         data = None
-        for attempt in range(6):
+        for attempt in range(5):
             try:
-                request = urllib.request.Request(url, headers={"User-Agent": "AnimalGuideDataPipeline/1.0 (offline field guide; open-data build script)"})
-                with urllib.request.urlopen(request, timeout=60) as response:
+                with urllib.request.urlopen(request, timeout=120) as response:
                     data = json.load(response)
                 break
             except Exception as error:  # noqa: BLE001 - retried, then skipped
@@ -203,13 +203,40 @@ def dewiki_taxobox_name(scientific: str) -> str | None:
                 log(f"  German Wikipedia failed ({error}), retrying in {wait} s")
                 time.sleep(wait)
         if data is None:
-            return None  # not cached: the next run tries again
-        pages = [page["revisions"][0]["slots"]["main"]["content"]
+            continue  # not cached: the next run tries again
+        pages = [page["revisions"][0]["slots"]["main"]["content"].split("\n==", 1)[0]
                  for page in data.get("query", {}).get("pages", []) if page.get("revisions")]
         path.write_text(json.dumps(pages))
-        time.sleep(2.0)  # German Wikipedia answers 429 to faster clients
-    votes = Counter(name for text in pages for sci, name in taxobox_names(text).items() if sci == scientific)
-    return clean(votes.most_common(1)[0][0], scientific) if votes else None
+        texts.extend(pages)
+        time.sleep(1.0)
+        if (start // 50 + 1) % 20 == 0:
+            log(f"  {start + len(chunk):,} of {len(titles):,} articles")
+    return texts
+
+
+def dewiki_taxobox_names(connection: sqlite3.Connection, missing: dict[int, tuple[str, str]],
+                         per_taxon: int = 4) -> dict[int, str]:
+    """German names that German Wikipedia taxoboxes give classes, orders and families.
+
+    Many families have no German article (Fulgoridae), but the taxoboxes of their species
+    name them ("Echte Laternenträger"). Reads the taxoboxes of the best-known species with a
+    German article (titles from `taxon_wiki`); the most common name wins. `missing` maps
+    higher taxon ids to (rank, scientific name)."""
+    titles: set[str] = set()
+    for rank, scientific in missing.values():
+        titles.update(title for (title,) in connection.execute(f"""
+            SELECT w.title FROM taxon t JOIN taxon_wiki w ON w.taxon_id = t.id AND w.language = 'de'
+            WHERE t."{rank}" = ? ORDER BY t.observation_count DESC LIMIT ?""", (scientific, per_taxon)))
+    log(f"  reading {len(titles):,} German species articles")
+    votes: dict[str, Counter] = defaultdict(Counter)
+    for text in dewiki_pages(sorted(titles)):
+        for scientific, name in taxobox_names(text).items():
+            votes[scientific][name] += 1
+    found = {}
+    for tid, (_, scientific) in missing.items():
+        if votes.get(scientific) and (name := clean(votes[scientific].most_common(1)[0][0], scientific)):
+            found[tid] = name
+    return found
 
 
 def higher_taxon_items(ids: list[int]) -> dict[int, str]:
@@ -229,6 +256,9 @@ def main() -> None:
     parser.add_argument("--skip-wikidata", action="store_true")
     args = parser.parse_args()
 
+    names_file = companion_path(args.database, NAMES)
+    if not move_in(args.database, names_file, NAMES_TABLES):
+        raise SystemExit(f"No vernacular_name table in {args.database} or {names_file}: run build_database.py first")
     connection = sqlite3.connect(args.database)
     species = dict(connection.execute("SELECT id, scientific_name FROM taxon"))
     higher = dict(connection.execute("SELECT id, scientific_name FROM higher_taxon"))
@@ -257,13 +287,13 @@ def main() -> None:
             elif (tid, lang) not in existing and (tid, lang) not in added:
                 added[(tid, lang)] = name
 
-        missing = sorted(tid for tid in higher if (tid, "de") not in existing and (tid, "de") not in added)
+        ranks = dict(connection.execute("SELECT id, rank FROM higher_taxon"))
+        missing = {tid: (ranks[tid], higher[tid]) for tid in sorted(higher)
+                   if (tid, "de") not in existing and (tid, "de") not in added}
         log(f"German Wikipedia taxoboxes for {len(missing):,} classes, orders and families")
-        for index, tid in enumerate(missing, 1):
-            if name := dewiki_taxobox_name(higher[tid]):
-                added[(tid, "de")] = name
-            if index % 250 == 0:
-                log(f"  {index:,} of {len(missing):,}")
+        found = dewiki_taxobox_names(connection, missing)
+        added.update({(tid, "de"): name for tid, name in found.items()})
+        log(f"  {len(found):,} German names from taxoboxes")
 
         with gzip.open(LINKS, "rt", encoding="utf-8") as handle:
             species_items = {int(r["taxon_id"]): r["wikidata"] for r in csv.DictReader(handle)
@@ -279,8 +309,8 @@ def main() -> None:
     languages = sorted({lang for (lang,) in connection.execute("SELECT DISTINCT language FROM vernacular_name")} | {"en"})
     connection.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('languages', ?)", (",".join(languages),))
     connection.commit()
-    connection.execute("VACUUM")
     connection.close()
+    move_out(args.database, names_file, NAMES_TABLES)
     by_language = defaultdict(int)
     for _, lang in added:
         by_language[lang] += 1

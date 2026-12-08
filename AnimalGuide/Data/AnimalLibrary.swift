@@ -29,8 +29,11 @@ final class AnimalLibrary {
             let language = ContentLanguage.preferred
             let rangesURL = Bundle.main.url(forResource: "AnimalRanges", withExtension: "sqlite")
             let notesURL = Bundle.main.url(forResource: "AnimalNotes", withExtension: "sqlite")
+            let companionURLs = ["AnimalNames", "AnimalSounds"].compactMap {
+                Bundle.main.url(forResource: $0, withExtension: "sqlite")
+            }
             let database = try AnimalDatabase(url: url, rangesURL: rangesURL, notesURL: notesURL,
-                                              languageCode: language)
+                                              companionURLs: companionURLs, languageCode: language)
             let regions = try await database.regions()
             let info = try await database.info()
             let higher = try await database.higherTaxa()
