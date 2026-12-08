@@ -1,7 +1,6 @@
-"""Export supplied contact sheet to iOS assets. Requires Pillow.
+"""Export complete generated square artwork to iOS assets. Requires Pillow.
 
-The source tiles are ~150px; 1024px output is upscaled, not original hi-res art.
-Replace reference.jpg with original individual artwork for release quality.
+No cropping, padding, borders or rounding: iOS owns the corner mask.
 """
 from pathlib import Path
 import json
@@ -14,22 +13,14 @@ Eagle Owl Kingfisher Toucan Crane Flamingo Macaw Penguin
 Frog Chameleon Spider StagBeetle Butterfly Dragonfly Seahorse Pufferfish'''.split()
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / 'AnimalGuide/Assets.xcassets'
-# Tight tile bounds, excluding the white gutters in the supplied sheet.
-XS = [(20,169),(181,328),(337,482),(492,638),(648,794),(806,952),(963,1109),(1121,1267)]
-YS = [(32,183),(198,345),(359,506),(521,664),(679,826)]
+# Every source is a standalone square image. Never crop to remove a border:
+# regenerate bad source artwork instead, preserving the animal's composition.
 
 def export():
-    sheet = Image.open(Path(__file__).with_name('reference.jpg')).convert('RGB')
-    for i, name in enumerate(NAMES):
-        x0,x1 = XS[i % 8]
-        y0,y1 = YS[i // 8]
-        # The sheet already masks every tile with rounded corners. Export a
-        # centered square inside that mask: iOS must apply the only rounding.
-        # A 16px inset clears the white corners and their JPEG antialiasing.
-        side = min(x1 - x0, y1 - y0) - 32
-        left = x0 + (x1 - x0 - side) // 2
-        top = y0 + (y1 - y0 - side) // 2
-        tile = sheet.crop((left, top, left + side, top + side))
+    for name in NAMES:
+        tile = Image.open(Path(__file__).with_name('Artwork') / f'{name}.png').convert('RGB')
+        if tile.width != tile.height or tile.width < 1024:
+            raise ValueError(f'{name}: expected square artwork at least 1024px')
         icon = tile.resize((1024,1024), Image.Resampling.LANCZOS)
         folder = ASSETS / ('AppIcon.appiconset' if name == 'Lion' else f'AppIcon-{name}.appiconset')
         folder.mkdir(exist_ok=True)

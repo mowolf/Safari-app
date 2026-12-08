@@ -67,7 +67,7 @@ Licences can change; check again before adding in-app purchases.
 picks the first allowed photo as the animal's main photo. Details saved before this change
 keep their old photo until the offline data is cleared in Settings or downloaded again.
 
-The four retained photographic app icons (cheetah, gorilla, roller and meerkat) are CC0 iNaturalist observations (see `AppIconPicker.swift`). The 40 illustrated icons come from the user-supplied contact sheet in `Tools/AppIcons/reference.jpg`; no third-party license is asserted for that artwork. The 1024px exports are upscaled from the contact sheet.
+The 40 app icons are newly AI-generated illustrations, using the user-supplied contact sheet as a style reference. No iNaturalist photos are used for app icons. Original square artwork is stored in `Tools/AppIcons/Artwork`; `export.py` only scales the complete artwork to the asset sizes, without cropping or rounding.
 
 ## Open points
 

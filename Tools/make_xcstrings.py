@@ -277,8 +277,6 @@ de = {
  "Pufferfish": "Kugelfisch",
  # App icon picker
  "App Icon": "App-Symbol", "Could Not Change Icon": "Symbol konnte nicht geändert werden",
- "Photo icons from iNaturalist, dedicated to the public domain (CC0) by %@.":
-   "Symbolfotos von iNaturalist, von %@ gemeinfrei (CC0) zur Verfügung gestellt.",
  "Lion": "Löwe", "Elephant": "Elefant", "Giraffe": "Giraffe", "Zebra": "Zebra", "Leopard": "Leopard",
  "Cheetah": "Gepard", "Rhino": "Nashorn", "Tiger": "Tiger", "Gorilla": "Gorilla",
  "Lilac-breasted Roller": "Gabelracke", "Meerkat": "Erdmännchen", "Hippo": "Flusspferd",

@@ -4940,16 +4940,6 @@
         }
       }
     },
-    "Photo icons from iNaturalist, dedicated to the public domain (CC0) by %@.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Symbolfotos von iNaturalist, von %@ gemeinfrei (CC0) zur Verfügung gestellt."
-          }
-        }
-      }
-    },
     "Photos": {
       "localizations": {
         "de": {
