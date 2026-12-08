@@ -12,6 +12,8 @@ struct AnimalTraits: Hashable, Sendable {
     var sexLooks: SexLooks?
     /// Main colour first.
     var colors: [AnimalColor] = []
+    /// Illustration palettes for the sexes and named forms, loaded on the animal page.
+    var plumageVariants: [PlumageVariant] = []
     var patterns: [AnimalPattern] = []
     var habitats: [Habitat] = []
     var lifestyle: [Lifestyle] = []
@@ -67,7 +69,8 @@ struct AnimalTraits: Hashable, Sendable {
 
     var isEmpty: Bool {
         massGrams == nil && lengthCentimeters == nil && wingspanCentimeters == nil && sexSize == nil
-            && sexLooks == nil && colors.isEmpty && patterns.isEmpty && habitats.isEmpty && lifestyle.isEmpty
+            && sexLooks == nil && colors.isEmpty && plumageVariants.isEmpty && patterns.isEmpty
+            && habitats.isEmpty && lifestyle.isEmpty
             && activity.isEmpty && diet.isEmpty && migration == nil && biomes.isEmpty && !hasLifeHistory
             && depthRange == nil && danger == nil && redListStatus == nil && elevationRange == nil && openness == nil
             && nest == nil && socialSystem == nil && lifeCycle == nil && larvalDiet.isEmpty && notes.isEmpty
@@ -244,6 +247,37 @@ enum SexLooks: String, Sendable {
 }
 
 // MARK: - Appearance
+
+struct PlumageVariant: Hashable, Sendable {
+    enum Sex: String, Sendable {
+        case male, female
+
+        var title: String {
+            switch self {
+            case .male: String(localized: "Male")
+            case .female: String(localized: "Female")
+            }
+        }
+    }
+
+    let sex: Sex?
+    let morph: String?
+    let colors: [AnimalColor]
+
+    var title: String {
+        [sex?.title, morph.map(Self.morphTitle)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private static func morphTitle(_ morph: String) -> String {
+        switch morph.lowercased() {
+        case "breeding": String(localized: "Breeding Plumage")
+        case "non-breeding": String(localized: "Nonbreeding Plumage")
+        case "dark morph": String(localized: "Dark Morph")
+        case "light morph": String(localized: "Light Morph")
+        default: "\(morph.prefix(1).uppercased())\(morph.dropFirst())"
+        }
+    }
+}
 
 enum AnimalColor: String, CaseIterable, Identifiable, Sendable {
     case black, white, grey, brown, orange, red, yellow, green, blue, purple, pink

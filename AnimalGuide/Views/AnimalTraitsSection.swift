@@ -35,17 +35,7 @@ struct AnimalTraitsSection: View {
                 }
                 if !traits.colors.isEmpty {
                     fact("Colours", systemImage: "paintpalette") {
-                        HStack(spacing: 3) {
-                            ForEach(traits.colors, id: \.self) { color in
-                                Circle()
-                                    .fill(color.swatch)
-                                    .overlay(Circle().strokeBorder(.secondary.opacity(0.5), lineWidth: 0.5))
-                                    .frame(width: 12, height: 12)
-                            }
-                        }
-                        .padding(.vertical, 2)
-                        .accessibilityHidden(true)
-                        Text(traits.colors.map(\.title).formatted(.list(type: .and)))
+                        colourPalette(traits.colors)
                     }
                 }
                 if !traits.patterns.isEmpty {
@@ -155,6 +145,21 @@ struct AnimalTraitsSection: View {
                     }
                 }
             }
+            if !traits.plumageVariants.isEmpty {
+                fact("Plumage Variants", systemImage: "bird") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(traits.plumageVariants, id: \.self) { variant in
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(variant.title).fontWeight(.semibold)
+                                colourPalette(variant.colors)
+                            }
+                        }
+                    }
+                    Text("Colours estimated from published illustrations.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
             if !traits.biomes.isEmpty {
                 fact("Biomes in Its Range", systemImage: "globe.europe.africa") {
                     BiomeBar(shares: traits.biomes)
@@ -181,6 +186,21 @@ struct AnimalTraitsSection: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.fill.quinary, in: .rect(cornerRadius: 16))
+    }
+
+    @ViewBuilder
+    private func colourPalette(_ colors: [AnimalColor]) -> some View {
+        HStack(spacing: 3) {
+            ForEach(colors, id: \.self) { color in
+                Circle()
+                    .fill(color.swatch)
+                    .overlay(Circle().strokeBorder(.secondary.opacity(0.5), lineWidth: 0.5))
+                    .frame(width: 12, height: 12)
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityHidden(true)
+        Text(colors.map(\.title).formatted(.list(type: .and)))
     }
 
     private func fact<Content: View>(_ title: LocalizedStringKey, systemImage: String,
@@ -272,7 +292,9 @@ struct AnimalTraitsSection: View {
     /// Where the characteristics come from, for the end of the page.
     static func sourceNote(for traits: AnimalTraits) -> String {
         var seen = Set<String>()
-        let names = traits.sources.map { Self.sourceNames[$0] ?? $0 }.filter { seen.insert($0).inserted }
+        var sources = traits.sources
+        if !traits.plumageVariants.isEmpty { sources.append("Han et al. 2026") }
+        let names = sources.map { Self.sourceNames[$0] ?? $0 }.filter { seen.insert($0).inserted }
         var note = String(localized: "Sources: \(names.formatted(.list(type: .and))).")
         if traits.sources.contains("Wikipedia facts") {
             note += " " + String(localized: "Some facts and notes were read from the English Wikipedia article by an AI model and can contain mistakes.")
