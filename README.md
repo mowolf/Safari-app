@@ -90,8 +90,8 @@ base for a safari and wildlife app.
   Sounds section: two recordings right away, the rest after "Show More Sounds", each with
   its recorder's credit. The list of recordings (up to 20 per species) is bundled with the
   catalog; only the audio is loaded, and played recordings are saved for offline use. To
-  save them for a region's animals, choose Settings → Offline Downloads → a region and
-  turn on **Download Sounds**. The same animal group, endemic, location and most observed
+  save the first two recordings of each of a region's animals, choose Settings → Offline
+  Downloads → a region and turn on **Download Sounds**. The same animal group, endemic, location and most observed
   filters apply to photos and sounds.
 - **Offline download.** *Download for Offline Use* on the region overview saves the photos
   and descriptions of all the region's animals (or only the 500 most observed, with or without

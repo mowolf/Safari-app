@@ -24,6 +24,11 @@ struct TaxonSounds: Sendable {
     /// The recordings the licence policy allows to play.
     var playable: [TaxonSound] { sounds.filter(\.isAllowed) }
 
+    /// Recordings an offline pack saves: the first two, the ones an animal page shows before
+    /// "Show More Sounds". Saving all of them would cost gigabytes for a region's birds.
+    static let offlineCount = 2
+    var offline: [TaxonSound] { Array(playable.prefix(Self.offlineCount)) }
+
     /// iNaturalist has recordings beyond the bundled ones.
     var hasMoreOnINaturalist: Bool { observationCount > Set(sounds.map(\.observationID)).count }
 

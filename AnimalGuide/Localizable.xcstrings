@@ -441,7 +441,7 @@
         }
       }
     },
-    "%lld recordings, up to 20 per animal.": {
+    "%lld recordings, up to 2 per animal.": {
       "localizations": {
         "en": {
           "variations": {
@@ -449,13 +449,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld recording, up to 20 per animal."
+                  "value": "%lld recording, up to 2 per animal."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld recordings, up to 20 per animal."
+                  "value": "%lld recordings, up to 2 per animal."
                 }
               }
             }
@@ -467,13 +467,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld Aufnahme, bis zu 20 pro Tier."
+                  "value": "%lld Aufnahme, bis zu 2 pro Tier."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld Aufnahmen, bis zu 20 pro Tier."
+                  "value": "%lld Aufnahmen, bis zu 2 pro Tier."
                 }
               }
             }
@@ -6537,12 +6537,12 @@
         }
       }
     },
-    "Up to 20 recordings per animal.": {
+    "Up to 2 recordings per animal.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bis zu 20 Aufnahmen pro Tier."
+            "value": "Bis zu 2 Aufnahmen pro Tier."
           }
         }
       }

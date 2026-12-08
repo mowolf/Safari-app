@@ -251,7 +251,7 @@ de = {
  # Offline photos and sounds
  "Offline Downloads": "Offline-Downloads",
  "Download Sounds": "Tierlaute laden",
- "Up to 20 recordings per animal.": "Bis zu 20 Aufnahmen pro Tier.",
+ "Up to 2 recordings per animal.": "Bis zu 2 Aufnahmen pro Tier.",
  "Download Photos and Sounds for %lld Animals": "Fotos und Laute für %lld Tiere laden",
  "Download Incomplete": "Download unvollständig",
  "%lld animals still need files. Download again to retry the missing files.":
@@ -382,8 +382,8 @@ plurals = {
  "%lld years": ("%lld year", "%lld years", "%lld Jahr", "%lld Jahre"),
  "Showing %lld of %lld matches. Refine your search to see more.": None,
  "Show All %lld Animals": ("Show %lld Animal", "Show All %lld Animals", "%lld Tier zeigen", "Alle %lld Tiere zeigen"),
- "%lld recordings, up to 20 per animal.": ("%lld recording, up to 20 per animal.", "%lld recordings, up to 20 per animal.",
-                                           "%lld Aufnahme, bis zu 20 pro Tier.", "%lld Aufnahmen, bis zu 20 pro Tier."),
+ "%lld recordings, up to 2 per animal.": ("%lld recording, up to 2 per animal.", "%lld recordings, up to 2 per animal.",
+                                          "%lld Aufnahme, bis zu 2 pro Tier.", "%lld Aufnahmen, bis zu 2 pro Tier."),
  "Show %lld More Sounds": ("Show %lld More Sound", "Show %lld More Sounds",
                            "%lld weiteren Tierlaut anzeigen", "%lld weitere Tierlaute anzeigen"),
  "Show %lld Animals": ("Show %lld Animal", "Show %lld Animals", "%lld Tier zeigen", "%lld Tiere zeigen"),

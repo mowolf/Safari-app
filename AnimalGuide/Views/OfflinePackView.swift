@@ -206,7 +206,7 @@ struct OfflinePackForm: View {
         guard !Task.isCancelled, includesSounds == includeSounds, largePhotos == includeLargePhotos,
               ids == selectedAnimals.map(\.id) else { return }
         savedCount = count
-        recordingCount = soundLists.values.reduce(0) { $0 + $1.playable.count }
+        recordingCount = soundLists.values.reduce(0) { $0 + $1.offline.count }
     }
 
     // MARK: Sections
@@ -230,9 +230,9 @@ struct OfflinePackForm: View {
             Toggle(isOn: $includeSounds) {
                 Text("Download Sounds")
                 if let recordingCount {
-                    Text("\(recordingCount) recordings, up to 20 per animal.")
+                    Text("\(recordingCount) recordings, up to 2 per animal.")
                 } else {
-                    Text("Up to 20 recordings per animal.")
+                    Text("Up to 2 recordings per animal.")
                 }
             }
             LabeledContent("Already saved") {

@@ -45,7 +45,7 @@ final class OfflineDownloader {
     static let soundBytes: Int64 = 1_500_000
 
     /// Saves details and list photos in animal order. The options also enable large
-    /// photos and the audio files of the catalog's recordings.
+    /// photos and the audio files of each animal's first recordings.
     func start(animals: [Animal], includeLargePhotos: Bool, includeSounds: Bool, regionName: String,
                library: AnimalLibrary) {
         task?.cancel()
@@ -114,7 +114,7 @@ final class OfflineDownloader {
     private nonisolated static func saveSoundPack(_ ids: [Int], lists: [Int: TaxonSounds]?) async -> Set<Int> {
         guard let lists else { return Set(ids) }
         let files = ids.flatMap { id in
-            (lists[id]?.playable ?? []).filter { !OfflineCache.hasSoundFile(for: $0) }.map { (id, $0) }
+            (lists[id]?.offline ?? []).filter { !OfflineCache.hasSoundFile(for: $0) }.map { (id, $0) }
         }
         return await saveFiles(files, concurrency: soundConcurrency) { sound in
             (try? await SoundLoader.file(for: sound)) != nil
@@ -159,7 +159,7 @@ final class OfflineDownloader {
             }
             let articleChecked = OfflineCache.hasArticle(taxonID: id, language: language)
                 || OfflineCache.isArticleMissing(taxonID: id, language: language)
-            let soundsSaved = sounds.map { ($0[id]?.playable ?? []).allSatisfy(OfflineCache.hasSoundFile(for:)) } ?? true
+            let soundsSaved = sounds.map { ($0[id]?.offline ?? []).allSatisfy(OfflineCache.hasSoundFile(for:)) } ?? true
             return articleChecked && soundsSaved
         }.count
     }
