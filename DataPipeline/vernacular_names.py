@@ -188,23 +188,26 @@ def dewiki_taxobox_name(scientific: str) -> str | None:
     else:
         params = {"action": "query", "format": "json", "formatversion": "2", "generator": "search",
                   "gsrsearch": f'"{scientific}"', "gsrlimit": "5", "prop": "revisions",
-                  "rvprop": "content", "rvslots": "main"}
+                  "rvprop": "content", "rvslots": "main", "rvsection": "0"}
         url = f"{DEWIKI_API}?{urllib.parse.urlencode(params)}"
+        data = None
         for attempt in range(6):
             try:
                 request = urllib.request.Request(url, headers={"User-Agent": "AnimalGuideDataPipeline/1.0 (offline field guide; open-data build script)"})
                 with urllib.request.urlopen(request, timeout=60) as response:
                     data = json.load(response)
                 break
-            except Exception as error:  # noqa: BLE001 - retried, then raised
-                if attempt == 5:
-                    raise
-                log(f"  German Wikipedia failed ({error}), retrying")
-                time.sleep(10 * (attempt + 1))
+            except Exception as error:  # noqa: BLE001 - retried, then skipped
+                retry_after = getattr(error, "headers", None) and error.headers.get("Retry-After")
+                wait = int(retry_after) if retry_after and retry_after.isdigit() else 30 * (attempt + 1)
+                log(f"  German Wikipedia failed ({error}), retrying in {wait} s")
+                time.sleep(wait)
+        if data is None:
+            return None  # not cached: the next run tries again
         pages = [page["revisions"][0]["slots"]["main"]["content"]
                  for page in data.get("query", {}).get("pages", []) if page.get("revisions")]
         path.write_text(json.dumps(pages))
-        time.sleep(1.0)  # German Wikipedia answers 429 to faster clients
+        time.sleep(2.0)  # German Wikipedia answers 429 to faster clients
     votes = Counter(name for text in pages for sci, name in taxobox_names(text).items() if sci == scientific)
     return clean(votes.most_common(1)[0][0], scientific) if votes else None
 
