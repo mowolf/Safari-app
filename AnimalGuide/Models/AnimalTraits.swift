@@ -103,8 +103,8 @@ struct AnimalTraits: Hashable, Sendable {
         if let lengthCentimeters {
             return SizeClass.classify(lengthCentimeters, scale.lengthThresholds)
         }
-        if let massGrams {
-            return SizeClass.classify(massGrams, SizeClass.Scale.genericMass)
+        if let genericSizeMass {
+            return SizeClass.classify(genericSizeMass, SizeClass.Scale.genericMass)
         }
         if let wingspan = wingspanForSize(in: group) {
             return SizeClass.classify(wingspan, SizeClass.Scale.insectWingspan)
@@ -113,9 +113,14 @@ struct AnimalTraits: Hashable, Sendable {
     }
 
     func wingspanForSize(in group: AnimalGroup) -> Double? {
-        guard group == .insects, lengthCentimeters == nil, massGrams == nil,
+        guard group == .insects, lengthCentimeters == nil, genericSizeMass == nil,
               let wingspanCentimeters, wingspanCentimeters > 0, wingspanCentimeters.isFinite else { return nil }
         return wingspanCentimeters
+    }
+
+    /// Published AnimalTraits weights use group-specific scales where available.
+    private var genericSizeMass: Double? {
+        sources.contains("AnimalTraits") ? nil : massGrams
     }
 }
 

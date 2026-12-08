@@ -146,6 +146,8 @@ struct SettingsView: View {
             Link("Plumage colouration, Dale et al. 2015", destination: URL(string: "https://doi.org/10.1038/nature15509")!)
             Link("Bird plumage colours, Han et al. 2026", destination: URL(string: "https://doi.org/10.5061/dryad.70rxwdc6s")!)
             Link("LepTraits 1.0 (butterfly wingspans)", destination: URL(string: "https://doi.org/10.6084/m9.figshare.19874602.v1")!)
+            Link("AnimalTraits (body mass)", destination: URL(string: "https://doi.org/10.5281/zenodo.6468938")!)
+            Link("Arthropod body length, Gossner et al. 2015", destination: URL(string: "https://doi.org/10.5061/dryad.53ds2")!)
             Link("OdonTraits Europe", destination: URL(string: "https://doi.org/10.5281/zenodo.17248815")!)
             Link("TetrapodTraits", destination: URL(string: "https://doi.org/10.5281/zenodo.10530618")!)
             Link("EuPollTrait", destination: URL(string: "https://doi.org/10.5281/zenodo.18032357")!)

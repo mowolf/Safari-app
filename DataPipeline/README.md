@@ -157,6 +157,8 @@ Where several sources have a field, the first in this order wins:
 | English Wikipedia (CC BY-SA 4.0) | vertebrates, and invertebrates with ≥ `--wikipedia-min-observations` (500) observations | colours, patterns, sex differences, wingspan; length for birds and invertebrates |
 | [Han et al. 2026, bird plumage colours](https://doi.org/10.5061/dryad.70rxwdc6s) (CC0) | birds matched by exact scientific name | fills gaps in colours using published illustration measurements |
 | [LepTraits 1.0](https://doi.org/10.6084/m9.figshare.19874602.v1) (CC0) | butterflies matched by exact scientific name | fills gaps in wingspan |
+| [AnimalTraits](https://doi.org/10.5281/zenodo.6468938) (CC0) | animals matched by exact scientific name | published body masses for species without a body measurement |
+| [Gossner et al. 2015](https://doi.org/10.5061/dryad.53ds2) (CC0) | beetles, true bugs, grasshoppers and spiders | mean body length across males and females |
 | [OdonTraits Europe](https://doi.org/10.5281/zenodo.17248815) (CC BY 4.0) | dragonflies and damselflies | adult body length and male colours |
 | [TetrapodTraits](https://doi.org/10.5281/zenodo.10530618) (CC BY 4.0) | birds, mammals, reptiles and amphibians | documented day/night activity and microhabitat |
 | [EuPollTrait](https://doi.org/10.5281/zenodo.18032357) (CC BY 4.0) | European bees and hoverflies | adult habitat, larval diet, and hoverfly body length |
@@ -229,6 +231,11 @@ Where several sources have a field, the first in this order wins:
   Mammola et al. 2022. Moisture and light preferences are shown on the animal page.
   The bird parental-care import uses all 5,438 source rows. Existing care values
   take precedence, including cooperative care from Co-BreeD.
+  Gossner et al. contribute mean arthropod body lengths in millimeters. The
+  [archived data frame](https://github.com/EcologicalTraitData/traitdataform/blob/a1a0b4656a404bddcd229ee2d42d430908be9d94/data/arthropodtraits.rda)
+  can be exported as a tab-separated table with R. AnimalTraits contributes
+  body masses from the median of study estimates. The bird and mammal scales
+  use these masses for filtering. Other groups show the mass on the animal page.
 
   ```sh
   python3 DataPipeline/supplemental_traits.py prepare odontraits /path/to/imago.csv
@@ -237,6 +244,8 @@ Where several sources have a field, the first in this order wins:
   python3 DataPipeline/supplemental_traits.py prepare spidertraits /path/to/Database_Mammola_et_al_2022_Figshare_V4.csv
   python3 DataPipeline/supplemental_traits.py prepare traitch_spiders /path/to/raw_traits/s2z_raw_traits_spiders.txt
   python3 DataPipeline/supplemental_traits.py prepare bird_parental_care /path/to/GeneralDataFrame.csv
+  python3 DataPipeline/supplemental_traits.py prepare gossner_arthropods /path/to/ArthropodSpeciesTraits.txt
+  python3 DataPipeline/supplemental_traits.py prepare animaltraits /path/to/observations.csv
   python3 DataPipeline/supplemental_traits.py apply AnimalGuide/Resources/AnimalGuide.sqlite
   ```
 

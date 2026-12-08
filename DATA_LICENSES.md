@@ -45,6 +45,8 @@ Licences can change; check again before adding in-app purchases.
 | Dale et al. 2015, plumage scores | male/female plumage | CC0 | Yes | Zenodo 5006927 |
 | Han, Huang and Liu 2026, bird plumage colours | bird colour tags derived from published colour proportions | CC0 | Yes | [Dryad](https://doi.org/10.5061/dryad.70rxwdc6s) |
 | LepTraits 1.0 (Shirey et al. 2022) | butterfly wingspans | CC0 | Yes | [Figshare release](https://doi.org/10.6084/m9.figshare.19874602.v1) |
+| AnimalTraits (Herberstein et al. 2022) | body mass | CC0 | Yes | [Zenodo release](https://doi.org/10.5281/zenodo.6468938) |
+| Gossner et al. 2015 | arthropod body length | CC0 | Yes | [Dryad release](https://doi.org/10.5061/dryad.53ds2) |
 | OdonTraits Europe | adult dragonfly and damselfly length, documented male colours | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.17248815) |
 | TetrapodTraits | documented activity and microhabitat | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.10530618) |
 | EuPollTrait | hoverfly body length, adult habitat and larval diet of bees and hoverflies | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.18032357) |
