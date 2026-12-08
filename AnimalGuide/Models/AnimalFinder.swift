@@ -244,7 +244,9 @@ struct AnimalFinder {
         if criteria.sizes.contains(size) { return .match(2) }
         // Sizes are hard to judge in the field: one class off still counts, weakly.
         let near = criteria.sizes.contains { abs($0.rawValue - size.rawValue) == 1 }
-        return near ? .match(0) : .mismatch
+        if near { return .match(0) }
+        // An insect can look much smaller with its wings folded.
+        return traits.wingspanForSize(in: animal.group) != nil ? .unknown : .mismatch
     }
 
     private func colors(_ traits: AnimalTraits) -> Verdict {

@@ -37,8 +37,7 @@ struct FinderSizeSection: View {
                         Text(size?.title ?? String(localized: "Any Size"))
                             .font(.headline)
                             .contentTransition(.interpolate)
-                        Text(size.flatMap { $0.example(for: group) }
-                             ?? String(localized: "Move the slider to choose a size."))
+                        Text(sizeExample)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -82,6 +81,16 @@ struct FinderSizeSection: View {
                 Text("Sizes are relative to the animal group: a large bird is duck-sized, a large insect is a big beetle.")
             }
         }
+    }
+
+    private var sizeExample: String {
+        guard let size, let example = size.example(for: group) else {
+            return String(localized: "Move the slider to choose a size.")
+        }
+        if group == .insects {
+            return String(localized: "Body length \(example) or wingspan \(size.insectWingspanExample)")
+        }
+        return example
     }
 }
 
