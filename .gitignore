@@ -10,3 +10,6 @@ xcuserdata/
 DataPipeline/.cache/
 __pycache__/
 *.part
+
+# SQLite rollback journals while a pipeline script writes the catalog
+*.sqlite-journal
