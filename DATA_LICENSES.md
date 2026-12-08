@@ -50,6 +50,7 @@ Licences can change; check again before adding in-app purchases.
 | EuPollTrait | hoverfly body length, adult habitat and larval diet of bees and hoverflies | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.18032357) |
 | Mammola et al., World Spider Trait Database contribution on subterranean spiders | spider body length and obligate subterranean lifestyle | CC BY 4.0 | Yes, credit | [Figshare release](https://doi.org/10.6084/m9.figshare.16574255.v4) |
 | TraitCH 2.0, raw spider table | spider body length, activity, moisture and light | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.15063844) and its source metadata for Pekár, Gossner, Logghe and Mammola |
+| Lavaniegos-Puebla, Rincón-Rubio, and Gonzalez-Voyer 2024 | bird parental care | CC0 | Yes | [Dryad release](https://doi.org/10.5061/dryad.wh70rxwx2) |
 | RESOLVE Ecoregions 2017 | biomes | CC BY 4.0 | Yes, credit | ecoregions.appspot.com |
 | FishBase v25.04 | fish length, weight, water, depth, danger, lifespan | **CC BY-NC 3.0** | **No.** Remove `load_fishbase` from `build_traits.py` (or get written permission from FishBase) before in-app purchases | fishbase.se |
 | Wikipedia (English, read by `build_traits.py`) | colours, patterns, wingspan | CC BY-SA 4.0. Facts read from the text, not text itself | Yes | — |
@@ -73,9 +74,6 @@ The 40 app icons are newly AI-generated illustrations, using the user-supplied c
 
 **To check by hand before the App Store release** (the maintainer will do these):
 
-- [ ] **Parental care type of 5,438 birds** (Dryad, doi 10.5061/dryad.wh70rxwx2, CC0): Dryad
-  downloads need a login. Download `GeneralDataFrame.csv` and confirm the licence; then it can
-  be added (who raises the young: pair, male, female, cooperative, none).
 - **iNaturalist API.** Accepted: iNaturalist's code is open source and its data exports
   are openly licensed, so the app keeps using the API. Photos and recordings each keep their own licence, which `MediaLicensePolicy` checks. Their terms forbid
   using iNaturalist data to train commercial AI models; the app does not do that.
