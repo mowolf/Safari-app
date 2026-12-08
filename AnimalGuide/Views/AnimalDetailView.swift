@@ -16,6 +16,9 @@ struct AnimalDetailView: View {
     @State private var countries: [Region] = []
     @State private var range: RangeMap?
     @State private var traits: AnimalTraits?
+    /// Recordings, loaded up front so the section only appears for animals that have some.
+    @State private var sounds: TaxonSoundList?
+    @State private var soundsTaxonID: Int?
     @State private var isAddingSighting = false
     @State private var editingSighting: Sighting?
     @State private var isShowingPhoto = false
@@ -53,7 +56,11 @@ struct AnimalDetailView: View {
                     if !countries.isEmpty {
                         distribution
                     }
-                    AnimalSoundsSection(taxonID: animal.id)
+                    if let sounds, soundsTaxonID == animal.id, sounds.sounds.contains(where: \.isAllowed) {
+                        AnimalSoundsSection(taxonID: animal.id, list: $sounds)
+                            .id(animal.id)
+                            .transition(.opacity)
+                    }
                     about
                     taxonomy
                 }
@@ -97,6 +104,16 @@ struct AnimalDetailView: View {
             media = await loadedMedia
             if article == nil {
                 article = await WikipediaService.shared.article(for: animal.id, fallbackURL: media?.wikipediaURL)
+            }
+        }
+        .task(id: animal.id) {
+            // Separate from the task above so a slow article download doesn't hold up the sounds.
+            // Offline without a saved list, the section stays hidden.
+            guard let loaded = try? await TaxonSoundService.shared.sounds(for: animal.id),
+                  !Task.isCancelled else { return }
+            withAnimation {
+                sounds = loaded
+                soundsTaxonID = animal.id
             }
         }
     }

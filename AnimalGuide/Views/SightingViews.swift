@@ -27,6 +27,32 @@ struct SightingEditorView: View {
     @State private var didUsePhotoMetadata = false
     @State private var saveError: String?
     @State private var isConfirmingDeletion = false
+    @State private var isConfirmingDiscard = false
+    /// The form as it was opened, to tell whether closing would lose anything.
+    @State private var initialDraft: Draft?
+
+    /// Everything the form can change, for detecting unsaved edits.
+    private struct Draft: Equatable {
+        var animalID: Int?
+        var date: Date?
+        var countryCode: String?
+        var location: String
+        var point: GeoPoint?
+        var notes: String
+        var photoIDs: [UUID]
+    }
+
+    private var draft: Draft {
+        Draft(animalID: identifiedAnimal?.id,
+              date: hasDate ? Calendar.current.startOfDay(for: date) : nil,
+              countryCode: countryCode,
+              location: location.trimmingCharacters(in: .whitespacesAndNewlines),
+              point: point,
+              notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),
+              photoIDs: photos.map(\.id))
+    }
+
+    private var hasChanges: Bool { initialDraft.map { $0 != draft } ?? false }
 
     var body: some View {
         NavigationStack {
@@ -52,8 +78,8 @@ struct SightingEditorView: View {
                 Section {
                     Toggle("Date", systemImage: "calendar", isOn: $hasDate.animation())
                     if hasDate {
-                        DatePicker("Date", selection: $date, in: ...Date.now, displayedComponents: .date)
-                            .datePickerStyle(.graphical)
+                        // Compact keeps location, notes and photos within reach; the calendar opens on tap.
+                        DatePicker("Seen on", selection: $date, in: ...Date.now, displayedComponents: .date)
                     }
                 }
                 Section {
@@ -126,7 +152,14 @@ struct SightingEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    Button("Close", systemImage: "xmark") {
+                        if hasChanges { isConfirmingDiscard = true } else { dismiss() }
+                    }
+                    .confirmationDialog("Discard this sighting?", isPresented: $isConfirmingDiscard,
+                                        titleVisibility: .visible) {
+                        Button("Discard Changes", role: .destructive) { dismiss() }
+                        Button("Keep Editing", role: .cancel) {}
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
@@ -143,6 +176,7 @@ struct SightingEditorView: View {
             } message: {
                 Text(saveError ?? "")
             }
+            .interactiveDismissDisabled(hasChanges)
             .onAppear(perform: load)
             .onChange(of: point) { _, newPoint in
                 guard let newPoint, newPoint != sighting?.point else { return }
@@ -154,6 +188,7 @@ struct SightingEditorView: View {
     private func load() {
         guard !didLoad else { return }
         didLoad = true
+        defer { initialDraft = draft }
         guard let sighting else { return }
         hasDate = sighting.date != nil
         date = sighting.date ?? .now

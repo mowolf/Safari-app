@@ -2138,6 +2138,26 @@
         }
       }
     },
+    "Discard Changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen verwerfen"
+          }
+        }
+      }
+    },
+    "Discard this sighting?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtung verwerfen?"
+          }
+        }
+      }
+    },
     "Domed nest": {
       "localizations": {
         "de": {
@@ -3292,6 +3312,16 @@
         }
       }
     },
+    "Keep Editing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter bearbeiten"
+          }
+        }
+      }
+    },
     "Keep Empty": {
       "localizations": {
         "de": {
@@ -4091,16 +4121,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kein Datum"
-          }
-        }
-      }
-    },
-    "No licensed sounds found.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine lizenzierten Tierlaute gefunden."
           }
         }
       }
@@ -5311,6 +5331,16 @@
         }
       }
     },
+    "Seen on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesehen am"
+          }
+        }
+      }
+    },
     "Selected": {
       "localizations": {
         "de": {
@@ -5482,6 +5512,46 @@
         }
       }
     },
+    "Show %lld More Sounds": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld More Sound"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld More Sounds"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld weiteren Tierlaut anzeigen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld weitere Tierlaute anzeigen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Show %lld Possible Matches": {
       "localizations": {
         "en": {
@@ -5588,6 +5658,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Lebensräume zeigen"
+          }
+        }
+      }
+    },
+    "Show Fewer Sounds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weniger Tierlaute anzeigen"
           }
         }
       }
