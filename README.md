@@ -101,7 +101,7 @@ base for a safari and wildlife app.
   subregion or continent without changing the region in Explore. Photos already saved are
   skipped, so a stopped download continues where it left off. The catalog, range maps and
   characteristics are always offline.
-- **Choose your app icon.** The default home screen icon is an illustrated lion;
+- **Choose your app icon.** The default home screen icon is a softly shaded vector-style frog;
   *Settings → App Icon* offers 40 freshly generated animal illustrations. Each is
   exported as opaque 1024 × 1024 artwork with a full-bleed habitat background and
   space around important features. iOS applies the home screen corner mask.

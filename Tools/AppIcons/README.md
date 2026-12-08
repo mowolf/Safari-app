@@ -11,6 +11,7 @@ It never crops or adds padding. iOS applies the home screen corner mask; the
 settings view applies its own preview mask. If an animal is clipped in a source,
 regenerate that source rather than zooming or cropping the export.
 
-Lion is the primary app icon. All other names must match `AppIconChoice` in
+Frog is the primary app icon. Its simple vector style follows `style-reference.jpg`;
+the other 39 illustrations retain their existing style. All other names must match `AppIconChoice` in
 `AnimalGuide/Views/AppIconPicker.swift`. The previous photo choices have been
 removed, including their asset catalogs.

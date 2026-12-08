@@ -68,7 +68,7 @@ Licences can change; check again before adding in-app purchases.
 picks the first allowed photo as the animal's main photo. Details saved before this change
 keep their old photo until the offline data is cleared in Settings or downloaded again.
 
-The 40 app icons are newly AI-generated illustrations, using the user-supplied contact sheet as a style reference. No iNaturalist photos are used for app icons. Original square artwork is stored in `Tools/AppIcons/Artwork`; `export.py` only scales the complete artwork to the asset sizes, without cropping or rounding.
+The 40 app icons are AI-generated illustrations. The primary frog follows the user-supplied `Tools/AppIcons/style-reference.jpg`; the other 39 illustrations retain the previous contact-sheet style. No iNaturalist photos are used for app icons. Original square artwork is stored in `Tools/AppIcons/Artwork`; `export.py` only scales the complete artwork to the asset sizes, without cropping or rounding.
 
 ## Open points
 
