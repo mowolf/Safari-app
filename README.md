@@ -109,6 +109,9 @@ base for a safari and wildlife app.
   iNaturalist's preferred name in the device language (en, de, fr, es, it, nl, pt) and fall
   back to English. Country names come from the system locale, and Wikipedia summaries load in
   the device language when available.
+- **Local names.** Animal pages show the name in the languages of the country being browsed
+  (Thai in Thailand, Swahili in Kenya) under the title; the translate button lists every
+  language the catalog has a name in (about 70, from iNaturalist and Wikidata).
 
 ### Sorting animal lists
 

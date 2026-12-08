@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Add animal names in every language iNaturalist has, and fill gaps from Wikidata.
+
+`build_database.py` keeps the app's catalog languages (de, es, fr, it, nl, pt; English is
+`taxon.common_name`). This script adds the other languages of the iNaturalist taxonomy
+archive, so an animal page can show the local name (Thai in Thailand, Swahili in Kenya …),
+and fills names iNaturalist lacks from Wikidata:
+
+- classes, orders and families in every kept language (e.g. German "Laternenträger" for
+  Fulgoridae, which iNaturalist only names in English);
+- species in the app's UI language German.
+
+    python3 DataPipeline/vernacular_names.py AnimalGuide/Resources/AnimalGuide.sqlite
+
+Run it after `build_database.py` and `build_links.py` (it reads `taxon_links.csv.gz`).
+Wikidata answers are cached in `.cache/wikidata/names/`.
+"""
+
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import json
+import re
+import sqlite3
+import zipfile
+from collections import defaultdict
+from pathlib import Path
+
+from build_links import log, sparql, values
+
+HERE = Path(__file__).parent
+DWCA = HERE / ".cache" / "inaturalist-taxonomy.dwca.zip"
+LINKS = HERE / "taxon_links.csv.gz"
+CACHE = HERE / ".cache" / "wikidata" / "names"
+
+# Languages build_database.py already loads, with iNaturalist's preferred names. They are
+# only filled where the catalog has no name yet.
+CATALOG_LANGUAGES = {"de", "es", "fr", "it", "nl", "pt"}
+# Species names from Wikidata: the UI languages besides English.
+SPECIES_WIKIDATA_LANGUAGES = ("de",)
+
+# Archive files whose rows are tagged "und" (undetermined): the language by file name.
+# Dialects, codes and lexicons that are not a language are left out.
+FILE_LANGUAGES = {
+    "albanian": "sq", "amharic": "am", "armenian": "hy", "assamese": "as", "asturian": "ast",
+    "aymara": "ay", "azerbaijani": "az", "bangla": "bn", "bengali": "bn", "bosnian": "bs",
+    "burmese": "my", "cantonese": "yue", "cebuano": "ceb", "chewa": "ny", "dzongkha": "dz",
+    "faroese": "fo", "fijian": "fj", "greenlandic": "kl", "guarani": "gn", "gujarati": "gu",
+    "haitian-creole": "ht", "hausa": "ha", "hindi": "hi", "icelandic": "is", "igbo": "ig",
+    "irish": "ga", "javanese": "jv", "khmer": "km", "kikuyu": "ki", "kinyarwanda": "rw",
+    "kurdish": "ku", "kyrgyz": "ky", "lao": "lo", "laotian": "lo", "luganda": "lg",
+    "malagasy": "mg", "malay": "ms", "malayalam": "ml", "maltese": "mt", "mongolian": "mn",
+    "nepali": "ne", "nyanja": "ny", "nynorsk": "nn", "oromo": "om", "pashto": "ps",
+    "punjabi": "pa", "quechua": "qu", "samoan": "sm", "scottish-gaelic": "gd", "sepedi": "nso",
+    "shona": "sn", "somali": "so", "sotho": "st", "sundanese": "su", "swati": "ss",
+    "tagalog": "tl", "tahitian": "ty", "tajik": "tg", "tamil": "ta", "tatar": "tt",
+    "telugu": "te", "tibetan": "bo", "tigrinya": "ti", "tongan": "to", "tsonga": "ts",
+    "tswana": "tn", "turkmen": "tk", "urdu": "ur", "uzbek": "uz", "venda": "ve", "welsh": "cy",
+    "west-frisian": "fy", "xhosa": "xh", "yiddish": "yi", "yoruba": "yo", "zulu": "zu",
+}
+# Archive tags renamed to the script subtags iOS names ("Chinese, Simplified").
+TAG_LANGUAGES = {"zh-cn": "zh-Hans", "zh": "zh-Hant", "und": None}
+
+
+def taxon_id(value: str) -> int:
+    return int(value.rsplit("/", 1)[-1])
+
+
+def archive_names(wanted: set[int]) -> dict[tuple[int, str], str]:
+    """The first name per taxon and language (iNaturalist lists names in creation order)."""
+    names: dict[tuple[int, str], str] = {}
+    with zipfile.ZipFile(DWCA) as archive:
+        for file in archive.namelist():
+            if not file.startswith("VernacularNames-"):
+                continue
+            stem = file.removeprefix("VernacularNames-").removesuffix(".csv")
+            with archive.open(file) as raw:
+                for row in csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8")):
+                    tag = (row.get("language") or "").strip().lower()
+                    language = TAG_LANGUAGES.get(tag, tag) if tag != "und" else FILE_LANGUAGES.get(stem)
+                    if not language or language == "en":
+                        break  # one language per file; English is taxon.common_name
+                    if (row.get("lexicon") or "").lower().startswith("scientific"):
+                        continue
+                    tid = taxon_id(row["id"])
+                    name = " ".join((row.get("vernacularName") or "").split())
+                    if tid in wanted and name:
+                        names.setdefault((tid, language), name)
+    return names
+
+
+def clean(name: str, scientific: str) -> str | None:
+    """A Wikidata name, or None when it only repeats the scientific name."""
+    name = re.sub(r"\s*\([^)]*\)$", "", " ".join(name.split()))  # "Laternenträger (Zikaden)"
+    if not name or name.casefold() == scientific.casefold():
+        return None
+    return name
+
+
+def cached_sparql(key: str, query: str) -> list[dict]:
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path = CACHE / f"{key}-{hashlib.sha1(query.encode()).hexdigest()[:12]}.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    rows = sparql(query)
+    path.write_text(json.dumps(rows))
+    return rows
+
+
+# Wikidata language tags mapped to the catalog's (Chinese by script).
+WIKIDATA_TAGS = {"zh-hans": "zh-Hans", "zh-cn": "zh-Hans", "zh-sg": "zh-Hans",
+                 "zh-hant": "zh-Hant", "zh-tw": "zh-Hant", "zh-hk": "zh-Hant"}
+
+
+def wikidata_names(items: dict[int, str], scientific: dict[int, str], languages: list[str],
+                   articles: bool, step: int) -> dict[tuple[int, str], str]:
+    """Taxon common names (P1843), else labels (and with `articles`, Wikipedia titles) that
+    are not the scientific name, for Wikidata items given by taxon id."""
+    found: dict[tuple[int, str], tuple[int, str]] = {}
+    by_item = defaultdict(list)
+    for tid, item in items.items():
+        by_item[item].append(tid)
+    item_ids = sorted(by_item)
+    wanted = set(languages)
+    # One simple pattern per query: a UNION with a language filter times out.
+    patterns = ["?item wdt:P1843 ?name .", "?item rdfs:label ?name ."]
+    if articles:
+        patterns.append("?article schema:about ?item ; schema:name ?name .")
+    if len(wanted) == 1:
+        language_filter = f'FILTER(LANG(?name) = "{next(iter(wanted))}")'
+    else:
+        language_filter = ""
+    for start in range(0, len(item_ids), step):
+        chunk = " ".join(f"wd:{q}" for q in item_ids[start:start + step])
+        for rank, pattern in enumerate(patterns):
+            query = f"SELECT ?item ?name WHERE {{ VALUES ?item {{ {chunk} }} {pattern} {language_filter} }}"
+            for row in cached_sparql("names", query):
+                tag = row["name"].get("xml:lang", "").lower()
+                language = WIKIDATA_TAGS.get(tag, tag)
+                text = row["name"]["value"]
+                if language not in wanted or ":" in text:  # "Category:…" on Commons
+                    continue
+                for tid in by_item[row["item"]["value"].rsplit("/", 1)[-1]]:
+                    name = clean(text, scientific[tid])
+                    key = (tid, language)
+                    if name and (key not in found or rank < found[key][0]):
+                        found[key] = (rank, name)
+        log(f"  Wikidata names: {min(start + step, len(item_ids)):,} of {len(item_ids):,} items")
+    return {key: name for key, (_, name) in found.items()}
+
+
+def higher_taxon_items(ids: list[int]) -> dict[int, str]:
+    items: dict[int, str] = {}
+    for start in range(0, len(ids), 1500):
+        chunk = ids[start:start + 1500]
+        query = f"""
+            SELECT ?inat ?item WHERE {{ VALUES ?inat {{ {values(chunk)} }} ?item wdt:P3151 ?inat . }}"""
+        for row in cached_sparql("higher", query):
+            items.setdefault(int(row["inat"]["value"]), row["item"]["value"].rsplit("/", 1)[-1])
+    return items
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("database", type=Path)
+    parser.add_argument("--skip-wikidata", action="store_true")
+    args = parser.parse_args()
+
+    connection = sqlite3.connect(args.database)
+    species = dict(connection.execute("SELECT id, scientific_name FROM taxon"))
+    higher = dict(connection.execute("SELECT id, scientific_name FROM higher_taxon"))
+    scientific = {**species, **higher}
+    existing = {(tid, lang) for tid, lang in connection.execute("SELECT taxon_id, language FROM vernacular_name")}
+    english = {tid for (tid,) in connection.execute(
+        "SELECT id FROM taxon WHERE common_name IS NOT NULL UNION SELECT id FROM higher_taxon WHERE common_name IS NOT NULL")}
+
+    log("Reading the iNaturalist archive")
+    names = archive_names(set(scientific))
+    added = {key: name for key, name in names.items()
+             if key not in existing and key[1] not in CATALOG_LANGUAGES}
+    # Catalog languages keep build_database.py's preferred names; the archive only fills gaps.
+    added.update({key: name for key, name in names.items()
+                  if key not in existing and key[1] in CATALOG_LANGUAGES})
+    log(f"  {len(added):,} names from the archive")
+
+    if not args.skip_wikidata:
+        languages = sorted({lang for _, lang in names} | CATALOG_LANGUAGES | {"en"})
+        log(f"Wikidata names for {len(higher):,} classes, orders and families")
+        items = higher_taxon_items(sorted(higher))
+        for (tid, lang), name in wikidata_names(items, scientific, languages, articles=True, step=100).items():
+            if lang == "en":
+                if tid not in english:
+                    connection.execute("UPDATE higher_taxon SET common_name = ? WHERE id = ?", (name, tid))
+            elif (tid, lang) not in existing and (tid, lang) not in added:
+                added[(tid, lang)] = name
+
+        with gzip.open(LINKS, "rt", encoding="utf-8") as handle:
+            species_items = {int(r["taxon_id"]): r["wikidata"] for r in csv.DictReader(handle)
+                             if r["wikidata"] and int(r["taxon_id"]) in species}
+        log(f"Wikidata names for {len(species_items):,} species ({', '.join(SPECIES_WIKIDATA_LANGUAGES)})")
+        for key, name in wikidata_names(species_items, scientific, list(SPECIES_WIKIDATA_LANGUAGES),
+                                        articles=False, step=1000).items():
+            if key not in existing and key not in added:
+                added[key] = name
+
+    connection.executemany("INSERT INTO vernacular_name (taxon_id, language, name) VALUES (?, ?, ?)",
+                           [(tid, lang, name) for (tid, lang), name in sorted(added.items())])
+    languages = sorted({lang for (lang,) in connection.execute("SELECT DISTINCT language FROM vernacular_name")} | {"en"})
+    connection.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('languages', ?)", (",".join(languages),))
+    connection.commit()
+    connection.execute("VACUUM")
+    connection.close()
+    by_language = defaultdict(int)
+    for _, lang in added:
+        by_language[lang] += 1
+    log(f"Added {len(added):,} names in {len(by_language)} languages: "
+        + ", ".join(f"{l} {n:,}" for l, n in sorted(by_language.items(), key=lambda x: -x[1])))
+
+
+if __name__ == "__main__":
+    main()

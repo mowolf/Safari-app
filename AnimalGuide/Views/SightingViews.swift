@@ -18,7 +18,9 @@ struct SightingEditorView: View {
     @State private var countryCode: String?
     @State private var location = ""
     @State private var point: GeoPoint?
-    @State private var isLocating = false
+    /// Set to start a position lookup; nil when none is running. The lookup is tied to the
+    /// sheet, so closing it stops the lookup.
+    @State private var locationRequest: UUID?
     @State private var locationError: String?
     /// Place name last filled in from the pin, so a new pin may replace it.
     @State private var autoFilledPlace: String?
@@ -91,7 +93,10 @@ struct SightingEditorView: View {
                             Text(point.formatted).monospacedDigit()
                         }
                     }
-                    Button(action: useCurrentLocation) {
+                    Button {
+                        locationError = nil
+                        locationRequest = UUID()
+                    } label: {
                         Label {
                             Text(isLocating ? LocalizedStringKey("Locating…") : "Use Current Location")
                         } icon: {
@@ -178,12 +183,21 @@ struct SightingEditorView: View {
             }
             .interactiveDismissDisabled(hasChanges)
             .onAppear(perform: load)
-            .onChange(of: point) { _, newPoint in
-                guard let newPoint, newPoint != sighting?.point else { return }
-                Task { await fillPlace(from: newPoint) }
+            .onChange(of: point) {
+                // A pin chosen on the map, or removed, replaces a lookup still running.
+                locationRequest = nil
+                locationError = nil
             }
         }
+        // On the stack, not the form: pushing the map or country picker must not cancel these.
+        .task(id: locationRequest) { await useCurrentLocation() }
+        .task(id: point) {
+            guard let point, point != sighting?.point else { return }
+            await fillPlace(from: point)
+        }
     }
+
+    private var isLocating: Bool { locationRequest != nil }
 
     private func load() {
         guard !didLoad else { return }
@@ -230,23 +244,24 @@ struct SightingEditorView: View {
         }
     }
 
-    private func useCurrentLocation() {
-        isLocating = true
-        locationError = nil
-        Task {
-            defer { isLocating = false }
-            do {
-                let current = try await LocationLookup.currentPosition()
-                withAnimation { point = current }
-            } catch {
-                locationError = error.localizedDescription
-            }
+    private func useCurrentLocation() async {
+        guard locationRequest != nil else { return }
+        do {
+            let current = try await LocationLookup.currentPosition()
+            try Task.checkCancellation()
+            withAnimation { point = current }
+            locationRequest = nil  // also when the position equals the current pin
+        } catch {
+            guard !Task.isCancelled else { return }
+            locationRequest = nil
+            locationError = error.localizedDescription
         }
     }
 
     /// Sets the country (and an empty place) from a newly placed pin.
     private func fillPlace(from newPoint: GeoPoint) async {
-        guard let place = await LocationLookup.place(at: newPoint), point == newPoint else { return }
+        guard let place = await LocationLookup.place(at: newPoint), !Task.isCancelled,
+              point == newPoint else { return }
         if let code = place.countryCode, code.count == 2 {
             countryCode = code.uppercased()
         }

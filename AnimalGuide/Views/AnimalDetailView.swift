@@ -180,6 +180,12 @@ struct AnimalDetailView: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
+                    ForEach(localNames, id: \.code) { entry in
+                        Text(verbatim: "\(entry.name) · \(entry.language)")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !otherNames.isEmpty {
@@ -210,17 +216,35 @@ struct AnimalDetailView: View {
         }
     }
 
-    /// Names in the catalog's other languages (not the title's, nor English), by language name.
+    /// The name in the languages of the countries being browsed (Thai in Thailand, Swahili
+    /// in Kenya), shown under the title when it differs from the names already there.
+    private var localNames: [(code: String, language: String, name: String)] {
+        let countries = catalog?.regions.compactMap { $0.kind == .country ? $0.isoCode : nil } ?? []
+        var seen: Set<String> = [animal.displayName, animal.englishName ?? ""]
+        let entries: [(code: String, language: String, name: String)] = LocalLanguages.spoken(in: countries).compactMap { code in
+            guard code != "en", code != ContentLanguage.preferred, let name = names[code],
+                  seen.insert(name).inserted else { return nil }
+            return (code, Self.languageName(code), name)
+        }
+        // A country with many languages (India, South Africa) keeps the header short;
+        // the translate button lists the rest.
+        return Array(entries.prefix(2))
+    }
+
+    /// Names in the catalog's other languages (not the title's, nor English, nor the local
+    /// ones under the title), by language name.
     private var otherNames: [(language: String, name: String)] {
-        let shown: Set = ["en", ContentLanguage.preferred]
+        let shown = Set(["en", ContentLanguage.preferred] + localNames.map(\.code))
         return names
             .filter { !shown.contains($0.key) }
             .map { (language: Self.languageName($0.key), name: $0.value) }
             .sorted { $0.language.localizedStandardCompare($1.language) == .orderedAscending }
     }
 
+    /// "Thai", "Chinese, Simplified" for the catalog's codes ("th", "zh-Hans").
     private static func languageName(_ code: String) -> String {
-        Locale.current.localizedString(forLanguageCode: code)?.localizedCapitalized ?? code
+        (Locale.current.localizedString(forIdentifier: code)
+            ?? Locale.current.localizedString(forLanguageCode: code))?.localizedCapitalized ?? code
     }
 
     private var otherNamesList: some View {
@@ -348,7 +372,6 @@ struct AnimalDetailView: View {
                 taxonomyLink("Order", rank: .order)
                 taxonomyLink("Family", rank: .family)
                 taxonomyRow("Genus", animal.genus)
-                taxonomyRow("Rank", animal.rank?.capitalized)
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)

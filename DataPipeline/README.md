@@ -200,6 +200,27 @@ Licence note: FishBase data is CC BY-NC. Before the app earns money (including i
 purchases), drop `load_fishbase` or get permission from FishBase. See
 [`DATA_LICENSES.md`](../DATA_LICENSES.md) for every source.
 
+## Names in more languages (`vernacular_names.py`)
+
+`build_database.py` keeps the app's catalog languages. Run
+`python3 DataPipeline/vernacular_names.py AnimalGuide/Resources/AnimalGuide.sqlite` after it
+and `build_links.py` to add:
+
+- every other language of the iNaturalist taxonomy archive (about 70: Thai, Japanese,
+  Swahili, Zulu …), the archive's first name per taxon. Files tagged `und` are mapped by
+  file name (`VernacularNames-zulu.csv` → `zu`); codes, dialects and lexicons are skipped.
+  Chinese is stored by script, `zh-Hans` and `zh-Hant`. The app shows the name in the
+  languages of the country being browsed under the title, and all of them behind the
+  translate button.
+- names iNaturalist lacks, from Wikidata (CC0): for classes, orders and families in every
+  language (German "Laternenträger" for Fulgoridae), and for species in German. A taxon
+  common name (P1843) wins over the item label, which wins over the Wikipedia article title;
+  labels and titles that only repeat the scientific name are skipped. Missing English names
+  of higher taxa go into `higher_taxon.common_name`.
+
+Answers are cached in `.cache/wikidata/names/`; the archive is read from
+`.cache/inaturalist-taxonomy.dwca.zip`.
+
 ## Recordings (`inat_sounds.py`)
 
 The catalog lists each species' Creative Commons recordings on iNaturalist, so the app
@@ -248,7 +269,7 @@ dataset value always wins, and writes the notes to `taxon_note`.
 | `meta`            | `key`, `value`: `geomodel_version`, `built_at`, `groups`, `languages`, `taxa`, `regions` |
 | `taxon`           | `id` (iNaturalist taxon id), `scientific_name`, `common_name` (English), `rank`, `iconic_group`, `phylum`, `class`, `order`, `family`, `genus`, `region_count` (countries), `observation_count` (iNaturalist observations worldwide), `endemic_country`, `endemic_subregion`, `endemic_continent` (region ids or NULL) |
 | `higher_taxon`    | `id` (iNaturalist taxon id), `rank` (`class`/`order`/`family`), `scientific_name`, `common_name` (English) — the classes, orders and families used by the taxa, for browsing |
-| `vernacular_name` | `taxon_id`, `language`, `name` (non-English preferred names, for taxa and higher taxa) |
+| `vernacular_name` | `taxon_id`, `language`, `name` (non-English names, for taxa and higher taxa; `zh-Hans`/`zh-Hant` for Chinese; more languages and Wikidata gaps from `vernacular_names.py`) |
 | `region`          | `key` (integer), `id` (`country:KE`, `subregion:eastern-africa`, `continent:africa`), `kind`, `name`, `iso_code`, `continent`, `subregion`, `parent_id`, `label_lat`, `label_lon`, `taxon_count` |
 | `region_taxon`    | `region_key`, `taxon_id` (indexed both ways), `observation_count` (iNaturalist observations in that region) |
 | `taxon_trait`     | `taxon_id`, `mass_g`, `length_cm`, `length_kind` (`total`/`body`/`svl`/`standard`/`fork`), `wingspan_cm`, `sex_size` (`male_larger`/`female_larger`/`similar`), `sex_looks` (`different`/`similar`), comma lists `colors`, `patterns`, `habitats`, `lifestyle`, `activity`, `diet`, `migration` (1–3), `biomes` (`savanna:62,desert:20`), `lifespan_y`, `young`, `broods_per_year`, `gestation_d`, `incubation_d`, `maturity_d`, `group_size`, `home_range_km2`, `birth` (`eggs`/`live`/`larvae`), `depth_min_m`, `depth_max_m`, `danger` (`venomous`/`bites`/`poisonous`), `iucn_status` (`LC` … `EX`, `DD`), `weaning_d`, `hibernates` (0/1), `elevation_min_m`, `elevation_max_m`, `openness` (`dense`/`semi_open`/`open`), `nest` (`parasite`, `mound`, or nest types then sites), `sources` — written by `build_traits.py` |
