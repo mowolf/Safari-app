@@ -19,6 +19,7 @@ Wikidata answers are cached in `.cache/wikidata/names/`.
 
 import argparse
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
@@ -157,7 +158,7 @@ def wikidata_names(items: dict[int, str], scientific: dict[int, str], languages:
     return {key: name for key, (_, name) in found.items()}
 
 
-DEWIKI_API = "https://de.wikipedia.org/w/api.php"
+DEWIKI_INDEX = "https://de.wikipedia.org/w/index.php"
 DEWIKI_CACHE = HERE / ".cache" / "dewiki_taxobox"
 TAXOBOX_FIELD = re.compile(r"\|\s*Taxon(\d*)_(Name|WissName)\s*=\s*([^\n|]*)")
 
@@ -177,40 +178,51 @@ def taxobox_names(wikitext: str) -> dict[str, str]:
             if f.get("WissName") and f.get("Name") and f["Name"] != f["WissName"]}
 
 
-def dewiki_pages(titles: list[str]) -> list[str]:
-    """Lead sections (with the taxobox) of German Wikipedia articles, 50 per request."""
+def dewiki_lead(title: str) -> str | None:
+    """Lead section (with the taxobox) of a German Wikipedia article; None if it could not
+    be read. Uses `action=raw`, which the edge caches serve: the API answers 429 to busy
+    shared addresses."""
     DEWIKI_CACHE.mkdir(parents=True, exist_ok=True)
-    texts: list[str] = []
-    for start in range(0, len(titles), 50):
-        chunk = sorted(titles[start:start + 50])
-        path = DEWIKI_CACHE / f"pages-{hashlib.sha1('|'.join(chunk).encode()).hexdigest()}.json"
-        if path.exists():
-            texts.extend(json.loads(path.read_text()))
-            continue
-        params = {"action": "query", "format": "json", "formatversion": "2", "prop": "revisions",
-                  "rvprop": "content", "rvslots": "main", "redirects": "1", "titles": "|".join(chunk)}
-        request = urllib.request.Request(f"{DEWIKI_API}?{urllib.parse.urlencode(params)}",
-                                         headers={"User-Agent": USER_AGENT})
-        data = None
-        for attempt in range(5):
+    path = DEWIKI_CACHE / f"{hashlib.sha1(title.encode()).hexdigest()}.txt"
+    if path.exists():
+        return path.read_text()
+    for _ in range(3):  # follows redirects
+        url = f"{DEWIKI_INDEX}?{urllib.parse.urlencode({'title': title, 'action': 'raw'})}"
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        text = None
+        for attempt in range(4):
             try:
-                with urllib.request.urlopen(request, timeout=120) as response:
-                    data = json.load(response)
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    text = response.read().decode("utf-8")
                 break
+            except urllib.error.HTTPError as error:
+                if error.code == 404:
+                    text = ""
+                    break
+                log(f"  German Wikipedia failed for {title} ({error}), retrying")
+                time.sleep(10 * (attempt + 1))
             except Exception as error:  # noqa: BLE001 - retried, then skipped
-                retry_after = getattr(error, "headers", None) and error.headers.get("Retry-After")
-                wait = int(retry_after) if retry_after and retry_after.isdigit() else 30 * (attempt + 1)
-                log(f"  German Wikipedia failed ({error}), retrying in {wait} s")
-                time.sleep(wait)
-        if data is None:
-            continue  # not cached: the next run tries again
-        pages = [page["revisions"][0]["slots"]["main"]["content"].split("\n==", 1)[0]
-                 for page in data.get("query", {}).get("pages", []) if page.get("revisions")]
-        path.write_text(json.dumps(pages))
-        texts.extend(pages)
-        time.sleep(1.0)
-        if (start // 50 + 1) % 20 == 0:
-            log(f"  {start + len(chunk):,} of {len(titles):,} articles")
+                log(f"  German Wikipedia failed for {title} ({error}), retrying")
+                time.sleep(10 * (attempt + 1))
+        time.sleep(0.5)
+        if text is None:
+            return None  # not cached: the next run tries again
+        if redirect := re.match(r"#(?:WEITERLEITUNG|REDIRECT)\s*\[\[([^\]|#]+)", text, re.IGNORECASE):
+            title = redirect.group(1).strip()
+            continue
+        break
+    lead = text.split("\n==", 1)[0]
+    path.write_text(lead)
+    return lead
+
+
+def dewiki_pages(titles: list[str]) -> list[str]:
+    texts = []
+    for index, title in enumerate(titles, 1):
+        if text := dewiki_lead(title):
+            texts.append(text)
+        if index % 200 == 0:
+            log(f"  {index:,} of {len(titles):,} articles")
     return texts
 
 
