@@ -45,6 +45,10 @@ Licences can change; check again before adding in-app purchases.
 | Dale et al. 2015, plumage scores | male/female plumage | CC0 | Yes | Zenodo 5006927 |
 | Han, Huang and Liu 2026, bird plumage colours | bird colour tags derived from published colour proportions | CC0 | Yes | [Dryad](https://doi.org/10.5061/dryad.70rxwdc6s) |
 | LepTraits 1.0 (Shirey et al. 2022) | butterfly wingspans | CC0 | Yes | [Figshare release](https://doi.org/10.6084/m9.figshare.19874602.v1) |
+| OdonTraits Europe | adult dragonfly and damselfly length, documented male colours | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.17248815) |
+| TetrapodTraits | documented activity and microhabitat | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.10530618) |
+| EuPollTrait | hoverfly body length, adult habitat and larval diet of bees and hoverflies | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.18032357) |
+| Mammola et al., World Spider Trait Database contribution on subterranean spiders | spider body length and obligate subterranean lifestyle | CC BY 4.0 | Yes, credit | [Figshare release](https://doi.org/10.6084/m9.figshare.16574255.v4) |
 | RESOLVE Ecoregions 2017 | biomes | CC BY 4.0 | Yes, credit | ecoregions.appspot.com |
 | FishBase v25.04 | fish length, weight, water, depth, danger, lifespan | **CC BY-NC 3.0** | **No.** Remove `load_fishbase` from `build_traits.py` (or get written permission from FishBase) before in-app purchases | fishbase.se |
 | Wikipedia (English, read by `build_traits.py`) | colours, patterns, wingspan | CC BY-SA 4.0. Facts read from the text, not text itself | Yes | — |

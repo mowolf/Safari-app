@@ -34,7 +34,7 @@ struct AnimalTraitsSection: View {
                     }
                 }
                 if !traits.colors.isEmpty {
-                    fact("Colours", systemImage: "paintpalette") {
+                    fact(traits.hasMaleOnlyColors ? "Male Colours" : "Colours", systemImage: "paintpalette") {
                         colourPalette(traits.colors)
                     }
                 }
@@ -320,6 +320,7 @@ struct AnimalTraitsSection: View {
         "Co-BreeD": "Co-BreeD",
         "Wikipedia facts": "Wikipedia",
         "Bird nests": "Chia et al. 2023 (bird nests)",
+        "OdonTraits Europe (male colours)": "OdonTraits Europe",
     ]
 
     /// Whole numbers below 10 ("3"), two significant digits above ("7,700").

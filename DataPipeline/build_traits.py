@@ -37,6 +37,7 @@ import numpy as np
 
 from bird_plumage import apply_plumage
 from leptraits import apply_wingspans
+from supplemental_traits import apply_supplemental_traits
 
 csv.field_size_limit(sys.maxsize)
 
@@ -1234,6 +1235,8 @@ def main() -> None:
     bird_colors, bird_variants = apply_plumage(con)
     log(f"  Han et al. 2026: added colors to {bird_colors:,} birds and plumage details for {bird_variants:,}")
     log(f"  LepTraits 1.0: added wingspans to {apply_wingspans(con):,} butterflies")
+    for dataset, counts in apply_supplemental_traits(con).items():
+        log(f"  {dataset}: {dict(counts)}")
     con.execute("DROP TABLE IF EXISTS taxon_note")
     notes_db = sqlite3.connect(args.notes)
     notes_db.executescript(NOTE_SCHEMA)
