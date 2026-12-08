@@ -48,13 +48,20 @@ struct AnimalTraitsSection: View {
                         Text(sexTexts.joined(separator: "\n"))
                     }
                 }
-                if !traits.habitats.isEmpty || traits.openness != nil {
+                if !traits.habitats.isEmpty || traits.openness != nil
+                    || traits.habitatMoisture != nil || traits.habitatLight != nil {
                     fact("Habitat", systemImage: "mountain.2") {
                         if !traits.habitats.isEmpty {
                             Text(traits.habitats.map(\.title).formatted(.list(type: .and)))
                         }
                         if let openness = traits.openness {
                             Text(openness.title).foregroundStyle(.secondary)
+                        }
+                        if let moisture = traits.habitatMoisture {
+                            Text(moisture.title).foregroundStyle(.secondary)
+                        }
+                        if let light = traits.habitatLight {
+                            Text(light.title).foregroundStyle(.secondary)
                         }
                     }
                 }

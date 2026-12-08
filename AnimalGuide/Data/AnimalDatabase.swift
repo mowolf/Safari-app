@@ -283,6 +283,7 @@ actor AnimalDatabase {
         "home_range_km2", "birth", "depth_min_m", "depth_max_m", "danger", "iucn_status",
         "weaning_d", "hibernates", "elevation_min_m", "elevation_max_m", "openness", "nest",
         "social", "parental_care", "life_cycle", "larval_diet", "development_d", "adult_lifespan_d", "lifespan_typical_y",
+        "habitat_moisture", "habitat_light",
     ]
 
     /// Traits of every animal living in a region, keyed by taxon id.
@@ -550,6 +551,8 @@ actor AnimalDatabase {
             developmentDays: row.optionalDouble(39),
             adultLifespanDays: row.optionalDouble(40),
             typicalLifespanYears: row.optionalDouble(41),
+            habitatMoisture: row.text(42).flatMap(HabitatMoisture.init(rawValue:)),
+            habitatLight: row.text(43).flatMap(HabitatLight.init(rawValue:)),
             sources: row.text(15)?.split(separator: ",").map(String.init) ?? []
         )
     }

@@ -2088,6 +2088,16 @@
         }
       }
     },
+    "Dark": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dunkel"
+          }
+        }
+      }
+    },
     "Dark Morph": {
       "localizations": {
         "de": {
@@ -2424,6 +2434,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Libelle"
+          }
+        }
+      }
+    },
+    "Dry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trocken"
           }
         }
       }
@@ -3262,6 +3282,16 @@
         }
       }
     },
+    "Humid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feucht"
+          }
+        }
+      }
+    },
     "Humpback Whale": {
       "localizations": {
         "de": {
@@ -4075,6 +4105,16 @@
         }
       }
     },
+    "Moderately humid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mäßig feucht"
+          }
+        }
+      }
+    },
     "Molluscs": {
       "localizations": {
         "de": {
@@ -4856,6 +4896,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Panda"
+          }
+        }
+      }
+    },
+    "Partly shaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halbschattig"
           }
         }
       }
@@ -5738,6 +5788,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geschlechtsreife"
+          }
+        }
+      }
+    },
+    "Shaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schattig"
           }
         }
       }
@@ -6767,6 +6827,16 @@
         }
       }
     },
+    "TraitCH (spider traits)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TraitCH (Spinnenmerkmale)"
+          }
+        }
+      }
+    },
     "Tropical dry forest": {
       "localizations": {
         "de": {
@@ -6983,6 +7053,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sehr groß"
+          }
+        }
+      }
+    },
+    "Very dry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr trocken"
+          }
+        }
+      }
+    },
+    "Very humid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr feucht"
           }
         }
       }
