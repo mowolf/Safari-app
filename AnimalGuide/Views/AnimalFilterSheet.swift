@@ -52,10 +52,6 @@ struct ActiveFilter: Identifiable {
 }
 
 extension ActiveFilter {
-    static func habitat(_ habitat: HabitatFilter, remove: @escaping () -> Void) -> ActiveFilter {
-        ActiveFilter(id: "habitat", title: habitat.title, symbol: habitat.symbol, color: .habitat, remove: remove)
-    }
-
     static func tag(_ tag: AnimalTag, remove: @escaping () -> Void) -> ActiveFilter {
         ActiveFilter(id: "tag", title: tag.name, symbol: tag.symbol, color: tag.color.color, remove: remove)
     }
@@ -85,24 +81,30 @@ extension ActiveFilter {
         return filters
     }
 
+    /// One chip for each chosen feature.
     @MainActor
     static func traits(_ selection: Binding<BrowseTraitFilters>) -> [ActiveFilter] {
         var filters: [ActiveFilter] = []
         let traits = selection.wrappedValue
-        func add<Value>(_ value: Value?, key: WritableKeyPath<BrowseTraitFilters, Value?>,
-                        id: String, title: (Value) -> String, symbol: String) {
-            guard let value else { return }
-            filters.append(ActiveFilter(id: id, title: title(value), symbol: symbol, color: .habitat) {
-                selection.wrappedValue[keyPath: key] = nil
+        if let size = traits.size {
+            filters.append(ActiveFilter(id: "size", title: size.title, symbol: "ruler", color: .habitat) {
+                selection.wrappedValue.size = nil
             })
         }
-        add(traits.habitat, key: \.habitat, id: "habitat", title: { $0.title }, symbol: traits.habitat?.symbol ?? "tree")
-        add(traits.biome, key: \.biome, id: "biome", title: { $0.title }, symbol: "globe")
-        add(traits.activity, key: \.activity, id: "activity", title: { $0.title }, symbol: traits.activity?.symbol ?? "sun.max")
-        add(traits.colour, key: \.colour, id: "colour", title: { $0.title }, symbol: "paintpalette")
-        add(traits.pattern, key: \.pattern, id: "pattern", title: { $0.title }, symbol: traits.pattern?.symbol ?? "circle.grid.3x3")
-        add(traits.lifestyle, key: \.lifestyle, id: "lifestyle", title: { $0.title }, symbol: traits.lifestyle?.symbol ?? "pawprint")
-        add(traits.size, key: \.size, id: "size", title: { $0.title }, symbol: "ruler")
+        func add<Value: Hashable>(_ key: WritableKeyPath<BrowseTraitFilters, Set<Value>>, order: [Value], id: String,
+                                  title: (Value) -> String, symbol: (Value) -> String) {
+            for value in order where traits[keyPath: key].contains(value) {
+                filters.append(ActiveFilter(id: "\(id).\(value)", title: title(value), symbol: symbol(value),
+                                            color: .habitat) {
+                    selection.wrappedValue[keyPath: key].remove(value)
+                })
+            }
+        }
+        add(\.colors, order: AnimalColor.allCases, id: "colour", title: \.title, symbol: { _ in "paintpalette" })
+        add(\.patterns, order: AnimalPattern.allCases, id: "pattern", title: \.title, symbol: \.symbol)
+        add(\.landscapes, order: Landscape.allCases, id: "habitat", title: \.title, symbol: \.symbol)
+        add(\.lifestyles, order: Lifestyle.filterOptions, id: "lifestyle", title: \.title, symbol: \.symbol)
+        add(\.activities, order: Activity.allCases, id: "activity", title: \.title, symbol: \.symbol)
         return filters
     }
 }
@@ -240,7 +242,7 @@ struct AnimalFilterSheet: View {
 
                 if showsTraitFilters, let catalog {
                     if catalog.traitsLoaded {
-                        TraitFilterTiles(selection: Bindable(catalog).traitFilters, group: groups?.selection.wrappedValue)
+                        TraitFilterSections(selection: Bindable(catalog).traitFilters, group: groups?.selection.wrappedValue)
                     } else {
                         Section("Animal Characteristics") {
                             ProgressView().frame(maxWidth: .infinity)

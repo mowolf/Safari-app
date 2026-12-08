@@ -15,7 +15,7 @@ struct FinderResultsDestination: Hashable {
 }
 
 /// "Find my animal": pick what you remember about an animal you saw (group, size,
-/// colours, pattern, landscape, where it was, time of day) and the animals of the
+/// colours, pattern, habitat, way of life, time of day) and the animals of the
 /// selected regions are narrowed down and ranked.
 struct AnimalFinderView: View {
     @Environment(AnimalLibrary.self) private var library
@@ -83,48 +83,16 @@ struct AnimalFinderView: View {
                 }
             }
 
-            FinderSizeSection(group: criteria.group, size: Binding(
-                get: { criteria.sizes.min() },
-                set: { criteria.sizes = $0.map { Set([$0]) } ?? [] }
-            ))
-
-            FinderColourSection { color in
-                ColorSwatchButton(color: color, isSelected: criteria.colors.contains(color),
-                                  effect: preview?.effects[.color(color)]) {
-                    criteria.colors.formSymmetricDifference([color])
-                }
-            }
-
-            finderTileSection("Pattern", columns: 2, items: AnimalPattern.allCases) { pattern in
-                FinderTile(title: pattern.title, symbol: pattern.symbol,
-                           isSelected: criteria.patterns.contains(pattern), effect: preview?.effects[.pattern(pattern)]) {
-                    criteria.patterns.formSymmetricDifference([pattern])
-                }
-            }
-
-            finderTileSection("Landscape", columns: 2, items: Landscape.allCases) { landscape in
-                FinderTile(title: landscape.title, symbol: landscape.symbol,
-                           isSelected: criteria.landscapes.contains(landscape),
-                           effect: preview?.effects[.landscape(landscape)]) {
-                    criteria.landscapes.formSymmetricDifference([landscape])
-                }
-            }
-
-            finderTileSection("Where Was It?", columns: 2, items: [Lifestyle.ground, .trees, .water, .air]) { lifestyle in
-                FinderTile(title: lifestyle.title, symbol: lifestyle.symbol,
-                           isSelected: criteria.lifestyle.contains(lifestyle),
-                           effect: preview?.effects[.lifestyle(lifestyle)]) {
-                    criteria.lifestyle.formSymmetricDifference([lifestyle])
-                }
-            }
-
-            finderTileSection("Time of Day", columns: 3, items: Activity.allCases) { activity in
-                FinderTile(title: activity.title, symbol: activity.symbol, style: .large,
-                           isSelected: criteria.activity.contains(activity),
-                           effect: preview?.effects[.activity(activity)]) {
-                    criteria.activity.formSymmetricDifference([activity])
-                }
-            }
+            TraitFilterSections(
+                group: criteria.group,
+                size: Binding(
+                    get: { criteria.sizes.min() },
+                    set: { criteria.sizes = $0.map { Set([$0]) } ?? [] }
+                ),
+                colors: $criteria.colors, patterns: $criteria.patterns, landscapes: $criteria.landscapes,
+                lifestyles: $criteria.lifestyle, activities: $criteria.activity,
+                effect: { preview?.effects[$0] }
+            )
         }
         .navigationTitle(similarTo.map { String(localized: "Similar to \($0)") } ?? String(localized: "Identify an Animal"))
         .navigationBarTitleDisplayMode(.inline)
@@ -173,7 +141,7 @@ struct AnimalFinderView: View {
                 + AnimalColor.allCases.map { .color($0) }
                 + AnimalPattern.allCases.map { .pattern($0) }
                 + Landscape.allCases.map { .landscape($0) }
-                + [Lifestyle.ground, .trees, .water, .air].map { .lifestyle($0) }
+                + Lifestyle.filterOptions.map { .lifestyle($0) }
                 + Activity.allCases.map { .activity($0) }
             let criteria = criteria
             let traits = catalog.traits

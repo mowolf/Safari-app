@@ -1355,16 +1355,6 @@
         }
       }
     },
-    "Biome": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biom"
-          }
-        }
-      }
-    },
     "Biomes in Its Range": {
       "localizations": {
         "de": {
@@ -3152,6 +3142,16 @@
         }
       }
     },
+    "Habitat and time of day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebensraum und Tageszeit"
+          }
+        }
+      }
+    },
     "Habitat: %@": {
       "localizations": {
         "de": {
@@ -3528,26 +3528,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eisvogel"
-          }
-        }
-      }
-    },
-    "Landscape": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Landschaft"
-          }
-        }
-      }
-    },
-    "Landscape and time of day": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Landschaft und Tageszeit"
           }
         }
       }
@@ -6987,6 +6967,16 @@
         }
       }
     },
+    "Way of Life": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebensweise"
+          }
+        }
+      }
+    },
     "Weaning": {
       "localizations": {
         "de": {
@@ -7116,16 +7106,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verbreitungsgebiet"
-          }
-        }
-      }
-    },
-    "Where Was It?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wo war es?"
           }
         }
       }

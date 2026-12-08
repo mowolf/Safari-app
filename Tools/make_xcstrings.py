@@ -141,7 +141,7 @@ de = {
  "None of these animals are known to live in this habitat.": "Von keinem dieser Tiere ist bekannt, dass es in diesem Lebensraum lebt.",
  "Choose what you remember about the animal. Animals that live in %@ are ranked by how well they match; you can skip anything you're unsure about.":
    "Wähle, woran du dich bei dem Tier erinnerst. Die Tiere, die in %@ leben, werden danach sortiert, wie gut sie passen; was du nicht sicher weißt, kannst du auslassen.",
- "Any": "Beliebig", "Biome": "Biom", "Colour": "Farbe",
+ "Any": "Beliebig", "Colour": "Farbe",
  "Only animals with known matching characteristics are shown.":
    "Es werden nur Tiere mit bekannten passenden Merkmalen angezeigt.",
  "Location filters use the same animal ranges as Identify.":
@@ -149,7 +149,7 @@ de = {
  "Animal Group": "Tiergruppe", "Size": "Größe",
  "Sizes are relative to the animal group: a large bird is duck-sized, a large insect is a big beetle.":
    "Größen beziehen sich auf die Tiergruppe: Ein großer Vogel ist so groß wie eine Ente, ein großes Insekt wie ein großer Käfer.",
- "Colours": "Farben", "Pattern": "Muster", "Landscape": "Landschaft", "Where Was It?": "Wo war es?",
+ "Colours": "Farben", "Pattern": "Muster", "Way of Life": "Lebensweise",
  "Time of Day": "Tageszeit", "Identify an Animal": "Tier bestimmen", "Identify": "Bestimmen", "Reset": "Zurücksetzen",
  "Best Matches": "Beste Treffer", "Possible Matches": "Mögliche Treffer",
  "Show More Animals": "Weitere Tiere anzeigen",
@@ -377,7 +377,7 @@ de = {
  "Identify an Animal narrows the region's animals down by what you remember.":
    "„Tier bestimmen“ grenzt die Tiere der Region nach dem ein, woran du dich erinnerst.",
  "Where you saw it": "Wo du es gesehen hast", "Size, colours and pattern": "Größe, Farben und Muster",
- "Landscape and time of day": "Landschaft und Tageszeit",
+ "Habitat and time of day": "Lebensraum und Tageszeit",
  "Your Life List": "Deine Liste", "One list of every animal you have ever seen.": "Eine Liste aller Tiere, die du je gesehen hast.",
  "Tap the circle next to an animal to mark it as seen": "Tippe auf den Kreis neben einem Tier, um es als gesehen zu markieren",
  "Add date, place, notes and photos to each sighting": "Ergänze jede Sichtung um Datum, Ort, Notizen und Fotos",

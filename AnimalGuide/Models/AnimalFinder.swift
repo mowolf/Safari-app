@@ -1,65 +1,5 @@
 import Foundation
 
-/// Kinds of place a person can tell apart in the field. Each combines the bird and
-/// mammal habitat data with the biomes of the animal's range.
-enum Landscape: String, CaseIterable, Identifiable, Sendable {
-    case forest, grassland, desert, water, coast, mountains, cold, town
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .forest: String(localized: "Forest")
-        case .grassland: String(localized: "Savanna and grassland")
-        case .desert: String(localized: "Desert and dry scrub")
-        case .water: String(localized: "Rivers, lakes and wetlands")
-        case .coast: String(localized: "Coast and sea")
-        case .mountains: String(localized: "Mountains and rocks")
-        case .cold: String(localized: "Tundra and ice")
-        case .town: String(localized: "Towns and farmland")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .forest: "tree.fill"
-        case .grassland: "leaf.fill"
-        case .desert: "sun.dust.fill"
-        case .water: "drop.fill"
-        case .coast: "water.waves"
-        case .mountains: "mountain.2.fill"
-        case .cold: "snowflake"
-        case .town: "building.2.fill"
-        }
-    }
-
-    var habitats: Set<Habitat> {
-        switch self {
-        case .forest: [.forest, .woodland]
-        case .grassland: [.grassland, .shrubland]
-        case .desert: [.desert]
-        case .water: [.wetland, .freshwater]
-        case .coast: [.coast, .sea, .reef]
-        case .mountains: [.rock]
-        case .cold: []
-        case .town: [.urban]
-        }
-    }
-
-    var biomes: Set<Biome> {
-        switch self {
-        case .forest: [.tropicalForest, .dryForest, .temperateForest, .coniferForest, .taiga, .mangroves]
-        case .grassland: [.savanna, .temperateGrassland, .montaneGrassland, .floodedGrassland, .mediterranean]
-        case .desert: [.desert]
-        case .water: [.floodedGrassland, .mangroves]
-        case .coast: [.mangroves, .sea]
-        case .mountains: [.montaneGrassland, .ice]
-        case .cold: [.tundra, .ice]
-        case .town: []
-        }
-    }
-}
-
 /// What the user remembers about an animal they saw.
 struct FinderCriteria: Hashable {
     var location: LocationMatch?
@@ -93,12 +33,8 @@ extension FinderCriteria {
         if let size = traits.sizeClass(for: animal.group) { sizes = [size] }
         colors = Set(traits.colors)
         patterns = Set(traits.patterns)
-        let biomes = Set(traits.biomes(minimumShare: AnimalFinder.biomeShare))
-        landscapes = Set(Landscape.allCases.filter {
-            !$0.habitats.isDisjoint(with: traits.habitats) || !$0.biomes.isDisjoint(with: biomes)
-        })
-        // The finder offers ground, trees, water and air; burrowers count as ground animals.
-        lifestyle = Set(traits.lifestyle.map { $0 == .underground ? .ground : $0 })
+        landscapes = Landscape.landscapes(of: traits, minimumShare: AnimalFinder.biomeShare)
+        lifestyle = Lifestyle.filterValues(of: traits, group: animal.group)
         activity = Set(traits.activity)
     }
 }
@@ -263,22 +199,16 @@ struct AnimalFinder {
     }
 
     private func landscape(_ traits: AnimalTraits) -> Verdict {
-        let biomes = Set(traits.biomes(minimumShare: Self.biomeShare))
-        let habitats = Set(traits.habitats)
-        guard !biomes.isEmpty || !habitats.isEmpty else { return .unknown }
-        let matches = criteria.landscapes.contains {
-            !$0.habitats.isDisjoint(with: habitats) || !$0.biomes.isDisjoint(with: biomes)
-        }
-        if matches { return .match(1) }
+        let landscapes = Landscape.landscapes(of: traits, minimumShare: Self.biomeShare)
+        guard !landscapes.isEmpty else { return .unknown }
+        if !criteria.landscapes.isDisjoint(with: landscapes) { return .match(1) }
         // Towns and farmland are only recorded for birds: never rule animals out for it.
         return criteria.landscapes == [.town] ? .unknown : .mismatch
     }
 
     private func lifestyle(_ animal: Animal, _ traits: AnimalTraits) -> Verdict {
-        if criteria.lifestyle.contains(.air), animal.group == .birds { return .match(1) }
-        guard !traits.lifestyle.isEmpty else { return .unknown }
-        var lifestyle = Set(traits.lifestyle)
-        if lifestyle.contains(.underground) { lifestyle.insert(.ground) }
+        let lifestyle = Lifestyle.filterValues(of: traits, group: animal.group)
+        guard !lifestyle.isEmpty else { return .unknown }
         // Typical behaviour only: a leopard recorded as ground-dwelling still rests in
         // trees, so a contradiction makes the animal a possible match, not no match.
         return criteria.lifestyle.isDisjoint(with: lifestyle) ? .unknown : .match(1)

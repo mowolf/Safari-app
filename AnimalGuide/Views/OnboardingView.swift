@@ -30,7 +30,7 @@ struct OnboardingView: View {
              text: "Identify an Animal narrows the region's animals down by what you remember.",
              points: [("location.fill", "Where you saw it"),
                       ("ruler.fill", "Size, colours and pattern"),
-                      ("sun.max.fill", "Landscape and time of day")]),
+                      ("sun.max.fill", "Habitat and time of day")]),
         Page(id: 3, image: "Onboarding-Roller",
              title: "Your Life List",
              text: "One list of every animal you have ever seen.",

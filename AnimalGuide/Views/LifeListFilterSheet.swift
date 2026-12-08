@@ -22,7 +22,7 @@ struct LifeListFilterSheet: View {
                 groupSection
                 if catalog != nil {
                     taxonomySection
-                    TraitFilterTiles(selection: $filters.traits, group: filters.group)
+                    TraitFilterSections(selection: $filters.traits, group: filters.group)
                 } else {
                     ProgressView().frame(maxWidth: .infinity)
                 }

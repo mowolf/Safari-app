@@ -1,9 +1,9 @@
 import Foundation
 
-/// Where an animal lives, to narrow the species list (e.g. only sea fish). Combines the
-/// habitat data (birds, mammals, fish, amphibians) with the biomes of the animal's range.
-/// Unlike the finder, a filter hides animals without data for it.
-enum HabitatFilter: String, CaseIterable, Identifiable, Sendable {
+/// Kinds of place a person can tell apart in the field, shared by the finder and the
+/// list filters. Each combines the habitat data (birds, mammals, fish, amphibians) with
+/// the biomes of the animal's range.
+enum Landscape: String, CaseIterable, Identifiable, Sendable {
     case forest, grassland, desert, freshwater, sea, coast, mountains, cold, town
 
     var id: String { rawValue }
@@ -36,7 +36,7 @@ enum HabitatFilter: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    private var habitats: Set<Habitat> {
+    var habitats: Set<Habitat> {
         switch self {
         case .forest: [.forest, .woodland]
         case .grassland: [.grassland, .shrubland]
@@ -50,7 +50,7 @@ enum HabitatFilter: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    private var biomes: Set<Biome> {
+    var biomes: Set<Biome> {
         switch self {
         case .forest: [.tropicalForest, .dryForest, .temperateForest, .coniferForest, .taiga]
         case .grassland: [.savanna, .temperateGrassland, .montaneGrassland, .mediterranean]
@@ -68,15 +68,27 @@ enum HabitatFilter: String, CaseIterable, Identifiable, Sendable {
     /// savanna range doesn't make a forest animal).
     static let biomeShare = 10
 
-    func matches(_ traits: AnimalTraits?) -> Bool {
-        guard let traits else { return false }
-        if !habitats.isDisjoint(with: traits.habitats) { return true }
-        var biomes = Set(traits.biomes(minimumShare: Self.biomeShare))
+    /// The landscapes an animal's data places it in; empty when there is no data.
+    static func landscapes(of traits: AnimalTraits, minimumShare: Int = biomeShare) -> Set<Landscape> {
+        let habitats = Set(traits.habitats)
+        var biomes = Set(traits.biomes(minimumShare: minimumShare))
         // The land biomes of a fish's range say where its rivers run, not that it lives in
         // a forest; and its own habitat data (fresh or salt water) beats the range's biomes.
         if traits.lifestyle == [.water] {
-            biomes = traits.habitats.isEmpty ? biomes.intersection([.sea]) : []
+            biomes = habitats.isEmpty ? biomes.intersection([.sea]) : []
         }
-        return !self.biomes.isDisjoint(with: biomes)
+        return Set(allCases.filter { !$0.habitats.isDisjoint(with: habitats) || !$0.biomes.isDisjoint(with: biomes) })
+    }
+}
+
+extension Lifestyle {
+    /// The choices offered in the finder and the list filters; burrowers count as ground animals.
+    static let filterOptions: [Lifestyle] = [.ground, .trees, .water, .air]
+
+    /// An animal's ways of life as the filters see them.
+    static func filterValues(of traits: AnimalTraits, group: AnimalGroup?) -> Set<Lifestyle> {
+        var lifestyle = Set(traits.lifestyle.map { $0 == .underground ? .ground : $0 })
+        if group == .birds { lifestyle.insert(.air) }
+        return lifestyle
     }
 }

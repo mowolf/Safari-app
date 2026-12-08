@@ -1,28 +1,28 @@
 import Foundation
 
-/// Browse filters show known matches. They combine with one another at every taxonomy level.
+/// The list filters: the same choices as the finder, but they show known matches only
+/// (an animal without data for a filter is hidden). Several choices of one kind match
+/// any of them; different kinds combine.
 struct BrowseTraitFilters: Equatable {
-    var habitat: HabitatFilter?
-    var biome: Biome?
-    var activity: Activity?
-    var colour: AnimalColor?
-    var pattern: AnimalPattern?
-    var lifestyle: Lifestyle?
     var size: SizeClass?
+    var colors: Set<AnimalColor> = []
+    var patterns: Set<AnimalPattern> = []
+    var landscapes: Set<Landscape> = []
+    var lifestyles: Set<Lifestyle> = []
+    var activities: Set<Activity> = []
 
     var isEmpty: Bool { self == BrowseTraitFilters() }
 
     func matches(group: AnimalGroup, traits: AnimalTraits?) -> Bool {
         guard !isEmpty else { return true }
         guard let traits else { return false }
-        if let habitat, !habitat.matches(traits) { return false }
-        if let biome, !traits.biomes(minimumShare: HabitatFilter.biomeShare).contains(biome) { return false }
-        if let activity, !traits.activity.contains(activity) { return false }
-        if let colour, !traits.colors.contains(colour) { return false }
-        if let pattern, !traits.patterns.contains(pattern) { return false }
-        if let lifestyle, !traits.lifestyle.contains(lifestyle),
-           !(lifestyle == .air && group == .birds) { return false }
         if let size, traits.sizeClass(for: group) != size { return false }
+        if !colors.isEmpty, colors.isDisjoint(with: traits.colors) { return false }
+        if !patterns.isEmpty, patterns.isDisjoint(with: traits.patterns) { return false }
+        if !landscapes.isEmpty, landscapes.isDisjoint(with: Landscape.landscapes(of: traits)) { return false }
+        if !lifestyles.isEmpty,
+           lifestyles.isDisjoint(with: Lifestyle.filterValues(of: traits, group: group)) { return false }
+        if !activities.isEmpty, activities.isDisjoint(with: traits.activity) { return false }
         return true
     }
 }
