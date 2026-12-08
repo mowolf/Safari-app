@@ -151,6 +151,7 @@ struct SettingsView: View {
             Link("EuPollTrait", destination: URL(string: "https://doi.org/10.5281/zenodo.18032357")!)
             Link("Subterranean spiders, World Spider Trait Database", destination: URL(string: "https://doi.org/10.6084/m9.figshare.16574255.v4")!)
             Link("TraitCH (spider traits)", destination: URL(string: "https://doi.org/10.5281/zenodo.15063844")!)
+            Link("Bird parental care, Lavaniegos-Puebla et al. 2024", destination: URL(string: "https://doi.org/10.5061/dryad.wh70rxwx2")!)
             Link("RESOLVE Ecoregions 2017", destination: URL(string: "https://ecoregions.appspot.com")!)
             Link("SquamBase (lizards and snakes)", destination: URL(string: "https://doi.org/10.1111/geb.13812")!)
             Link("Bird nest traits, Chia et al. 2023", destination: URL(string: "https://doi.org/10.1038/s41597-023-02837-1")!)

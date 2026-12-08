@@ -173,6 +173,7 @@ de = {
  "Male Colours": "Farben der Männchen", "Pollen": "Pollen",
  "Subterranean spiders, World Spider Trait Database": "Höhlenspinnen, World Spider Trait Database",
  "TraitCH (spider traits)": "TraitCH (Spinnenmerkmale)", "Very dry": "Sehr trocken", "Dry": "Trocken",
+ "Bird parental care, Lavaniegos-Puebla et al. 2024": "Brutpflege bei Vögeln, Lavaniegos-Puebla et al. 2024",
  "Moderately humid": "Mäßig feucht", "Humid": "Feucht", "Very humid": "Sehr feucht",
  "Partly shaded": "Halbschattig", "Shaded": "Schattig", "Dark": "Dunkel",
  "Body length %@ or wingspan %@": "Körperlänge %@ oder Spannweite %@",

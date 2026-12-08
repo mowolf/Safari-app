@@ -1375,6 +1375,16 @@
         }
       }
     },
+    "Bird parental care, Lavaniegos-Puebla et al. 2024": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brutpflege bei Vögeln, Lavaniegos-Puebla et al. 2024"
+          }
+        }
+      }
+    },
     "Bird plumage colours, Han et al. 2026": {
       "localizations": {
         "de": {

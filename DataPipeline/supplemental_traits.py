@@ -21,9 +21,13 @@ DATASETS = {
     "eupolltrait": ("EuPollTrait", ("Insecta",)),
     "spidertraits": ("World Spider Trait Database (subterranean spiders)", ("Arachnida",)),
     "traitch_spiders": ("TraitCH (spider traits)", ("Arachnida",)),
+    "bird_parental_care": ("Lavaniegos-Puebla et al. 2024", ("Aves",)),
 }
 HABITAT_PREFERENCES = ("habitat_moisture", "habitat_light")
-TRAIT_COLUMNS = ("length_cm", "colors", "activity", "lifestyle", "habitats", "larval_diet", *HABITAT_PREFERENCES)
+TRAIT_COLUMNS = (
+    "length_cm", "colors", "activity", "lifestyle", "habitats", "larval_diet",
+    "parental_care", *HABITAT_PREFERENCES,
+)
 ODON_MALE_COLORS = "OdonTraits Europe (male colours)"
 
 
@@ -139,9 +143,25 @@ def traitch_spiders(path: Path):
             }
 
 
+def bird_parental_care(path: Path):
+    """Read documented care types from the 2024 Dryad release."""
+    modes = {"P": "both", "C": "cooperative", "M": "male", "F": "female", "N": "none"}
+    species = set()
+    with path.open(encoding="utf-8-sig", newline="") as file:
+        for index, row in enumerate(csv.DictReader(file, strict=True), start=1):
+            name = (row.get("species") or "").strip().replace("_", " ")
+            mode = modes.get(row.get("pc.mode"))
+            if row.get("") != str(index) or not name or not mode or name in species:
+                raise ValueError(f"Invalid bird parental-care record at row {index}")
+            species.add(name)
+            yield name, {"parental_care": mode}
+    if len(species) != 5438:
+        raise ValueError(f"Expected 5,438 bird parental-care records, found {len(species):,}")
+
+
 READERS = {
     "odontraits": odontraits, "tetrapodtraits": tetrapodtraits, "eupolltrait": eupolltrait, "spidertraits": spidertraits,
-    "traitch_spiders": traitch_spiders,
+    "traitch_spiders": traitch_spiders, "bird_parental_care": bird_parental_care,
 }
 
 
