@@ -101,10 +101,11 @@ base for a safari and wildlife app.
   subregion or continent without changing the region in Explore. Photos already saved are
   skipped, so a stopped download continues where it left off. The catalog, range maps and
   characteristics are always offline.
-- **Choose your app icon.** The home screen icon is a lion photo; *Settings → App Icon*
-  switches to one of eleven other animals (elephant, giraffe, zebra, leopard, cheetah, rhino,
-  tiger, gorilla, lilac-breasted roller, meerkat, hippo). The photos are CC0 iNaturalist
-  observations.
+- **Choose your app icon.** The default home screen icon is an illustrated lion;
+  *Settings → App Icon* offers all 40 illustrated animals from the supplied contact sheet,
+  plus the four remaining photographic choices. Icons are exported at 1024 × 1024;
+  the contact sheet versions are upscaled from approximately 150 px tiles. Original
+  artwork is needed for true high-resolution detail.
 - **English and German.** The interface is translated into German. Common names use
   iNaturalist's preferred name in the device language (en, de, fr, es, it, nl, pt) and fall
   back to English. Country names come from the system locale, and Wikipedia summaries load in

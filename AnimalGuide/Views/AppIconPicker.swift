@@ -1,21 +1,53 @@
 import SwiftUI
 import UIKit
 
-/// The home screen icons: photos of animals (CC0, from iNaturalist). The lion is the
+/// Illustrated home screen icons from the supplied contact sheet. The lion is the
 /// primary icon; the others are alternate icon sets named `AppIcon-<Name>`.
 enum AppIconChoice: String, CaseIterable, Identifiable {
     case lion = "Lion"
+    case tiger = "Tiger"
+    case leopard = "Leopard"
+    case wolf = "Wolf"
+    case fox = "Fox"
+    case bear = "Bear"
+    case polarBear = "PolarBear"
+    case panda = "Panda"
     case elephant = "Elephant"
+    case rhino = "Rhino"
     case giraffe = "Giraffe"
     case zebra = "Zebra"
-    case leopard = "Leopard"
+    case hippo = "Hippo"
+    case buffalo = "Buffalo"
+    case moose = "Moose"
+    case deer = "Deer"
+    case orca = "Orca"
+    case humpbackWhale = "HumpbackWhale"
+    case blueWhale = "BlueWhale"
+    case dolphin = "Dolphin"
+    case manatee = "Manatee"
+    case seaTurtle = "SeaTurtle"
+    case shark = "Shark"
+    case mantaRay = "MantaRay"
+    case eagle = "Eagle"
+    case owl = "Owl"
+    case kingfisher = "Kingfisher"
+    case toucan = "Toucan"
+    case crane = "Crane"
+    case flamingo = "Flamingo"
+    case macaw = "Macaw"
+    case penguin = "Penguin"
+    case frog = "Frog"
+    case chameleon = "Chameleon"
+    case spider = "Spider"
+    case stagBeetle = "StagBeetle"
+    case butterfly = "Butterfly"
+    case dragonfly = "Dragonfly"
+    case seahorse = "Seahorse"
+    case pufferfish = "Pufferfish"
     case cheetah = "Cheetah"
-    case rhino = "Rhino"
-    case tiger = "Tiger"
     case gorilla = "Gorilla"
     case roller = "Roller"
     case meerkat = "Meerkat"
-    case hippo = "Hippo"
 
     var id: String { rawValue }
 
@@ -32,35 +64,62 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .lion: String(localized: "Lion")
+        case .tiger: String(localized: "Tiger")
+        case .leopard: String(localized: "Leopard")
+        case .wolf: String(localized: "Wolf")
+        case .fox: String(localized: "Fox")
+        case .bear: String(localized: "Bear")
+        case .polarBear: String(localized: "Polar Bear")
+        case .panda: String(localized: "Panda")
         case .elephant: String(localized: "Elephant")
+        case .rhino: String(localized: "Rhino")
         case .giraffe: String(localized: "Giraffe")
         case .zebra: String(localized: "Zebra")
-        case .leopard: String(localized: "Leopard")
+        case .hippo: String(localized: "Hippo")
+        case .buffalo: String(localized: "Buffalo")
+        case .moose: String(localized: "Moose")
+        case .deer: String(localized: "Deer")
+        case .orca: String(localized: "Orca")
+        case .humpbackWhale: String(localized: "Humpback Whale")
+        case .blueWhale: String(localized: "Blue Whale")
+        case .dolphin: String(localized: "Dolphin")
+        case .manatee: String(localized: "Manatee")
+        case .seaTurtle: String(localized: "Sea Turtle")
+        case .shark: String(localized: "Shark")
+        case .mantaRay: String(localized: "Manta Ray")
+        case .eagle: String(localized: "Eagle")
+        case .owl: String(localized: "Owl")
+        case .kingfisher: String(localized: "Kingfisher")
+        case .toucan: String(localized: "Toucan")
+        case .crane: String(localized: "Crane")
+        case .flamingo: String(localized: "Flamingo")
+        case .macaw: String(localized: "Macaw")
+        case .penguin: String(localized: "Penguin")
+        case .frog: String(localized: "Frog")
+        case .chameleon: String(localized: "Chameleon")
+        case .spider: String(localized: "Spider")
+        case .stagBeetle: String(localized: "Stag Beetle")
+        case .butterfly: String(localized: "Butterfly")
+        case .dragonfly: String(localized: "Dragonfly")
+        case .seahorse: String(localized: "Seahorse")
+        case .pufferfish: String(localized: "Pufferfish")
         case .cheetah: String(localized: "Cheetah")
-        case .rhino: String(localized: "Rhino")
-        case .tiger: String(localized: "Tiger")
         case .gorilla: String(localized: "Gorilla")
         case .roller: String(localized: "Lilac-breasted Roller")
         case .meerkat: String(localized: "Meerkat")
-        case .hippo: String(localized: "Hippo")
         }
     }
 
-    /// iNaturalist user who published the photo under CC0.
-    var photographer: String {
+    /// Credits apply only to the retained photographic choices.
+    var photographer: String? {
         switch self {
-        case .lion: "phiro"
-        case .elephant, .rhino: "jeanpaulboerekamps"
-        case .giraffe: "normherr"
-        case .zebra: "raffaele48"
-        case .leopard: "ninawenoli"
         case .cheetah: "ceeec"
-        case .tiger: "wilmotsenaratne"
         case .gorilla, .roller: "aparrot1"
         case .meerkat: "prince_za"
-        case .hippo: "marianread"
+        default: nil
         }
     }
+
 }
 
 /// Settings row showing the current icon; opens the icon grid.
@@ -125,7 +184,7 @@ struct AppIconPicker: View {
             }
             .padding()
 
-            Text("Icon photos from iNaturalist, dedicated to the public domain (CC0) by \(Self.photographers).")
+            Text("Photo icons from iNaturalist, dedicated to the public domain (CC0) by \(Self.photographers).")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal)
@@ -145,8 +204,10 @@ struct AppIconPicker: View {
 
     private static var photographers: String {
         var names: [String] = []
-        for choice in AppIconChoice.allCases where !names.contains(choice.photographer) {
-            names.append(choice.photographer)
+        for choice in AppIconChoice.allCases {
+            if let name = choice.photographer, !names.contains(name) {
+                names.append(name)
+            }
         }
         return names.formatted(.list(type: .and))
     }
