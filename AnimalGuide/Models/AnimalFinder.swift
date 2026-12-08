@@ -250,7 +250,9 @@ struct AnimalFinder {
     private func colors(_ traits: AnimalTraits) -> Verdict {
         guard !traits.colors.isEmpty else { return .unknown }
         let shared = criteria.colors.intersection(traits.colors).count
-        return shared > 0 ? .match(shared) : .mismatch
+        if shared > 0 { return .match(shared) }
+        // The illustration palette can miss small markings and entire hues.
+        return traits.sources.contains("Han et al. 2026") ? .unknown : .mismatch
     }
 
     private func patterns(_ traits: AnimalTraits) -> Verdict {

@@ -35,6 +35,8 @@ from pathlib import Path
 
 import numpy as np
 
+from bird_plumage import apply_colors as apply_bird_colors
+
 csv.field_size_limit(sys.maxsize)
 
 SOURCES = {
@@ -1228,6 +1230,7 @@ def main() -> None:
                      ",".join(t.sources) or None))
     con.executescript(SCHEMA)
     con.executemany(f"INSERT INTO taxon_trait VALUES ({','.join('?' * len(rows[0]))})", rows)
+    log(f"  Han et al. 2026: added plumage colors to {apply_bird_colors(con):,} birds")
     con.execute("DROP TABLE IF EXISTS taxon_note")
     notes_db = sqlite3.connect(args.notes)
     notes_db.executescript(NOTE_SCHEMA)

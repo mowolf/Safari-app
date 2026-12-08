@@ -15,7 +15,7 @@ Licences can change; check again before adding in-app purchases.
 
 | Status | Sources |
 |---|---|
-| Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, RESOLVE Ecoregions, COMBINE, AnAge, SquamBase, bird nest database, Co-BreeD |
+| Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, Han et al. 2026, RESOLVE Ecoregions, COMBINE, AnAge, SquamBase, bird nest database, Co-BreeD |
 | Fine now, **must change before in-app purchases** | FishBase (CC BY-NC), iNaturalist photos and sounds with NC licences |
 | Never shown | iNaturalist photos and sounds without a licence ("all rights reserved") |
 | Accepted | Using the iNaturalist API and its open data exports (photos still follow each photo's own licence) |
@@ -43,6 +43,7 @@ Licences can change; check again before adding in-app purchases.
 | Facts read from English Wikipedia (`wikipedia_facts/`) | diet, life cycle, lifespan, social life … and short notes, read by an AI model | Facts and own-words notes from CC BY-SA 4.0 articles | Yes, credit Wikipedia | — |
 | Meiri 2018, lizard life history | lizard habitat, reproduction | CC0 | Yes | Zenodo 4942721 |
 | Dale et al. 2015, plumage scores | male/female plumage | CC0 | Yes | Zenodo 5006927 |
+| Han, Huang and Liu 2026, bird plumage colours | bird colour tags derived from published colour proportions | CC0 | Yes | [Dryad](https://doi.org/10.5061/dryad.70rxwdc6s) |
 | RESOLVE Ecoregions 2017 | biomes | CC BY 4.0 | Yes, credit | ecoregions.appspot.com |
 | FishBase v25.04 | fish length, weight, water, depth, danger, lifespan | **CC BY-NC 3.0** | **No.** Remove `load_fishbase` from `build_traits.py` (or get written permission from FishBase) before in-app purchases | fishbase.se |
 | Wikipedia (English, read by `build_traits.py`) | colours, patterns, wingspan | CC BY-SA 4.0. Facts read from the text, not text itself | Yes | — |

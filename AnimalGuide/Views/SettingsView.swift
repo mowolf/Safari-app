@@ -144,6 +144,7 @@ struct SettingsView: View {
             Link("AmphiBIO (amphibians)", destination: URL(string: "https://doi.org/10.1038/sdata.2017.123")!)
             Link("FishBase (fish)", destination: URL(string: "https://www.fishbase.se")!)
             Link("Plumage colouration, Dale et al. 2015", destination: URL(string: "https://doi.org/10.1038/nature15509")!)
+            Link("Bird plumage colours, Han et al. 2026", destination: URL(string: "https://doi.org/10.5061/dryad.70rxwdc6s")!)
             Link("RESOLVE Ecoregions 2017", destination: URL(string: "https://ecoregions.appspot.com")!)
             Link("SquamBase (lizards and snakes)", destination: URL(string: "https://doi.org/10.1111/geb.13812")!)
             Link("Bird nest traits, Chia et al. 2023", destination: URL(string: "https://doi.org/10.1038/s41597-023-02837-1")!)
@@ -154,7 +155,7 @@ struct SettingsView: View {
         } header: {
             Text("Animal Characteristics")
         } footer: {
-            Text("Size, sex differences, habitat, activity, diet, lifespan, young and social life come from these open trait datasets, matched by scientific name or, through Wikidata, by the species' ids in other databases. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns are read from English Wikipedia descriptions. Values are typical for the species and can be missing, especially for insects and other invertebrates. Full articles are loaded from Wikipedia (CC BY-SA 4.0) in your language when available and saved for offline use.")
+            Text("Size, sex differences, habitat, activity, diet, lifespan, young and social life come from these open trait datasets, matched by scientific name or, through Wikidata, by the species' ids in other databases. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns come from English Wikipedia descriptions. Han et al. 2026 fills gaps in bird plumage colours. Values are typical for the species and can be missing, especially for insects and other invertebrates. Full articles are loaded from Wikipedia (CC BY-SA 4.0) in your language when available and saved for offline use.")
         }
     }
 
