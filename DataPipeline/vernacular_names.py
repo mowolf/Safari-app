@@ -17,6 +17,10 @@ Wikidata answers are cached in `.cache/wikidata/names/`.
 """
 
 import argparse
+import time
+import urllib.parse
+import urllib.request
+from collections import Counter
 import csv
 import gzip
 import hashlib
@@ -151,6 +155,60 @@ def wikidata_names(items: dict[int, str], scientific: dict[int, str], languages:
     return {key: name for key, (_, name) in found.items()}
 
 
+DEWIKI_API = "https://de.wikipedia.org/w/api.php"
+DEWIKI_CACHE = HERE / ".cache" / "dewiki_taxobox"
+TAXOBOX_FIELD = re.compile(r"\|\s*Taxon(\d*)_(Name|WissName)\s*=\s*([^\n|]*)")
+
+
+def wiki_plain(text: str) -> str:
+    text = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", text)  # [[a|b]] → b
+    text = re.sub(r"<[^>]+>|''+", "", text)
+    return " ".join(text.split())
+
+
+def taxobox_names(wikitext: str) -> dict[str, str]:
+    """German names by scientific name from a German Wikipedia taxobox."""
+    fields: dict[str, dict[str, str]] = defaultdict(dict)
+    for number, kind, value in TAXOBOX_FIELD.findall(wikitext):
+        fields[number][kind] = wiki_plain(value)
+    return {f["WissName"]: f["Name"] for f in fields.values()
+            if f.get("WissName") and f.get("Name") and f["Name"] != f["WissName"]}
+
+
+def dewiki_taxobox_name(scientific: str) -> str | None:
+    """The German name that German Wikipedia taxoboxes give a class, order or family.
+
+    Many families have no German article (Fulgoridae), but the taxoboxes of their species
+    name them ("Echte Laternenträger"). Reads the top search results; the most common name
+    wins."""
+    DEWIKI_CACHE.mkdir(parents=True, exist_ok=True)
+    path = DEWIKI_CACHE / f"{scientific}.json"
+    if path.exists():
+        pages = json.loads(path.read_text())
+    else:
+        params = {"action": "query", "format": "json", "formatversion": "2", "generator": "search",
+                  "gsrsearch": f'"{scientific}"', "gsrlimit": "5", "prop": "revisions",
+                  "rvprop": "content", "rvslots": "main"}
+        url = f"{DEWIKI_API}?{urllib.parse.urlencode(params)}"
+        for attempt in range(6):
+            try:
+                request = urllib.request.Request(url, headers={"User-Agent": "AnimalGuideDataPipeline/1.0 (offline field guide; open-data build script)"})
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    data = json.load(response)
+                break
+            except Exception as error:  # noqa: BLE001 - retried, then raised
+                if attempt == 5:
+                    raise
+                log(f"  German Wikipedia failed ({error}), retrying")
+                time.sleep(10 * (attempt + 1))
+        pages = [page["revisions"][0]["slots"]["main"]["content"]
+                 for page in data.get("query", {}).get("pages", []) if page.get("revisions")]
+        path.write_text(json.dumps(pages))
+        time.sleep(1.0)  # German Wikipedia answers 429 to faster clients
+    votes = Counter(name for text in pages for sci, name in taxobox_names(text).items() if sci == scientific)
+    return clean(votes.most_common(1)[0][0], scientific) if votes else None
+
+
 def higher_taxon_items(ids: list[int]) -> dict[int, str]:
     items: dict[int, str] = {}
     for start in range(0, len(ids), 1500):
@@ -195,6 +253,14 @@ def main() -> None:
                     connection.execute("UPDATE higher_taxon SET common_name = ? WHERE id = ?", (name, tid))
             elif (tid, lang) not in existing and (tid, lang) not in added:
                 added[(tid, lang)] = name
+
+        missing = sorted(tid for tid in higher if (tid, "de") not in existing and (tid, "de") not in added)
+        log(f"German Wikipedia taxoboxes for {len(missing):,} classes, orders and families")
+        for index, tid in enumerate(missing, 1):
+            if name := dewiki_taxobox_name(higher[tid]):
+                added[(tid, "de")] = name
+            if index % 250 == 0:
+                log(f"  {index:,} of {len(missing):,}")
 
         with gzip.open(LINKS, "rt", encoding="utf-8") as handle:
             species_items = {int(r["taxon_id"]): r["wikidata"] for r in csv.DictReader(handle)

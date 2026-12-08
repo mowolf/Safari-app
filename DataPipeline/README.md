@@ -217,6 +217,12 @@ and `build_links.py` to add:
   common name (P1843) wins over the item label, which wins over the Wikipedia article title;
   labels and titles that only repeat the scientific name are skipped. Missing English names
   of higher taxa go into `higher_taxon.common_name`.
+- German names of classes, orders and families that neither iNaturalist nor Wikidata has,
+  from German Wikipedia taxoboxes: many families have no German article, but their
+  species' taxoboxes name them (`Taxon3_Name = Echte Laternenträger`,
+  `Taxon3_WissName = Fulgoridae`). The top five search results for the scientific name are
+  read, one request per second, and the most common name wins. Cached in
+  `.cache/dewiki_taxobox/`.
 
 Answers are cached in `.cache/wikidata/names/`; the archive is read from
 `.cache/inaturalist-taxonomy.dwca.zip`.
