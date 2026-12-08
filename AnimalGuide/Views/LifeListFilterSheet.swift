@@ -22,11 +22,7 @@ struct LifeListFilterSheet: View {
                 groupSection
                 if catalog != nil {
                     taxonomySection
-                    TraitFilterTiles(selection: $filters.traits) { traits in
-                        var candidate = filters
-                        candidate.traits = traits
-                        return count(candidate)
-                    }
+                    TraitFilterTiles(selection: $filters.traits, group: filters.group)
                 } else {
                     ProgressView().frame(maxWidth: .infinity)
                 }
@@ -85,8 +81,9 @@ struct LifeListFilterSheet: View {
                 Label("Country", systemImage: "flag")
             }
             if let point = filters.location.point {
-                LabeledContent("Coordinates", value: point.formatted)
-                Button("Remove Pin", systemImage: "mappin.slash") { filters.location.point = nil }
+                FinderLocationCard(point: point, title: point.formatted) {
+                    filters.location.point = nil
+                }
             }
             Button("Use Current Location", systemImage: "location.fill") {
                 isLocating = true
@@ -95,7 +92,8 @@ struct LifeListFilterSheet: View {
             NavigationLink {
                 MapLocationPicker(point: $filters.location.point)
             } label: {
-                Label("Choose on Map", systemImage: "map")
+                Label(filters.location.point == nil ? LocalizedStringKey("Choose on Map") : "Change on Map",
+                      systemImage: "map")
             }
             .disabled(isLocating)
             if isLocating { ProgressView() }
@@ -114,19 +112,14 @@ struct LifeListFilterSheet: View {
     }
 
     private var groupSection: some View {
-        let groups = Set(items.map { $0.record.group })
-        return Section("Animal Group") {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                ForEach(AnimalGroup.allCases.filter { groups.contains($0) || filters.group == $0 }) { group in
-                    let isSelected = filters.group == group
-                    let candidate = changingGroup(to: group)
-                    FinderTile(title: group.title, symbol: group.symbol, tint: group.color, style: .large,
-                               isSelected: isSelected, effect: effect(count(candidate), selected: isSelected)) {
-                        filters = isSelected ? changingGroup(to: nil) : candidate
-                    }
-                }
+        let groups = Set(items.map { catalog?.taxonomy(for: $0.record).group ?? $0.record.group })
+        let available = AnimalGroup.allCases.filter { groups.contains($0) || filters.group == $0 }
+        return finderTileSection("Animal Group", columns: 3, items: available) { group in
+            let isSelected = filters.group == group
+            FinderTile(title: group.title, symbol: group.symbol, tint: group.color, style: .large,
+                       isSelected: isSelected) {
+                filters.selectGroup(isSelected ? nil : group)
             }
-            .filterTileRow()
         }
     }
 
@@ -161,35 +154,13 @@ struct LifeListFilterSheet: View {
     }
 
     private var tagSection: some View {
-        Section("Tag") {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 138), spacing: 10)], spacing: 10) {
-                ForEach(tags) { tag in
-                    let selected = filters.tagID == tag.persistentModelID
-                    let candidate = changingTag(to: tag.persistentModelID)
-                    FinderTile(title: tag.name, symbol: tag.symbol, tint: tag.color.color,
-                               isSelected: selected, effect: effect(count(candidate), selected: selected)) {
-                        filters.tagID = selected ? nil : tag.persistentModelID
-                    }
-                }
+        finderTileSection("Tag", columns: 2, items: tags) { tag in
+            let selected = filters.tagID == tag.persistentModelID
+            FinderTile(title: tag.name, symbol: tag.symbol, tint: tag.color.color,
+                       isSelected: selected) {
+                filters.tagID = selected ? nil : tag.persistentModelID
             }
-            .filterTileRow()
         }
-    }
-
-    private func effect(_ count: Int, selected: Bool) -> FinderPreview.Effect? {
-        selected ? nil : FinderPreview.Effect(confirmed: count, isUseless: false)
-    }
-
-    private func changingGroup(to group: AnimalGroup?) -> LifeListFilters {
-        var candidate = filters
-        candidate.selectGroup(group)
-        return candidate
-    }
-
-    private func changingTag(to id: PersistentIdentifier) -> LifeListFilters {
-        var candidate = filters
-        candidate.tagID = id
-        return candidate
     }
 
     private func count(_ candidate: LifeListFilters) -> Int {

@@ -72,7 +72,7 @@ struct AnimalFinderView: View {
 
             locationSection
 
-            tileSection("Animal Group", columns: 3, items: groups) { group in
+            finderTileSection("Animal Group", columns: 3, items: groups) { group in
                 FinderTile(title: group.title, symbol: group.symbol, tint: group.color, style: .large,
                            isSelected: criteria.group == group, effect: preview?.effects[.group(group)]) {
                     criteria = FinderOption.group(group).toggled(in: criteria)
@@ -83,28 +83,26 @@ struct AnimalFinderView: View {
                 }
             }
 
-            sizeSection
+            FinderSizeSection(group: criteria.group, size: Binding(
+                get: { criteria.sizes.min() },
+                set: { criteria.sizes = $0.map { Set([$0]) } ?? [] }
+            ))
 
-            Section("Colours") {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 8)], spacing: 14) {
-                    ForEach(AnimalColor.allCases) { color in
-                        ColorSwatchButton(color: color, isSelected: criteria.colors.contains(color),
-                                          effect: preview?.effects[.color(color)]) {
-                            criteria.colors.formSymmetricDifference([color])
-                        }
-                    }
+            FinderColourSection { color in
+                ColorSwatchButton(color: color, isSelected: criteria.colors.contains(color),
+                                  effect: preview?.effects[.color(color)]) {
+                    criteria.colors.formSymmetricDifference([color])
                 }
-                .padding(.vertical, 8)
             }
 
-            tileSection("Pattern", columns: 2, items: AnimalPattern.allCases) { pattern in
+            finderTileSection("Pattern", columns: 2, items: AnimalPattern.allCases) { pattern in
                 FinderTile(title: pattern.title, symbol: pattern.symbol,
                            isSelected: criteria.patterns.contains(pattern), effect: preview?.effects[.pattern(pattern)]) {
                     criteria.patterns.formSymmetricDifference([pattern])
                 }
             }
 
-            tileSection("Landscape", columns: 2, items: Landscape.allCases) { landscape in
+            finderTileSection("Landscape", columns: 2, items: Landscape.allCases) { landscape in
                 FinderTile(title: landscape.title, symbol: landscape.symbol,
                            isSelected: criteria.landscapes.contains(landscape),
                            effect: preview?.effects[.landscape(landscape)]) {
@@ -112,7 +110,7 @@ struct AnimalFinderView: View {
                 }
             }
 
-            tileSection("Where Was It?", columns: 2, items: [Lifestyle.ground, .trees, .water, .air]) { lifestyle in
+            finderTileSection("Where Was It?", columns: 2, items: [Lifestyle.ground, .trees, .water, .air]) { lifestyle in
                 FinderTile(title: lifestyle.title, symbol: lifestyle.symbol,
                            isSelected: criteria.lifestyle.contains(lifestyle),
                            effect: preview?.effects[.lifestyle(lifestyle)]) {
@@ -120,7 +118,7 @@ struct AnimalFinderView: View {
                 }
             }
 
-            tileSection("Time of Day", columns: 3, items: Activity.allCases) { activity in
+            finderTileSection("Time of Day", columns: 3, items: Activity.allCases) { activity in
                 FinderTile(title: activity.title, symbol: activity.symbol, style: .large,
                            isSelected: criteria.activity.contains(activity),
                            effect: preview?.effects[.activity(activity)]) {
@@ -219,110 +217,15 @@ struct AnimalFinderView: View {
 
     // MARK: Sections
 
-    /// A grid of selectable tiles directly on the background, without a card around it.
-    private func tileSection<Item: Hashable, Tile: View, Footer: View>(
-        _ title: LocalizedStringKey, columns: Int, items: [Item], @ViewBuilder tile: @escaping (Item) -> Tile,
-        @ViewBuilder footer: () -> Footer = { EmptyView() }
-    ) -> some View {
-        let footer = footer()
-        return Section {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
-                ForEach(items, id: \.self) { item in tile(item) }
-            }
-            // A small inset keeps the outer tiles' corners inside the section's larger
-            // rounded corners, which would otherwise clip them.
-            .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
-            .listRowBackground(Color.clear)
-        } header: {
-            Text(title)
-        } footer: {
-            footer
-        }
-    }
-
-    /// One size class on a slider, with small and large group icons at its ends.
-    private var sizeSection: some View {
-        let size = criteria.sizes.min()
-        let symbol = criteria.group?.symbol ?? "pawprint.fill"
-        let tint = criteria.group?.color ?? .accentColor
-        return Section {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(size?.title ?? String(localized: "Any Size"))
-                            .font(.headline)
-                            .contentTransition(.interpolate)
-                        Text(size.flatMap { $0.example(for: criteria.group) }
-                             ?? String(localized: "Move the slider to choose a size."))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    if size != nil {
-                        Button("Any Size", systemImage: "xmark.circle.fill") {
-                            withAnimation { criteria.sizes = [] }
-                        }
-                        .labelStyle(.iconOnly)
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                        .buttonStyle(.borderless)
-                    }
-                }
-                HStack(spacing: 12) {
-                    Image(systemName: symbol)
-                        .font(.footnote)
-                        .accessibilityHidden(true)
-                    Slider(value: Binding(
-                        get: { Double((size ?? .medium).rawValue) },
-                        set: { value in
-                            if let picked = SizeClass(rawValue: Int(value.rounded())) { criteria.sizes = [picked] }
-                        }
-                    ), in: 0...Double(SizeClass.allCases.count - 1), step: 1)
-                    .tint(size == nil ? .gray : tint)
-                    .accessibilityLabel(Text("Size"))
-                    .accessibilityValue(Text(size?.title ?? String(localized: "Any Size")))
-                    Image(systemName: symbol)
-                        .font(.title)
-                        .accessibilityHidden(true)
-                }
-                .foregroundStyle(size == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(tint))
-            }
-            .padding(.vertical, 6)
-        } header: {
-            Text("Size")
-        } footer: {
-            if criteria.group == nil {
-                Text("Sizes are relative to the animal group: a large bird is duck-sized, a large insect is a big beetle.")
-            }
-        }
-    }
-
     // MARK: Sighting location
 
     @ViewBuilder
     private var locationSection: some View {
         Section {
             if let location = criteria.location {
-                HStack(spacing: 12) {
-                    SightingMapPreview(point: location.point)
-                        .frame(width: 72, height: 72)
-                        .clipShape(.rect(cornerRadius: 10))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(location.title)
-                            .font(.headline)
-                            .lineLimit(2)
-                        Text(String(localized: "\(location.taxonIDs.count) animals with a range map here"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Remove Location", systemImage: "xmark.circle.fill") {
-                        withAnimation { criteria.location = nil }
-                    }
-                    .labelStyle(.iconOnly)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .buttonStyle(.borderless)
+                FinderLocationCard(point: location.point, title: location.title,
+                                   detail: String(localized: "\(location.taxonIDs.count) animals with a range map here")) {
+                    criteria.location = nil
                 }
             }
             if isLocating {
@@ -741,6 +644,7 @@ struct ColorSwatchButton: View {
     let color: AnimalColor
     let isSelected: Bool
     var effect: FinderPreview.Effect? = nil
+    var showsMatchCount = true
     let toggle: () -> Void
 
     private var isUseless: Bool { !isSelected && effect?.isUseless == true }
@@ -768,9 +672,11 @@ struct ColorSwatchButton: View {
                     .foregroundStyle(isSelected ? .primary : .secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                // Keeps its line while selected, so the swatches don't jump.
-                MatchCount(count: effect?.confirmed ?? 0)
-                    .opacity(effect != nil && !isSelected ? 1 : 0)
+                if showsMatchCount {
+                    // Keeps its line while selected, so the swatches don't jump.
+                    MatchCount(count: effect?.confirmed ?? 0)
+                        .opacity(effect != nil && !isSelected ? 1 : 0)
+                }
             }
             .contentShape(.rect)
             .opacity(isUseless ? 0.4 : 1)

@@ -175,6 +175,19 @@ struct LifeListView: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    sheet = .sighting
+                } label: {
+                    Label("Add Sighting", systemImage: "plus")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.glassProminent)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+            }
             .overlay {
                 if let point = filters.location.point, pinnedRange?.point != point {
                     ProgressView()
@@ -246,15 +259,6 @@ struct LifeListView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     SettingsButton()
-                }
-                ToolbarItem(placement: .topBarPinnedTrailing) {
-                    Button {
-                        sheet = .sighting
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    .accessibilityLabel("Add Sighting")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     ListLayoutButton()

@@ -240,7 +240,7 @@ struct AnimalFilterSheet: View {
 
                 if showsTraitFilters, let catalog {
                     if catalog.traitsLoaded {
-                        TraitFilterTiles(selection: Bindable(catalog).traitFilters)
+                        TraitFilterTiles(selection: Bindable(catalog).traitFilters, group: groups?.selection.wrappedValue)
                     } else {
                         Section("Animal Characteristics") {
                             ProgressView().frame(maxWidth: .infinity)
