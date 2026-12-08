@@ -23,7 +23,13 @@ def export():
     for i, name in enumerate(NAMES):
         x0,x1 = XS[i % 8]
         y0,y1 = YS[i // 8]
-        tile = sheet.crop((x0,y0,x1,y1))
+        # The sheet already masks every tile with rounded corners. Export a
+        # centered square inside that mask: iOS must apply the only rounding.
+        # A 16px inset clears the white corners and their JPEG antialiasing.
+        side = min(x1 - x0, y1 - y0) - 32
+        left = x0 + (x1 - x0 - side) // 2
+        top = y0 + (y1 - y0 - side) // 2
+        tile = sheet.crop((left, top, left + side, top + side))
         icon = tile.resize((1024,1024), Image.Resampling.LANCZOS)
         folder = ASSETS / ('AppIcon.appiconset' if name == 'Lion' else f'AppIcon-{name}.appiconset')
         folder.mkdir(exist_ok=True)
