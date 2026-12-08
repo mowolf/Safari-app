@@ -253,8 +253,8 @@ struct AnimalFinder {
         guard !traits.colors.isEmpty else { return .unknown }
         let shared = criteria.colors.intersection(traits.colors).count
         if shared > 0 { return .match(shared) }
-        // The illustration palette can miss small markings and entire hues.
-        return traits.sources.contains("Han et al. 2026") ? .unknown : .mismatch
+        // Illustrations can miss hues, and the male palette can differ from the female's.
+        return traits.hasMaleOnlyColors || traits.sources.contains("Han et al. 2026") ? .unknown : .mismatch
     }
 
     private func patterns(_ traits: AnimalTraits) -> Verdict {

@@ -3832,6 +3832,16 @@
         }
       }
     },
+    "Male Colours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farben der Männchen"
+          }
+        }
+      }
+    },
     "Males and Females": {
       "localizations": {
         "de": {
@@ -5046,6 +5056,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eisbär"
+          }
+        }
+      }
+    },
+    "Pollen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollen"
           }
         }
       }
@@ -6443,6 +6463,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Streifen"
+          }
+        }
+      }
+    },
+    "Subterranean spiders, World Spider Trait Database": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhlenspinnen, World Spider Trait Database"
           }
         }
       }

@@ -67,6 +67,8 @@ struct AnimalTraits: Hashable, Sendable {
 
     var sources: [String] = []
 
+    var hasMaleOnlyColors: Bool { sources.contains("OdonTraits Europe (male colours)") }
+
     var isEmpty: Bool {
         massGrams == nil && lengthCentimeters == nil && wingspanCentimeters == nil && sexSize == nil
             && sexLooks == nil && colors.isEmpty && plumageVariants.isEmpty && patterns.isEmpty
@@ -486,7 +488,7 @@ enum Activity: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum Diet: String, CaseIterable, Sendable {
-    case invertebrates, vertebrates, fish, carrion, fruit, seeds, nectar, plants, plankton, fungi, detritus, blood,
+    case invertebrates, vertebrates, fish, carrion, fruit, seeds, nectar, pollen, plants, plankton, fungi, detritus, blood,
          omnivore
 
     var title: String {
@@ -498,6 +500,7 @@ enum Diet: String, CaseIterable, Sendable {
         case .fruit: String(localized: "Fruit")
         case .seeds: String(localized: "Seeds")
         case .nectar: String(localized: "Nectar")
+        case .pollen: String(localized: "Pollen")
         case .plants: String(localized: "Leaves, grass and other plants")
         case .plankton: String(localized: "Plankton")
         case .fungi: String(localized: "Fungi")
