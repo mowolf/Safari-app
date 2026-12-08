@@ -10,6 +10,7 @@ import re
 import sqlite3
 import zipfile
 from collections import Counter, defaultdict
+from math import isfinite
 from pathlib import Path
 from statistics import median
 
@@ -22,10 +23,15 @@ DATASETS = {
     "spidertraits": ("World Spider Trait Database (subterranean spiders)", ("Arachnida",)),
     "traitch_spiders": ("TraitCH (spider traits)", ("Arachnida",)),
     "bird_parental_care": ("Lavaniegos-Puebla et al. 2024", ("Aves",)),
+    "gossner_arthropods": ("Gossner et al. 2015", ("Insecta", "Arachnida")),
+    "animaltraits": ("AnimalTraits", (
+        "Amphibia", "Arachnida", "Actinopterygii", "Aves", "Insecta",
+        "Mammalia", "Mollusca", "OtherAnimalia", "Reptilia",
+    )),
 }
 HABITAT_PREFERENCES = ("habitat_moisture", "habitat_light")
 TRAIT_COLUMNS = (
-    "length_cm", "colors", "activity", "lifestyle", "habitats", "larval_diet",
+    "length_cm", "mass_g", "colors", "activity", "lifestyle", "habitats", "larval_diet",
     "parental_care", *HABITAT_PREFERENCES,
 )
 ODON_MALE_COLORS = "OdonTraits Europe (male colours)"
@@ -159,9 +165,49 @@ def bird_parental_care(path: Path):
         raise ValueError(f"Expected 5,438 bird parental-care records, found {len(species):,}")
 
 
+def gossner_arthropods(path: Path):
+    """Mean body length across the sexes from the German grassland arthropod table."""
+    # The original release uses Latin-1 in the author column.
+    with path.open(encoding="latin-1", newline="") as file:
+        for row in csv.DictReader(file, delimiter="\t"):
+            name = " ".join(row["SpeciesID"].split())
+            if len(name.split()) == 2:
+                yield name, {"length_cm": adult_length_cm(row["Body_Size"])}
+
+
+def animaltraits(path: Path):
+    """Use the median of the published body masses, weighting each study equally."""
+    metadata_fields = ("body mass - method", "body mass - comments", "body mass - metadata comment")
+    non_comparable = re.compile(
+        r"\b(?:larv\w*|nymph\w*|pupae?|juvenil\w*|tadpoles?|life stages?|castes?|dry (?:body )?(?:mass|weight))\b",
+        re.IGNORECASE,
+    )
+    studies = defaultdict(lambda: defaultdict(list))
+    with path.open(encoding="utf-8-sig", newline="") as file:
+        for row in csv.DictReader(file):
+            name = " ".join(row["species"].split())
+            publication = row["fullReference"].strip()
+            if len(name.split()) != 2 or row["body mass - units"] != "kg" or not publication:
+                continue
+            if non_comparable.search(" ".join([publication, *(row[field] for field in metadata_fields)])):
+                continue
+            # This wolf-spider study is incorrectly cited for a species of mite.
+            if name == "Cilliba cassidea" and "10.1098/rspb.1998.0560" in publication:
+                continue
+            try:
+                mass_g = float(row["body mass"]) * 1000
+            except ValueError:
+                continue
+            if isfinite(mass_g) and mass_g > 0:
+                studies[name][publication].append(mass_g)
+    for name, publications in studies.items():
+        yield name, {"mass_g": median(median(values) for values in publications.values())}
+
+
 READERS = {
     "odontraits": odontraits, "tetrapodtraits": tetrapodtraits, "eupolltrait": eupolltrait, "spidertraits": spidertraits,
     "traitch_spiders": traitch_spiders, "bird_parental_care": bird_parental_care,
+    "gossner_arthropods": gossner_arthropods, "animaltraits": animaltraits,
 }
 
 
@@ -188,27 +234,29 @@ def apply_dataset(connection: sqlite3.Connection, dataset: str, path: Path) -> C
     fields = ", ".join(f"tt.{key}" for key in TRAIT_COLUMNS)
     placeholders = ", ".join("?" for _ in groups)
     catalog = connection.execute(f"""
-        SELECT t.id, t.scientific_name, tt.sources, {fields}
+        SELECT t.id, t.scientific_name, t.iconic_group, tt.sources, tt.wingspan_cm, {fields}
         FROM taxon t LEFT JOIN taxon_trait tt ON t.id = tt.taxon_id
         WHERE t.iconic_group IN ({placeholders})
         """, groups)
     matches = defaultdict(list)
-    for taxon_id, name, sources, *values in catalog:
+    for taxon_id, name, group, sources, wingspan, *values in catalog:
         if name in data:
-            matches[name].append((taxon_id, sources, values))
+            matches[name].append((taxon_id, group, sources, wingspan, dict(zip(TRAIT_COLUMNS, values))))
 
     counts = Counter()
     for name, rows in matches.items():
         if len(rows) != 1:
             continue
-        taxon_id, sources, values = rows[0]
-        updates = {key: data[name][key] for key, value in zip(TRAIT_COLUMNS, values)
+        taxon_id, group, sources, wingspan, values = rows[0]
+        if dataset == "animaltraits" and (values["length_cm"] or (group == "Insecta" and wingspan)):
+            continue
+        updates = {key: data[name][key] for key, value in values.items()
                    if value in (None, "") and key in data[name]}
         if not updates:
             continue
         counts.update(updates.keys())
         if "length_cm" in updates:
-            updates["length_kind"] = "total"
+            updates["length_kind"] = "body" if dataset == "gossner_arthropods" else "total"
         label = ODON_MALE_COLORS if dataset == "odontraits" and "colors" in updates else source
         source_list = (sources or "").split(",") if sources else []
         updates["sources"] = ",".join(dict.fromkeys([*source_list, label]))
