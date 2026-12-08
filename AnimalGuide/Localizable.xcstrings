@@ -992,6 +992,16 @@
         }
       }
     },
+    "Also called %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch genannt: %@"
+          }
+        }
+      }
+    },
     "Amniote Life History Database": {
       "localizations": {
         "de": {

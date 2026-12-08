@@ -107,6 +107,8 @@ actor AnimalDatabase {
     private let traitColumns: String
     /// Wikipedia article titles per language (`build_links.py`); older catalogs have none.
     private let hasWikipediaTitles: Bool
+    /// Other names besides the preferred one (`vernacular_names.py`); older catalogs have none.
+    private let hasNameVariants: Bool
     /// Where the notes read from Wikipedia (`taxon_note`) are: `AnimalNotes.sqlite`, else the
     /// catalog itself (older builds); nil when there are none.
     private let notesConnection: SQLiteConnection?
@@ -132,6 +134,7 @@ actor AnimalDatabase {
         let lifeColumns = Self.lifeHistoryColumns.map { traitTableColumns.contains($0) ? "tt.\($0)" : "NULL" }
         self.traitColumns = ([Self.baseTraitColumns] + lifeColumns).joined(separator: ", ")
         self.hasWikipediaTitles = !Self.columns(of: "taxon_wiki", in: connection).isEmpty
+        self.hasNameVariants = !Self.columns(of: "vernacular_variant", in: connection).isEmpty
         if let notes, !Self.columns(of: "taxon_note", in: notes).isEmpty {
             self.notesConnection = notes
         } else {
@@ -381,6 +384,16 @@ actor AnimalDatabase {
             SELECT language, name FROM vernacular_name WHERE taxon_id = ?1
             """, bindings: [.int(taxonID)]) { ($0.string(0), $0.string(1)) }
         return Dictionary(rows, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Other names of a taxon besides the preferred one, by language code, the established
+    /// ones first ("en": ["African Lion", "Lioness"], "de": ["Afrikanischer Löwe", "Leu"]).
+    func nameVariants(for taxonID: Int) throws -> [String: [String]] {
+        guard hasNameVariants else { return [:] }
+        let rows = try query("""
+            SELECT language, name FROM vernacular_variant WHERE taxon_id = ?1 ORDER BY language, position
+            """, bindings: [.int(taxonID)]) { ($0.string(0), $0.string(1)) }
+        return Dictionary(grouping: rows, by: \.0).mapValues { $0.map(\.1) }
     }
 
     /// Wikipedia article titles of a taxon by language code ("en": "Lion", "de": "Löwe").

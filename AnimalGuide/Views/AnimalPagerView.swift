@@ -83,6 +83,14 @@ struct AnimalPagerView: View {
                 AnimalActionBar(animal: currentAnimal)
             }
         }
+        .toolbar {
+            if let currentAnimal {
+                ToolbarItem(placement: .topBarTrailing) {
+                    AnimalShareButton(animal: currentAnimal)
+                        .id(currentAnimal.id)
+                }
+            }
+        }
         .toolbar(.hidden, for: .tabBar)
         .sensoryFeedback(.selection, trigger: position)
         .task(id: position) {

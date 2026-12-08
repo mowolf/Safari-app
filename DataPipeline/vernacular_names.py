@@ -13,7 +13,9 @@ and fills names iNaturalist lacks from Wikidata:
     python3 DataPipeline/vernacular_names.py AnimalGuide/Resources/AnimalGuide.sqlite
 
 Run it after `build_database.py` and `build_links.py` (it reads `taxon_links.csv.gz`). The names
-are stored in `AnimalNames.sqlite` next to the catalog (see companions.py).
+are stored in `AnimalNames.sqlite` next to the catalog (see companions.py), with the other names
+an animal goes by in English and the catalog languages ("African Lion", German "Leu") in its
+`vernacular_variant` table; `--variants-only` rebuilds just that table.
 Wikidata answers are cached in `.cache/wikidata/names/`.
 """
 
@@ -96,6 +98,84 @@ def archive_names(wanted: set[int]) -> dict[tuple[int, str], str]:
                     if tid in wanted and name:
                         names.setdefault((tid, language), name)
     return names
+
+
+# Other names per taxon and language, after the preferred one (the archive lists many for
+# well-known animals; the first ones are the established ones).
+VARIANT_LANGUAGES = CATALOG_LANGUAGES | {"en"}
+MAX_VARIANTS = 6
+NON_LATIN = re.compile(r"[^\W\d_](?<![A-Za-z\u00C0-\u024F\u1E00-\u1EFF])")
+
+
+def archive_variants(wanted: set[int]) -> dict[tuple[int, str], list[str]]:
+    """Every name per taxon in VARIANT_LANGUAGES, in archive order. Names in another script
+    (a Gujarati name filed as English) are left out."""
+    names: dict[tuple[int, str], list[str]] = defaultdict(list)
+    with zipfile.ZipFile(DWCA) as archive:
+        for file in archive.namelist():
+            if not file.startswith("VernacularNames-"):
+                continue
+            with archive.open(file) as raw:
+                for row in csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8")):
+                    language = (row.get("language") or "").strip().lower()
+                    if language not in VARIANT_LANGUAGES:
+                        break  # one language per file
+                    if (row.get("lexicon") or "").lower().startswith("scientific"):
+                        continue
+                    tid = taxon_id(row["id"])
+                    name = " ".join((row.get("vernacularName") or "").split())
+                    if tid in wanted and name and not NON_LATIN.search(name):
+                        names[(tid, language)].append(name)
+    return names
+
+
+def write_variants(database: Path, names_file: Path) -> None:
+    """Fills `vernacular_variant` in the names file: the archive's other names for each taxon
+    and language, besides the preferred one the catalog shows."""
+    connection = sqlite3.connect(names_file)
+    connection.execute("ATTACH DATABASE ? AS catalog", (str(database),))
+    preferred: dict[tuple[int, str], str] = {
+        (tid, "en"): name for tid, name in connection.execute(
+            "SELECT id, common_name FROM catalog.taxon WHERE common_name IS NOT NULL "
+            "UNION ALL SELECT id, common_name FROM catalog.higher_taxon WHERE common_name IS NOT NULL")}
+    preferred.update({(tid, lang): name for tid, lang, name in connection.execute(
+        "SELECT taxon_id, language, name FROM vernacular_name")})
+    scientific = dict(connection.execute(
+        "SELECT id, scientific_name FROM catalog.taxon UNION ALL SELECT id, scientific_name FROM catalog.higher_taxon"))
+    connection.execute("DETACH DATABASE catalog")
+
+    log("Reading other names from the iNaturalist archive")
+    rows = []
+    for (tid, lang), names in sorted(archive_variants(set(scientific)).items()):
+        main = preferred.get((tid, lang))
+        if main is None:
+            continue  # no name shown in this language: nothing to add to
+        seen = {main.casefold(), scientific[tid].casefold()}
+        kept = []
+        for name in names:
+            if name.casefold() not in seen:
+                seen.add(name.casefold())
+                kept.append(name)
+        rows += [(tid, lang, position, name) for position, name in enumerate(kept[:MAX_VARIANTS])]
+
+    connection.execute("DROP TABLE IF EXISTS vernacular_variant")
+    connection.execute("""
+        CREATE TABLE vernacular_variant (   -- other names of a taxon besides the preferred one
+            taxon_id INTEGER NOT NULL,
+            language TEXT NOT NULL,         -- "en" included (English is taxon.common_name)
+            position INTEGER NOT NULL,      -- archive order: the established names first
+            name TEXT NOT NULL,
+            PRIMARY KEY (taxon_id, language, position)
+        ) WITHOUT ROWID""")
+    connection.executemany("INSERT INTO vernacular_variant VALUES (?, ?, ?, ?)", rows)
+    connection.commit()
+    connection.execute("VACUUM")
+    connection.close()
+    by_language = defaultdict(int)
+    for _, lang, _, _ in rows:
+        by_language[lang] += 1
+    log(f"  {len(rows):,} other names: "
+        + ", ".join(f"{l} {n:,}" for l, n in sorted(by_language.items(), key=lambda x: -x[1])))
 
 
 def clean(name: str, scientific: str) -> str | None:
@@ -266,9 +346,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("database", type=Path)
     parser.add_argument("--skip-wikidata", action="store_true")
+    parser.add_argument("--variants-only", action="store_true",
+                        help="only rebuild the other names (vernacular_variant)")
     args = parser.parse_args()
 
     names_file = companion_path(args.database, NAMES)
+    if args.variants_only:
+        write_variants(args.database, names_file)
+        return
     if not move_in(args.database, names_file, NAMES_TABLES):
         raise SystemExit(f"No vernacular_name table in {args.database} or {names_file}: run build_database.py first")
     connection = sqlite3.connect(args.database)
@@ -323,6 +408,7 @@ def main() -> None:
     connection.commit()
     connection.close()
     move_out(args.database, names_file, NAMES_TABLES)
+    write_variants(args.database, names_file)  # after move_out, which rewrites the file
     by_language = defaultdict(int)
     for _, lang in added:
         by_language[lang] += 1

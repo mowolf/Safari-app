@@ -26,6 +26,8 @@ struct AnimalDetailView: View {
     @State private var isShowingArticle = false
     /// Common names by language code.
     @State private var names: [String: String] = [:]
+    /// Other names besides the preferred one, by language code.
+    @State private var nameVariants: [String: [String]] = [:]
     @State private var isShowingOtherNames = false
     @AppStorage("showsTaxonomy") private var showsTaxonomy = false
 
@@ -76,6 +78,13 @@ struct AnimalDetailView: View {
                 AnimalActionBar(animal: animal)
             }
         }
+        .toolbar {
+            if showsToolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    AnimalShareButton(animal: animal)
+                }
+            }
+        }
         .toolbar(.hidden, for: .tabBar)
         .fullScreenCover(isPresented: $isShowingPhoto) {
             if let media {
@@ -103,6 +112,7 @@ struct AnimalDetailView: View {
             sounds = try? await library.sounds(for: animal)
             soundsTaxonID = animal.id
             names = (try? await library.names(for: animal)) ?? [:]
+            nameVariants = (try? await library.nameVariants(for: animal)) ?? [:]
             media = await loadedMedia
             if article == nil {
                 article = await WikipediaService.shared.article(for: animal.id, fallbackURL: media?.wikipediaURL)
@@ -153,20 +163,9 @@ struct AnimalDetailView: View {
             Label(animal.group.title, systemImage: animal.group.symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(animal.group.color)
-            HStack(alignment: .firstTextBaseline) {
-                Text(animal.displayName)
-                    .font(.largeTitle.bold())
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let url = AnimalLink.shareURL(for: animal) {
-                    ShareLink(item: url, preview: SharePreview(animal.displayName)) {
-                        Label("Share Animal", systemImage: "square.and.arrow.up")
-                            .labelStyle(.iconOnly)
-                            .font(.title3)
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .buttonStyle(.borderless)
-                }
-            }
+            Text(animal.displayName)
+                .font(.largeTitle.bold())
+                .textSelection(.enabled)
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 6) {
                     if animal.hasCommonName {
@@ -175,10 +174,17 @@ struct AnimalDetailView: View {
                             .italic()
                             .foregroundStyle(.secondary)
                     }
-                    if let english = animal.englishName, english != animal.displayName {
-                        Text(english)
+                    if !titleVariants.isEmpty {
+                        Text("Also called \(titleVariants.joined(separator: ", "))")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                    if let english = animal.englishName, english != animal.displayName {
+                        Text(verbatim: ([english] + (nameVariants["en"] ?? [])).joined(separator: " · "))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
                     }
                     ForEach(localNames, id: \.code) { entry in
                         Text(verbatim: "\(entry.name) · \(entry.language)")
@@ -214,6 +220,13 @@ struct AnimalDetailView: View {
                     .padding(.top, 4)
             }
         }
+    }
+
+    /// Other names in the title's language ("Leu" for "Löwe"; English when the title is the
+    /// English name).
+    private var titleVariants: [String] {
+        guard animal.hasCommonName else { return [] }
+        return nameVariants[animal.localName != nil ? ContentLanguage.preferred : "en"] ?? []
     }
 
     /// The name in the languages of the countries being browsed (Thai in Thailand, Swahili
@@ -482,6 +495,19 @@ struct AnimalDetailView: View {
                 .padding(.top, 8)
             } label: {
                 Text("Found in \(countries.count) countries")
+            }
+        }
+    }
+}
+
+/// Shares the animal's link; in the navigation bar's trailing corner of an animal page.
+struct AnimalShareButton: View {
+    let animal: Animal
+
+    var body: some View {
+        if let url = AnimalLink.shareURL(for: animal) {
+            ShareLink(item: url, preview: SharePreview(animal.displayName)) {
+                Label("Share Animal", systemImage: "square.and.arrow.up")
             }
         }
     }
