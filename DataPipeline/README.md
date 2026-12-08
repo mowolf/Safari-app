@@ -155,6 +155,7 @@ Where several sources have a field, the first in this order wins:
 | [Dale et al. 2015 plumage scores](https://doi.org/10.5061/dryad.1rp0s) (CC0) | songbirds | male vs female plumage → `sex_looks` (difference ≥ `--plumage-threshold`, default 6 points) |
 | [RESOLVE Ecoregions 2017](https://ecoregions.appspot.com) (CC BY 4.0) | all with a range map | biomes |
 | English Wikipedia (CC BY-SA 4.0) | vertebrates, and invertebrates with ≥ `--wikipedia-min-observations` (500) observations | colours, patterns, sex differences, wingspan; length for birds and invertebrates |
+| [Han et al. 2026, bird plumage colours](https://doi.org/10.5061/dryad.70rxwdc6s) (CC0) | birds matched by exact scientific name | fills gaps in colours using published illustration measurements |
 
 - **Sex differences.** Male/female mass (or length) ratios of at least `--size-ratio`
   (1.15) give `male_larger` / `female_larger`. Plumage scores come next. Wikipedia
@@ -179,6 +180,19 @@ Where several sources have a field, the first in this order wins:
   of the top colour's weight are kept. Pattern words (spotted, striped, barred, mottled,
   iridescent) need two mentions. Answers are cached in `.cache/traits/wikipedia_descriptions.jsonl`.
   `--skip-wikipedia` leaves these fields out.
+- **Bird plumage.** `bird_plumage.csv.gz` contains compact tags derived from the Dryad
+  measurements. Labels use the eight published colour names and require at least
+  10% of the sampled pixels in an adult illustration or one of unspecified age.
+  Colours from either sex or any adult morph can qualify. White requires at least
+  30% because the near-white cluster can include background. Finder treats a selected
+  colour missing from these illustration tags as unknown.
+  Use these commands from the repository root to regenerate the compact source from
+  Dryad's `Data_S1.zip` and update the catalog without a full traits rebuild.
+
+  ```sh
+  python3 DataPipeline/bird_plumage.py prepare /path/to/Data_S1.zip
+  python3 DataPipeline/bird_plumage.py apply AnimalGuide/Resources/AnimalGuide.sqlite
+  ```
 
 Licence note: FishBase data is CC BY-NC. Before the app earns money (including in-app
 purchases), drop `load_fishbase` or get permission from FishBase. See
