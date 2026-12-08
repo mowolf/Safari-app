@@ -101,7 +101,16 @@ struct AnimalTraits: Hashable, Sendable {
         if let massGrams {
             return SizeClass.classify(massGrams, SizeClass.Scale.genericMass)
         }
+        if let wingspan = wingspanForSize(in: group) {
+            return SizeClass.classify(wingspan, SizeClass.Scale.insectWingspan)
+        }
         return nil
+    }
+
+    func wingspanForSize(in group: AnimalGroup) -> Double? {
+        guard group == .insects, lengthCentimeters == nil, massGrams == nil,
+              let wingspanCentimeters, wingspanCentimeters > 0, wingspanCentimeters.isFinite else { return nil }
+        return wingspanCentimeters
     }
 }
 
@@ -190,12 +199,17 @@ enum SizeClass: Int, CaseIterable, Identifiable, Sendable, Comparable {
         return examples[rawValue]
     }
 
+    var insectWingspanExample: String {
+        ["< 1.5 cm", "1.5–3 cm", "3–6 cm", "6–12 cm", "≥ 12 cm"][rawValue]
+    }
+
     /// Upper bounds of each class (tiny < t[0] ≤ small < t[1] …).
     struct Scale {
         let massThresholds: [Double]?
         let lengthThresholds: [Double]
 
         static let genericMass: [Double] = [10, 200, 5_000, 100_000]
+        static let insectWingspan: [Double] = [1.5, 3, 6, 12]
 
         init(group: AnimalGroup) {
             switch group {

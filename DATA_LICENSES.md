@@ -15,7 +15,7 @@ Licences can change; check again before adding in-app purchases.
 
 | Status | Sources |
 |---|---|
-| Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, Han et al. 2026, RESOLVE Ecoregions, COMBINE, AnAge, SquamBase, bird nest database, Co-BreeD |
+| Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, Han et al. 2026, LepTraits 1.0, RESOLVE Ecoregions, COMBINE, AnAge, SquamBase, bird nest database, Co-BreeD |
 | Fine now, **must change before in-app purchases** | FishBase (CC BY-NC), iNaturalist photos and sounds with NC licences |
 | Never shown | iNaturalist photos and sounds without a licence ("all rights reserved") |
 | Accepted | Using the iNaturalist API and its open data exports (photos still follow each photo's own licence) |
@@ -44,6 +44,7 @@ Licences can change; check again before adding in-app purchases.
 | Meiri 2018, lizard life history | lizard habitat, reproduction | CC0 | Yes | Zenodo 4942721 |
 | Dale et al. 2015, plumage scores | male/female plumage | CC0 | Yes | Zenodo 5006927 |
 | Han, Huang and Liu 2026, bird plumage colours | bird colour tags derived from published colour proportions | CC0 | Yes | [Dryad](https://doi.org/10.5061/dryad.70rxwdc6s) |
+| LepTraits 1.0 (Shirey et al. 2022) | butterfly wingspans | CC0 | Yes | [Figshare release](https://doi.org/10.6084/m9.figshare.19874602.v1) |
 | RESOLVE Ecoregions 2017 | biomes | CC BY 4.0 | Yes, credit | ecoregions.appspot.com |
 | FishBase v25.04 | fish length, weight, water, depth, danger, lifespan | **CC BY-NC 3.0** | **No.** Remove `load_fishbase` from `build_traits.py` (or get written permission from FishBase) before in-app purchases | fishbase.se |
 | Wikipedia (English, read by `build_traits.py`) | colours, patterns, wingspan | CC BY-SA 4.0. Facts read from the text, not text itself | Yes | — |
@@ -70,10 +71,6 @@ The four retained photographic app icons (cheetah, gorilla, roller and meerkat) 
 - [ ] **Parental care type of 5,438 birds** (Dryad, doi 10.5061/dryad.wh70rxwx2, CC0): Dryad
   downloads need a login. Download `GeneralDataFrame.csv` and confirm the licence; then it can
   be added (who raises the young: pair, male, female, cooperative, none).
-- [ ] **LepTraits 1.0** (butterflies: wingspan, flight months, host plants;
-  github.com/RiesLabGU/LepTraits): the repository has no licence file. Ask the authors
-  whether the data may be used in an app with in-app purchases.
-
 - **iNaturalist API.** Accepted: iNaturalist's code is open source and its data exports
   are openly licensed, so the app keeps using the API. Photos and recordings each keep their own licence, which `MediaLicensePolicy` checks. Their terms forbid
   using iNaturalist data to train commercial AI models; the app does not do that.

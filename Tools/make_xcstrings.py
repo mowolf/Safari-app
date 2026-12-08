@@ -169,6 +169,8 @@ de = {
  "Amniote Life History Database": "Amniote Life History Database", "AmphiBIO (amphibians)": "AmphiBIO (Amphibien)",
  "FishBase (fish)": "FishBase (Fische)", "Plumage colouration, Dale et al. 2015": "Gefiederfärbung, Dale et al. 2015",
  "Bird plumage colours, Han et al. 2026": "Gefiederfarben, Han et al. 2026",
+ "LepTraits 1.0 (butterfly wingspans)": "LepTraits 1.0 (Spannweiten von Schmetterlingen)",
+ "Body length %@ or wingspan %@": "Körperlänge %@ oder Spannweite %@",
  "Plumage Variants": "Gefiedervarianten", "Male": "Männchen", "Female": "Weibchen",
  "Breeding Plumage": "Prachtkleid", "Nonbreeding Plumage": "Schlichtkleid",
  "Dark Morph": "Dunkle Morphe", "Light Morph": "Helle Morphe",

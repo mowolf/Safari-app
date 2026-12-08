@@ -1435,6 +1435,16 @@
         }
       }
     },
+    "Body length %@ or wingspan %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körperlänge %@ oder Spannweite %@"
+          }
+        }
+      }
+    },
     "Both parents look after the young": {
       "localizations": {
         "de": {
@@ -3638,6 +3648,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leopard"
+          }
+        }
+      }
+    },
+    "LepTraits 1.0 (butterfly wingspans)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LepTraits 1.0 (Spannweiten von Schmetterlingen)"
           }
         }
       }

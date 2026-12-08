@@ -156,6 +156,7 @@ Where several sources have a field, the first in this order wins:
 | [RESOLVE Ecoregions 2017](https://ecoregions.appspot.com) (CC BY 4.0) | all with a range map | biomes |
 | English Wikipedia (CC BY-SA 4.0) | vertebrates, and invertebrates with ≥ `--wikipedia-min-observations` (500) observations | colours, patterns, sex differences, wingspan; length for birds and invertebrates |
 | [Han et al. 2026, bird plumage colours](https://doi.org/10.5061/dryad.70rxwdc6s) (CC0) | birds matched by exact scientific name | fills gaps in colours using published illustration measurements |
+| [LepTraits 1.0](https://doi.org/10.6084/m9.figshare.19874602.v1) (CC0) | butterflies matched by exact scientific name | fills gaps in wingspan |
 
 - **Sex differences.** Male/female mass (or length) ratios of at least `--size-ratio`
   (1.15) give `male_larger` / `female_larger`. Plumage scores come next. Wikipedia
@@ -194,6 +195,21 @@ Where several sources have a field, the first in this order wins:
   ```sh
   python3 DataPipeline/bird_plumage.py prepare /path/to/Data_S1.zip
   python3 DataPipeline/bird_plumage.py apply AnimalGuide/Resources/AnimalGuide.sqlite
+  ```
+
+- **Butterfly wingspan.** `leptraits_wingspans.csv.gz` summarizes original adult
+  wingspan measurements in centimeters from the Figshare release. The script takes
+  a median per publication and a median across publications. It accepts measurements
+  from 0.5 to 30 cm and skips species whose only two publication estimates differ
+  by more than a factor of two. The import fills missing measurements. The size
+  filter uses insect wingspan when body length and weight are unavailable, with
+  size boundaries at 1.5, 3, 6 and 12 cm. Finder keeps those insects as possible
+  matches if they fall outside the chosen sizes. Run these commands from the
+  repository root to update an existing catalog.
+
+  ```sh
+  python3 DataPipeline/leptraits.py prepare /path/to/LepTraits.zip
+  python3 DataPipeline/leptraits.py apply AnimalGuide/Resources/AnimalGuide.sqlite
   ```
 
 Licence note: FishBase data is CC BY-NC. Before the app earns money (including in-app

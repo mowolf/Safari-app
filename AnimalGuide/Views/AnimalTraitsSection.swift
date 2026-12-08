@@ -28,7 +28,7 @@ struct AnimalTraitsSection: View {
                 if let size = sizeText {
                     fact("Size", systemImage: "ruler") {
                         Text(size)
-                        if let example = traits.sizeClass(for: animal.group)?.example(for: animal.group) {
+                        if let example = sizeExample {
                             Text(example).font(.caption).foregroundStyle(.secondary)
                         }
                     }
@@ -223,6 +223,11 @@ struct AnimalTraitsSection: View {
     }
 
     // MARK: Text
+
+    private var sizeExample: String? {
+        if traits.wingspanForSize(in: animal.group) != nil { return nil }
+        return traits.sizeClass(for: animal.group)?.example(for: animal.group)
+    }
 
     private var sizeText: String? {
         var parts: [String] = []

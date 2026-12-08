@@ -36,6 +36,7 @@ from pathlib import Path
 import numpy as np
 
 from bird_plumage import apply_plumage
+from leptraits import apply_wingspans
 
 csv.field_size_limit(sys.maxsize)
 
@@ -1232,6 +1233,7 @@ def main() -> None:
     con.executemany(f"INSERT INTO taxon_trait VALUES ({','.join('?' * len(rows[0]))})", rows)
     bird_colors, bird_variants = apply_plumage(con)
     log(f"  Han et al. 2026: added colors to {bird_colors:,} birds and plumage details for {bird_variants:,}")
+    log(f"  LepTraits 1.0: added wingspans to {apply_wingspans(con):,} butterflies")
     con.execute("DROP TABLE IF EXISTS taxon_note")
     notes_db = sqlite3.connect(args.notes)
     notes_db.executescript(NOTE_SCHEMA)
