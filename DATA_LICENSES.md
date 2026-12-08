@@ -45,6 +45,11 @@ Licences can change; check again before adding in-app purchases.
 | Dale et al. 2015, plumage scores | male/female plumage | CC0 | Yes | Zenodo 5006927 |
 | Han, Huang and Liu 2026, bird plumage colours | bird colour tags derived from published colour proportions | CC0 | Yes | [Dryad](https://doi.org/10.5061/dryad.70rxwdc6s) |
 | LepTraits 1.0 (Shirey et al. 2022) | butterfly wingspans | CC0 | Yes | [Figshare release](https://doi.org/10.6084/m9.figshare.19874602.v1) |
+| OdonTraits Europe | adult dragonfly and damselfly length, documented male colours | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.17248815) |
+| TetrapodTraits | documented activity and microhabitat | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.10530618) |
+| EuPollTrait | hoverfly body length, adult habitat and larval diet of bees and hoverflies | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.18032357) |
+| Mammola et al., World Spider Trait Database contribution on subterranean spiders | spider body length and obligate subterranean lifestyle | CC BY 4.0 | Yes, credit | [Figshare release](https://doi.org/10.6084/m9.figshare.16574255.v4) |
+| TraitCH 2.0, raw spider table | spider body length, activity, moisture and light | CC BY 4.0 | Yes, credit | [Zenodo release](https://doi.org/10.5281/zenodo.15063844) and its source metadata for Pekár, Gossner, Logghe and Mammola |
 | RESOLVE Ecoregions 2017 | biomes | CC BY 4.0 | Yes, credit | ecoregions.appspot.com |
 | FishBase v25.04 | fish length, weight, water, depth, danger, lifespan | **CC BY-NC 3.0** | **No.** Remove `load_fishbase` from `build_traits.py` (or get written permission from FishBase) before in-app purchases | fishbase.se |
 | Wikipedia (English, read by `build_traits.py`) | colours, patterns, wingspan | CC BY-SA 4.0. Facts read from the text, not text itself | Yes | — |
@@ -62,7 +67,7 @@ Licences can change; check again before adding in-app purchases.
 picks the first allowed photo as the animal's main photo. Details saved before this change
 keep their old photo until the offline data is cleared in Settings or downloaded again.
 
-The four retained photographic app icons (cheetah, gorilla, roller and meerkat) are CC0 iNaturalist observations (see `AppIconPicker.swift`). The 40 illustrated icons come from the user-supplied contact sheet in `Tools/AppIcons/reference.jpg`; no third-party license is asserted for that artwork. The 1024px exports are upscaled from the contact sheet.
+The 40 app icons are newly AI-generated illustrations, using the user-supplied contact sheet as a style reference. No iNaturalist photos are used for app icons. Original square artwork is stored in `Tools/AppIcons/Artwork`; `export.py` only scales the complete artwork to the asset sizes, without cropping or rounding.
 
 ## Open points
 

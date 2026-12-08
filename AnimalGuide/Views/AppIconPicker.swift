@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Illustrated home screen icons from the supplied contact sheet. The lion is the
+/// Illustrated home screen icons generated as full-bleed square artwork. The lion is the
 /// primary icon; the others are alternate icon sets named `AppIcon-<Name>`.
 enum AppIconChoice: String, CaseIterable, Identifiable {
     case lion = "Lion"
@@ -44,10 +44,6 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     case dragonfly = "Dragonfly"
     case seahorse = "Seahorse"
     case pufferfish = "Pufferfish"
-    case cheetah = "Cheetah"
-    case gorilla = "Gorilla"
-    case roller = "Roller"
-    case meerkat = "Meerkat"
 
     var id: String { rawValue }
 
@@ -103,22 +99,9 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
         case .dragonfly: String(localized: "Dragonfly")
         case .seahorse: String(localized: "Seahorse")
         case .pufferfish: String(localized: "Pufferfish")
-        case .cheetah: String(localized: "Cheetah")
-        case .gorilla: String(localized: "Gorilla")
-        case .roller: String(localized: "Lilac-breasted Roller")
-        case .meerkat: String(localized: "Meerkat")
         }
     }
 
-    /// Credits apply only to the retained photographic choices.
-    var photographer: String? {
-        switch self {
-        case .cheetah: "ceeec"
-        case .gorilla, .roller: "aparrot1"
-        case .meerkat: "prince_za"
-        default: nil
-        }
-    }
 
 }
 
@@ -140,7 +123,14 @@ struct AppIconRow: View {
                 }
             }
         }
-        .onAppear { current = AppIconChoice(alternateIconName: UIApplication.shared.alternateIconName) }
+        .task {
+            let name = UIApplication.shared.alternateIconName
+            current = AppIconChoice(alternateIconName: name)
+            // Removed photographic icons fall back to the primary lion.
+            if name != nil && !AppIconChoice.allCases.contains(where: { $0.alternateIconName == name }) {
+                try? await UIApplication.shared.setAlternateIconName(nil)
+            }
+        }
     }
 }
 
@@ -184,11 +174,7 @@ struct AppIconPicker: View {
             }
             .padding()
 
-            Text("Photo icons from iNaturalist, dedicated to the public domain (CC0) by \(Self.photographers).")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal)
-                .frame(maxWidth: .infinity, alignment: .leading)
+
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("App Icon")
@@ -200,16 +186,6 @@ struct AppIconPicker: View {
         } message: {
             Text(errorMessage ?? "")
         }
-    }
-
-    private static var photographers: String {
-        var names: [String] = []
-        for choice in AppIconChoice.allCases {
-            if let name = choice.photographer, !names.contains(name) {
-                names.append(name)
-            }
-        }
-        return names.formatted(.list(type: .and))
     }
 
     private func select(_ choice: AppIconChoice) {
@@ -238,10 +214,6 @@ struct AppIconPreview: View {
             .scaledToFill()
             .frame(width: size, height: size)
             .clipShape(.rect(cornerRadius: size * 0.225, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-                    .strokeBorder(.primary.opacity(0.1), lineWidth: 0.5)
-            }
             .accessibilityHidden(true)
     }
 }

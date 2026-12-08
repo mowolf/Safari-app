@@ -102,10 +102,9 @@ base for a safari and wildlife app.
   skipped, so a stopped download continues where it left off. The catalog, range maps and
   characteristics are always offline.
 - **Choose your app icon.** The default home screen icon is an illustrated lion;
-  *Settings → App Icon* offers all 40 illustrated animals from the supplied contact sheet,
-  plus the four remaining photographic choices. Icons are exported at 1024 × 1024;
-  the contact sheet versions are upscaled from approximately 150 px tiles. Original
-  artwork is needed for true high-resolution detail.
+  *Settings → App Icon* offers 40 freshly generated animal illustrations. Each is
+  exported as opaque 1024 × 1024 artwork with a full-bleed habitat background and
+  space around important features. iOS applies the home screen corner mask.
 - **English and German.** The interface is translated into German. Common names use
   iNaturalist's preferred name in the device language (en, de, fr, es, it, nl, pt) and fall
   back to English. Country names come from the system locale, and Wikipedia summaries load in

@@ -170,6 +170,11 @@ de = {
  "FishBase (fish)": "FishBase (Fische)", "Plumage colouration, Dale et al. 2015": "Gefiederfärbung, Dale et al. 2015",
  "Bird plumage colours, Han et al. 2026": "Gefiederfarben, Han et al. 2026",
  "LepTraits 1.0 (butterfly wingspans)": "LepTraits 1.0 (Spannweiten von Schmetterlingen)",
+ "Male Colours": "Farben der Männchen", "Pollen": "Pollen",
+ "Subterranean spiders, World Spider Trait Database": "Höhlenspinnen, World Spider Trait Database",
+ "TraitCH (spider traits)": "TraitCH (Spinnenmerkmale)", "Very dry": "Sehr trocken", "Dry": "Trocken",
+ "Moderately humid": "Mäßig feucht", "Humid": "Feucht", "Very humid": "Sehr feucht",
+ "Partly shaded": "Halbschattig", "Shaded": "Schattig", "Dark": "Dunkel",
  "Body length %@ or wingspan %@": "Körperlänge %@ oder Spannweite %@",
  "Plumage Variants": "Gefiedervarianten", "Male": "Männchen", "Female": "Weibchen",
  "Breeding Plumage": "Prachtkleid", "Nonbreeding Plumage": "Schlichtkleid",
@@ -272,8 +277,6 @@ de = {
  "Pufferfish": "Kugelfisch",
  # App icon picker
  "App Icon": "App-Symbol", "Could Not Change Icon": "Symbol konnte nicht geändert werden",
- "Photo icons from iNaturalist, dedicated to the public domain (CC0) by %@.":
-   "Symbolfotos von iNaturalist, von %@ gemeinfrei (CC0) zur Verfügung gestellt.",
  "Lion": "Löwe", "Elephant": "Elefant", "Giraffe": "Giraffe", "Zebra": "Zebra", "Leopard": "Leopard",
  "Cheetah": "Gepard", "Rhino": "Nashorn", "Tiger": "Tiger", "Gorilla": "Gorilla",
  "Lilac-breasted Roller": "Gabelracke", "Meerkat": "Erdmännchen", "Hippo": "Flusspferd",

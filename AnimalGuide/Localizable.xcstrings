@@ -2078,6 +2078,16 @@
         }
       }
     },
+    "Dark": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dunkel"
+          }
+        }
+      }
+    },
     "Dark Morph": {
       "localizations": {
         "de": {
@@ -2414,6 +2424,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Libelle"
+          }
+        }
+      }
+    },
+    "Dry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trocken"
           }
         }
       }
@@ -3262,6 +3282,16 @@
         }
       }
     },
+    "Humid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feucht"
+          }
+        }
+      }
+    },
     "Humpback Whale": {
       "localizations": {
         "de": {
@@ -3812,6 +3842,16 @@
         }
       }
     },
+    "Male Colours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farben der Männchen"
+          }
+        }
+      }
+    },
     "Males and Females": {
       "localizations": {
         "de": {
@@ -4041,6 +4081,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mint"
+          }
+        }
+      }
+    },
+    "Moderately humid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mäßig feucht"
           }
         }
       }
@@ -4830,6 +4880,16 @@
         }
       }
     },
+    "Partly shaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halbschattig"
+          }
+        }
+      }
+    },
     "Pattern": {
       "localizations": {
         "de": {
@@ -4856,16 +4916,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Foto"
-          }
-        }
-      }
-    },
-    "Photo icons from iNaturalist, dedicated to the public domain (CC0) by %@.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Symbolfotos von iNaturalist, von %@ gemeinfrei (CC0) zur Verfügung gestellt."
           }
         }
       }
@@ -5026,6 +5076,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eisbär"
+          }
+        }
+      }
+    },
+    "Pollen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollen"
           }
         }
       }
@@ -5698,6 +5758,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geschlechtsreife"
+          }
+        }
+      }
+    },
+    "Shaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schattig"
           }
         }
       }
@@ -6427,6 +6497,16 @@
         }
       }
     },
+    "Subterranean spiders, World Spider Trait Database": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhlenspinnen, World Spider Trait Database"
+          }
+        }
+      }
+    },
     "Symbol": {
       "localizations": {
         "de": {
@@ -6717,6 +6797,16 @@
         }
       }
     },
+    "TraitCH (spider traits)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TraitCH (Spinnenmerkmale)"
+          }
+        }
+      }
+    },
     "Tropical dry forest": {
       "localizations": {
         "de": {
@@ -6933,6 +7023,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sehr groß"
+          }
+        }
+      }
+    },
+    "Very dry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr trocken"
+          }
+        }
+      }
+    },
+    "Very humid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr feucht"
           }
         }
       }
