@@ -161,6 +161,7 @@ Where several sources have a field, the first in this order wins:
 | [TetrapodTraits](https://doi.org/10.5281/zenodo.10530618) (CC BY 4.0) | birds, mammals, reptiles and amphibians | documented day/night activity and microhabitat |
 | [EuPollTrait](https://doi.org/10.5281/zenodo.18032357) (CC BY 4.0) | European bees and hoverflies | adult habitat, larval diet, and hoverfly body length |
 | [World Spider Trait Database contribution on subterranean spiders](https://doi.org/10.6084/m9.figshare.16574255.v4) (CC BY 4.0) | European and Macaronesian spiders | body length and underground lifestyle for obligate subterranean species |
+| [TraitCH 2.0](https://doi.org/10.5281/zenodo.15063844) (CC BY 4.0) | European spiders | body length, time of day, moisture and light preferences from the raw table |
 
 - **Sex differences.** Male/female mass (or length) ratios of at least `--size-ratio`
   (1.15) give `male_larger` / `female_larger`. Plumage scores come next. Wikipedia
@@ -222,13 +223,16 @@ Where several sources have a field, the first in this order wins:
   describe males. TetrapodTraits contributes documented, non-imputed values from
   activity and microhabitat sources outside the IUCN data. EuPollTrait reads length
   ranges from the original workbook and stores their midpoints. Its habitat flags
-  are mapped to the app's existing choices.
+  are mapped to the app's existing choices. The raw TraitCH spider table draws on
+  the World Spider Trait Database, Gossner et al. 2015, Logghe et al. 2025, and
+  Mammola et al. 2022. Moisture and light preferences are shown on the animal page.
 
   ```sh
   python3 DataPipeline/supplemental_traits.py prepare odontraits /path/to/imago.csv
   python3 DataPipeline/supplemental_traits.py prepare tetrapodtraits /path/to/TetrapodTraits_1.0.0.csv
   python3 DataPipeline/supplemental_traits.py prepare eupolltrait /path/to/pollinator_traits_bees_hoverflies_repository.zip
   python3 DataPipeline/supplemental_traits.py prepare spidertraits /path/to/Database_Mammola_et_al_2022_Figshare_V4.csv
+  python3 DataPipeline/supplemental_traits.py prepare traitch_spiders /path/to/raw_traits/s2z_raw_traits_spiders.txt
   python3 DataPipeline/supplemental_traits.py apply AnimalGuide/Resources/AnimalGuide.sqlite
   ```
 

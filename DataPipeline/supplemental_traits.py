@@ -20,8 +20,10 @@ DATASETS = {
     "tetrapodtraits": ("TetrapodTraits", ("Aves", "Mammalia", "Reptilia", "Amphibia")),
     "eupolltrait": ("EuPollTrait", ("Insecta",)),
     "spidertraits": ("World Spider Trait Database (subterranean spiders)", ("Arachnida",)),
+    "traitch_spiders": ("TraitCH (spider traits)", ("Arachnida",)),
 }
-TRAIT_COLUMNS = ("length_cm", "colors", "activity", "lifestyle", "habitats", "larval_diet")
+HABITAT_PREFERENCES = ("habitat_moisture", "habitat_light")
+TRAIT_COLUMNS = ("length_cm", "colors", "activity", "lifestyle", "habitats", "larval_diet", *HABITAT_PREFERENCES)
 ODON_MALE_COLORS = "OdonTraits Europe (male colours)"
 
 
@@ -122,8 +124,24 @@ def spidertraits(path: Path):
             }
 
 
+def traitch_spiders(path: Path):
+    """Use the non-imputed spider table, primarily from the World Spider Trait Database."""
+    activity = {"Diurnal": "day", "Nocturnal": "night", "Cathemeral": "day,night"}
+    with path.open(encoding="utf-8-sig", newline="") as file:
+        for row in csv.DictReader(file, delimiter=" "):
+            if row["Order"] != "Araneae" or row["taxonRank"] != "SPECIES":
+                continue
+            yield row["Species"], {
+                "length_cm": adult_length_cm(row["BodyLength_mm"]),
+                "activity": activity.get(row["Activity"]),
+                "habitat_moisture": row["Moisture_class"] if row["Moisture_class"] != "NA" else None,
+                "habitat_light": row["Light_class"] if row["Light_class"] != "NA" else None,
+            }
+
+
 READERS = {
     "odontraits": odontraits, "tetrapodtraits": tetrapodtraits, "eupolltrait": eupolltrait, "spidertraits": spidertraits,
+    "traitch_spiders": traitch_spiders,
 }
 
 
@@ -181,6 +199,12 @@ def apply_dataset(connection: sqlite3.Connection, dataset: str, path: Path) -> C
 
 
 def apply_supplemental_traits(connection: sqlite3.Connection, path: Path = DATA) -> dict[str, Counter]:
+    if not connection.in_transaction:
+        connection.execute("BEGIN IMMEDIATE")
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(taxon_trait)")}
+    for column in HABITAT_PREFERENCES:
+        if column not in columns:
+            connection.execute(f"ALTER TABLE taxon_trait ADD COLUMN {column} TEXT")
     return {dataset: apply_dataset(connection, dataset, path / f"{dataset}.jsonl.gz") for dataset in DATASETS}
 
 

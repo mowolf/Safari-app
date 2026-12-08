@@ -62,6 +62,8 @@ struct AnimalTraits: Hashable, Sendable {
     var adultLifespanDays: Double?
     /// Usual lifespan in the wild.
     var typicalLifespanYears: Double?
+    var habitatMoisture: HabitatMoisture?
+    var habitatLight: HabitatLight?
     /// Short notes read from Wikipedia, in the app's language (only for a single animal).
     var notes: [AnimalNote] = []
 
@@ -76,6 +78,7 @@ struct AnimalTraits: Hashable, Sendable {
             && activity.isEmpty && diet.isEmpty && migration == nil && biomes.isEmpty && !hasLifeHistory
             && depthRange == nil && danger == nil && redListStatus == nil && elevationRange == nil && openness == nil
             && nest == nil && socialSystem == nil && lifeCycle == nil && larvalDiet.isEmpty && notes.isEmpty
+            && habitatMoisture == nil && habitatLight == nil
     }
 
     var hasLifeHistory: Bool {
@@ -673,6 +676,42 @@ enum HabitatOpenness: String, Sendable {
         case .dense: String(localized: "Dense vegetation")
         case .semiOpen: String(localized: "Semi-open country")
         case .open: String(localized: "Open country")
+        }
+    }
+}
+
+enum HabitatMoisture: String, Sendable {
+    case veryDry = "very dry"
+    case dry
+    case moderatelyHumid = "semi-humid"
+    case humid
+    case veryHumid = "very humid"
+
+    var title: String {
+        switch self {
+        case .veryDry: String(localized: "Very dry")
+        case .dry: String(localized: "Dry")
+        case .moderatelyHumid: String(localized: "Moderately humid")
+        case .humid: String(localized: "Humid")
+        case .veryHumid: String(localized: "Very humid")
+        }
+    }
+}
+
+enum HabitatLight: String, Sendable {
+    case open
+    case semiOpen = "semi-open"
+    case partlyShaded = "partly shaded"
+    case shaded
+    case dark
+
+    var title: String {
+        switch self {
+        case .open: String(localized: "Open country")
+        case .semiOpen: String(localized: "Semi-open country")
+        case .partlyShaded: String(localized: "Partly shaded")
+        case .shaded: String(localized: "Shaded")
+        case .dark: String(localized: "Dark")
         }
     }
 }
