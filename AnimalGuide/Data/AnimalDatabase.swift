@@ -82,6 +82,8 @@ actor AnimalDatabase {
     /// Catalogs built before `build_traits.py` existed have no trait table.
     private let hasTraits: Bool
     private let hasPlumageVariants: Bool
+    /// Bundled lists of iNaturalist recordings (`inat_sounds.py`); older catalogs have none.
+    private let hasSounds: Bool
     /// Trait columns selected (life history columns are NULL in older catalogs).
     private let traitColumns: String
     /// Wikipedia article titles per language (`build_links.py`); older catalogs have none.
@@ -103,6 +105,7 @@ actor AnimalDatabase {
         let traitTableColumns = Self.columns(of: "taxon_trait", in: connection)
         self.hasTraits = !traitTableColumns.isEmpty
         self.hasPlumageVariants = !Self.columns(of: "taxon_plumage", in: connection).isEmpty
+        self.hasSounds = !Self.columns(of: "taxon_sound", in: connection).isEmpty
         let lifeColumns = Self.lifeHistoryColumns.map { traitTableColumns.contains($0) ? "tt.\($0)" : "NULL" }
         self.traitColumns = ([Self.baseTraitColumns] + lifeColumns).joined(separator: ", ")
         self.hasWikipediaTitles = !Self.columns(of: "taxon_wiki", in: connection).isEmpty
@@ -308,6 +311,44 @@ actor AnimalDatabase {
         }
         return traits
     }
+
+    /// Bundled recordings of the given animals, in their curated order. Animals without
+    /// recordings are left out.
+    func sounds(for ids: [Int]) throws -> [Int: TaxonSounds] {
+        guard hasSounds else { return [:] }
+        var recordings: [Int: [TaxonSound]] = [:]
+        var counts: [Int: Int] = [:]
+        for start in stride(from: 0, to: ids.count, by: 500) {
+            try Task.checkCancellation()
+            let batch = ids[start..<min(start + 500, ids.count)]
+            let placeholders = batch.map { _ in "?" }.joined(separator: ",")
+            let rows = try query("""
+                SELECT s.taxon_id, s.sound_id, s.observation_id, s.url, s.license, s.attribution,
+                       COALESCE(c.observations, 0)
+                FROM taxon_sound s LEFT JOIN taxon_sound_count c ON c.taxon_id = s.taxon_id
+                WHERE s.taxon_id IN (\(placeholders))
+                ORDER BY s.taxon_id, s.position
+                """, bindings: batch.map { .int($0) }) { row -> (Int, TaxonSound?, Int) in
+                let path = row.string(3)
+                let url = path.hasPrefix("https://") ? URL(string: path) : URL(string: Self.soundURLPrefix + path)
+                let sound = url.map {
+                    TaxonSound(id: row.int(1), url: $0, attribution: row.string(5), license: row.string(4),
+                               observationID: row.int(2))
+                }
+                return (row.int(0), sound, row.int(6))
+            }
+            for (taxonID, sound, count) in rows {
+                if let sound { recordings[taxonID, default: []].append(sound) }
+                counts[taxonID] = count
+            }
+        }
+        return recordings.reduce(into: [:]) { result, entry in
+            result[entry.key] = TaxonSounds(sounds: entry.value, observationCount: counts[entry.key] ?? 0)
+        }
+    }
+
+    /// `taxon_sound.url` is stored relative to this unless it is a full URL.
+    private static let soundURLPrefix = "https://static.inaturalist.org/sounds/"
 
     /// Vernacular names of a taxon by language code ("en": "Lion", "de": "Löwe").
     func names(for taxonID: Int) throws -> [String: String] {

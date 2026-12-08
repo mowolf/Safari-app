@@ -3,84 +3,56 @@ import Observation
 import SwiftUI
 
 /// Shown only when the animal has at least one playable recording: the first two right away,
-/// the rest after expanding.
+/// the rest of the bundled ones after expanding.
 struct AnimalSoundsSection: View {
     let taxonID: Int
-    @Binding var list: TaxonSoundList?
+    let sounds: TaxonSounds
 
     /// Recordings shown before the section is expanded.
     private static let previewCount = 2
-    /// Recordings added each time "Show More" is tapped once expanded.
-    private static let pageSize = 8
 
     @State private var isExpanded = false
-    @State private var visibleCount = Self.pageSize
-    @State private var isLoading = false
-    @State private var loadFailed = false
     private let playback = SoundPlayback.shared
 
     var body: some View {
-        let sounds = list?.sounds.filter(\.isAllowed) ?? []
-        let hasMorePages = list?.nextCursor != nil
+        let playable = sounds.playable
         VStack(alignment: .leading, spacing: 12) {
             Label("Animal Sounds", systemImage: "waveform")
                 .font(.title2.bold())
-            ForEach(sounds.prefix(isExpanded ? visibleCount : Self.previewCount)) { sound in
+            ForEach(isExpanded ? playable : Array(playable.prefix(Self.previewCount))) { sound in
                 recordingRow(sound)
             }
             if playback.failedTaxonID == taxonID {
                 Text("This recording couldn’t be played.").foregroundStyle(.secondary)
             }
-            footer(sounds: sounds, hasMorePages: hasMorePages)
+            if playable.count > Self.previewCount {
+                Button {
+                    isExpanded.toggle()
+                } label: {
+                    if isExpanded {
+                        Text("Show Fewer Sounds")
+                    } else {
+                        Text("Show \(playable.count - Self.previewCount) More Sounds")
+                    }
+                }
+            }
+            if sounds.hasMoreOnINaturalist && (isExpanded || playable.count <= Self.previewCount) {
+                Link(destination: TaxonSounds.iNaturalistURL(taxonID: taxonID)) {
+                    Label("More Recordings on iNaturalist", systemImage: "arrow.up.right.square")
+                }
+            }
         }
         .font(.subheadline)
-        .animation(.default, value: sounds.count)
         .animation(.default, value: isExpanded)
         .onChange(of: isExpanded) { _, expanded in
             guard !expanded else { return }
             // Stop a recording that is about to be hidden.
-            let shown = Set(sounds.prefix(Self.previewCount).map(\.id))
+            let shown = Set(playable.prefix(Self.previewCount).map(\.id))
             if let active = playback.activeSoundID, !shown.contains(active) {
                 playback.stop(for: taxonID)
             }
         }
         .onDisappear { playback.stop(for: taxonID) }
-    }
-
-    @ViewBuilder
-    private func footer(sounds: [TaxonSound], hasMorePages: Bool) -> some View {
-        if !isExpanded {
-            if sounds.count > Self.previewCount || hasMorePages {
-                Button {
-                    isExpanded = true
-                } label: {
-                    if hasMorePages {
-                        Text("Show More Sounds")
-                    } else {
-                        Text("Show \(sounds.count - Self.previewCount) More Sounds")
-                    }
-                }
-            }
-        } else {
-            if isLoading {
-                ProgressView()
-            } else if loadFailed {
-                Text("Couldn’t load sounds.").foregroundStyle(.secondary)
-                Button("Try Again") { Task { await loadMore() } }
-            } else if sounds.count > visibleCount || hasMorePages {
-                Button("Show More Sounds") {
-                    if sounds.count > visibleCount {
-                        visibleCount += Self.pageSize
-                    } else {
-                        Task { await loadMore() }
-                    }
-                }
-            }
-            Button("Show Fewer Sounds") {
-                isExpanded = false
-                visibleCount = Self.pageSize
-            }
-        }
     }
 
     private func recordingRow(_ sound: TaxonSound) -> some View {
@@ -108,22 +80,6 @@ struct AnimalSoundsSection: View {
                 Link("Open in iNaturalist", destination: sound.observationURL)
                     .font(.caption)
             }
-        }
-    }
-
-    /// Reads the next page of recordings from iNaturalist.
-    private func loadMore() async {
-        guard !isLoading else { return }
-        isLoading = true
-        loadFailed = false
-        defer { isLoading = false }
-        do {
-            let loaded = try await TaxonSoundService.shared.sounds(for: taxonID, loadMore: true)
-            try Task.checkCancellation()
-            list = loaded
-            visibleCount += Self.pageSize
-        } catch {
-            if !Task.isCancelled { loadFailed = true }
         }
     }
 }

@@ -16,8 +16,8 @@ struct AnimalDetailView: View {
     @State private var countries: [Region] = []
     @State private var range: RangeMap?
     @State private var traits: AnimalTraits?
-    /// Recordings, loaded up front so the section only appears for animals that have some.
-    @State private var sounds: TaxonSoundList?
+    /// Recordings from the bundled catalog; the section only appears for animals that have some.
+    @State private var sounds: TaxonSounds?
     @State private var soundsTaxonID: Int?
     @State private var isAddingSighting = false
     @State private var editingSighting: Sighting?
@@ -56,8 +56,8 @@ struct AnimalDetailView: View {
                     if !countries.isEmpty {
                         distribution
                     }
-                    if let sounds, soundsTaxonID == animal.id, sounds.sounds.contains(where: \.isAllowed) {
-                        AnimalSoundsSection(taxonID: animal.id, list: $sounds)
+                    if let sounds, soundsTaxonID == animal.id, !sounds.playable.isEmpty {
+                        AnimalSoundsSection(taxonID: animal.id, sounds: sounds)
                             .id(animal.id)
                             .transition(.opacity)
                     }
@@ -100,20 +100,12 @@ struct AnimalDetailView: View {
             countries = (try? await library.countries(for: animal)) ?? []
             range = try? await library.range(for: animal)
             traits = try? await library.traits(for: animal)
+            sounds = try? await library.sounds(for: animal)
+            soundsTaxonID = animal.id
             names = (try? await library.names(for: animal)) ?? [:]
             media = await loadedMedia
             if article == nil {
                 article = await WikipediaService.shared.article(for: animal.id, fallbackURL: media?.wikipediaURL)
-            }
-        }
-        .task(id: animal.id) {
-            // Separate from the task above so a slow article download doesn't hold up the sounds.
-            // Offline without a saved list, the section stays hidden.
-            guard let loaded = try? await TaxonSoundService.shared.sounds(for: animal.id),
-                  !Task.isCancelled else { return }
-            withAnimation {
-                sounds = loaded
-                soundsTaxonID = animal.id
             }
         }
     }

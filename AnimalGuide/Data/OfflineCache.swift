@@ -10,6 +10,8 @@ enum OfflineCache {
     static let directory: URL = {
         var url = URL.applicationSupportDirectory.appending(path: "OfflineCache", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        // Recording lists used to be fetched and saved here; the catalog bundles them now.
+        try? FileManager.default.removeItem(at: url.appending(path: "SoundLists", directoryHint: .isDirectory))
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? url.setResourceValues(values)
@@ -67,25 +69,8 @@ enum OfflineCache {
         return ext.isEmpty ? file : file.appendingPathExtension(ext)
     }
 
-    private static func soundListFile(taxonID: Int) -> URL {
-        subdirectory("SoundLists").appending(path: "\(taxonID).json")
-    }
-
-    static func sounds(taxonID: Int) -> TaxonSoundList? {
-        guard let data = try? Data(contentsOf: soundListFile(taxonID: taxonID)) else { return nil }
-        return try? JSONDecoder().decode(TaxonSoundList.self, from: data)
-    }
-
-    static func storeSounds(_ list: TaxonSoundList, taxonID: Int) {
-        guard let data = try? JSONEncoder().encode(list) else { return }
-        try? data.write(to: soundListFile(taxonID: taxonID), options: .atomic)
-    }
-
-    static func hasAllSounds(taxonID: Int) -> Bool {
-        guard let list = sounds(taxonID: taxonID), list.nextCursor == nil else { return false }
-        return list.sounds.lazy.filter(\.isAllowed).allSatisfy {
-            FileManager.default.fileExists(atPath: soundFile(for: $0).path())
-        }
+    static func hasSoundFile(for sound: TaxonSound) -> Bool {
+        FileManager.default.fileExists(atPath: soundFile(for: sound).path())
     }
 
     // MARK: Wikipedia articles

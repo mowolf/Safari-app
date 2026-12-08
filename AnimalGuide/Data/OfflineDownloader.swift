@@ -37,11 +37,17 @@ final class OfflineDownloader {
 
     /// Parallel photo downloads (from iNaturalist's photo storage, not its API).
     private nonisolated static let photoConcurrency = 6
+    /// Parallel recording downloads (static files, like the photos).
+    private nonisolated static let soundConcurrency = 4
     private static let batchSize = 30
+    /// Average iNaturalist recording: a sample of 200 had a median of 0.56 MB, but the
+    /// uncompressed WAV files (about 40 %) raise the mean to about 1.5 MB.
+    static let soundBytes: Int64 = 1_500_000
 
     /// Saves details and list photos in animal order. The options also enable large
-    /// photos and complete recording lists with their audio files.
-    func start(animals: [Animal], includeLargePhotos: Bool, includeSounds: Bool, regionName: String) {
+    /// photos and the audio files of the catalog's recordings.
+    func start(animals: [Animal], includeLargePhotos: Bool, includeSounds: Bool, regionName: String,
+               library: AnimalLibrary) {
         task?.cancel()
         self.regionName = regionName
         completed = 0
@@ -57,7 +63,12 @@ final class OfflineDownloader {
                 guard !Task.isCancelled else { break }
                 let batch = Array(ids[start..<min(start + Self.batchSize, ids.count)])
                 async let photoFailures = Self.savePhotoPack(batch, includeLargePhotos: includeLargePhotos)
-                let soundFailures = includeSounds ? await Self.saveSoundPack(batch) : []
+                var soundFailures: Set<Int> = []
+                if includeSounds {
+                    // The recording lists are bundled: no API request before the files.
+                    let lists = try? await library.sounds(for: batch)
+                    soundFailures = await Self.saveSoundPack(batch, lists: lists)
+                }
                 let failures = (await photoFailures).union(soundFailures)
                 guard !Task.isCancelled else { break }
                 failed += failures.count
@@ -100,16 +111,14 @@ final class OfflineDownloader {
         return photoFailures.union(await articleFailures).union(missingDetails)
     }
 
-    private nonisolated static func saveSoundPack(_ ids: [Int]) async -> Set<Int> {
-        guard let lists = try? await TaxonSoundService.shared.allSounds(for: ids) else { return Set(ids) }
+    private nonisolated static func saveSoundPack(_ ids: [Int], lists: [Int: TaxonSounds]?) async -> Set<Int> {
+        guard let lists else { return Set(ids) }
         let files = ids.flatMap { id in
-            (lists[id]?.sounds ?? []).filter(\.isAllowed).map { (id, $0) }
+            (lists[id]?.playable ?? []).filter { !OfflineCache.hasSoundFile(for: $0) }.map { (id, $0) }
         }
-        let failures = await saveFiles(files, concurrency: 3) { sound in
+        return await saveFiles(files, concurrency: soundConcurrency) { sound in
             (try? await SoundLoader.file(for: sound)) != nil
         }
-        guard !Task.isCancelled else { return failures }
-        return failures.union(ids.filter { !OfflineCache.hasAllSounds(taxonID: $0) })
     }
 
     /// Keeps a bounded number of file downloads in flight and counts each failed animal once.
@@ -139,7 +148,9 @@ final class OfflineDownloader {
     }
 
     /// Count animals whose selected files are present or confirmed unavailable at the source.
-    nonisolated static func savedCount(of taxonIDs: [Int], includeLargePhotos: Bool, includeSounds: Bool) -> Int {
+    /// `sounds` holds the recording lists when sounds are included, else nil.
+    nonisolated static func savedCount(of taxonIDs: [Int], includeLargePhotos: Bool,
+                                       sounds: [Int: TaxonSounds]?) -> Int {
         let language = ContentLanguage.preferred
         return taxonIDs.lazy.filter { id in
             guard let media = OfflineCache.media(taxonID: id, language: language),
@@ -148,7 +159,8 @@ final class OfflineDownloader {
             }
             let articleChecked = OfflineCache.hasArticle(taxonID: id, language: language)
                 || OfflineCache.isArticleMissing(taxonID: id, language: language)
-            return articleChecked && (!includeSounds || OfflineCache.hasAllSounds(taxonID: id))
+            let soundsSaved = sounds.map { ($0[id]?.playable ?? []).allSatisfy(OfflineCache.hasSoundFile(for:)) } ?? true
+            return articleChecked && soundsSaved
         }.count
     }
 }

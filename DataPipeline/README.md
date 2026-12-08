@@ -200,6 +200,35 @@ Licence note: FishBase data is CC BY-NC. Before the app earns money (including i
 purchases), drop `load_fishbase` or get permission from FishBase. See
 [`DATA_LICENSES.md`](../DATA_LICENSES.md) for every source.
 
+## Recordings (`inat_sounds.py`)
+
+The catalog lists each species' Creative Commons recordings on iNaturalist, so the app
+shows the Animal Sounds section without asking the API and downloads a region's audio files
+directly. The audio itself is not bundled.
+
+```sh
+python3 DataPipeline/inat_sounds.py fetch AnimalGuide/Resources/AnimalGuide.sqlite   # about an hour
+python3 DataPipeline/inat_sounds.py apply AnimalGuide/Resources/AnimalGuide.sqlite
+```
+
+`fetch` reads `/v1/observations/species_counts` (verifiable observations with a CC
+recording, all CC licences including NC and ND) for all animals, then keeps up to
+`--limit` (20) recordings per catalog species:
+
+- species with fewer observations than that are packed into requests of about 200
+  observations each and keep every recording;
+- the others get one request each for their most faved research-grade observations
+  (`order_by=votes`), topped up from "needs ID" observations when there are too few.
+
+Observation requests use `/v2/observations` with a field list, about 1 % of the v1 response
+size, at one request per second. Answers are cached in `.cache/sounds/`, so a stopped run
+resumes. The result is `DataPipeline/taxon_sounds.csv.gz` (committed, so `apply` needs no
+network). Each recording is checked again for a CC licence, an attribution and an HTTPS
+file URL. `apply` writes `taxon_sound` (URLs relative to
+`https://static.inaturalist.org/sounds/`) and `taxon_sound_count` (all such observations of
+the species on iNaturalist, so the app can link to more). Run it after `build_database.py`,
+which recreates the catalog.
+
 ## Facts read from Wikipedia (`wikipedia_facts.py`)
 
 Insects, spiders and molluscs have almost no trait datasets. `wikipedia_facts/`
@@ -226,6 +255,8 @@ dataset value always wins, and writes the notes to `taxon_note`.
 | `taxon_note`      | `taxon_id`, `language` (`en`/`de`), `position`, `kind` (`sexes`/`defence`/`behaviour`/`notable`), `text` — in `AnimalNotes.sqlite`, written by `build_traits.py` from `wikipedia_facts/` |
 | `taxon_plumage`   | `taxon_id`, `position`, `sex` (`male`/`female`/NULL), `morph` (source label or NULL), comma-separated `colors` — illustration palettes read for individual animal pages |
 | `taxon_wiki`      | `taxon_id`, `language`, `title` (Wikipedia article title) — written by `build_links.py` |
+| `taxon_sound`     | `taxon_id`, `position`, `sound_id`, `observation_id`, `url` (relative to `https://static.inaturalist.org/sounds/` unless absolute), `license`, `attribution` — written by `inat_sounds.py` |
+| `taxon_sound_count` | `taxon_id`, `observations` (iNaturalist observations with a CC recording) — written by `inat_sounds.py` |
 
 `AnimalRanges.sqlite` holds `meta` (`quantum`, ...) and `taxon_range(taxon_id, min_lon,
 min_lat, max_lon, max_lat, shape)`. `shape` is raw DEFLATE (what Apple's

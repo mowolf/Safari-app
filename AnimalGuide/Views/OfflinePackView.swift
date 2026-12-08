@@ -51,10 +51,13 @@ struct OfflinePackForm: View {
 
     @Environment(RegionCatalog.self) private var catalog
     @Environment(OfflineDownloader.self) private var downloader
+    @Environment(AnimalLibrary.self) private var library
     @State private var scope = Scope.all
     @AppStorage("offlineLargePhotos") private var includeLargePhotos = true
     @AppStorage("offlineSounds") private var includeSounds = false
     @State private var savedCount: Int?
+    /// Bundled recordings of the selected animals that the licence policy allows.
+    @State private var recordingCount: Int?
     @State private var isShowingFilters = false
 
     /// "Most observed" covers the animals a visitor is likely to meet.
@@ -86,7 +89,8 @@ struct OfflinePackForm: View {
     private var estimatedBytes: Int64 {
         let perAnimal = OfflineDownloader.detailsBytes + OfflineDownloader.articleBytes + OfflineDownloader.thumbnailBytes
             + (includeLargePhotos ? OfflineDownloader.largePhotoBytes : 0)
-        return Int64(selectedAnimals.count) * perAnimal
+        let sounds = includeSounds ? Int64(recordingCount ?? 0) * OfflineDownloader.soundBytes : 0
+        return Int64(selectedAnimals.count) * perAnimal + sounds
     }
 
     /// A download of another region is running: this one has to wait.
@@ -191,14 +195,18 @@ struct OfflinePackForm: View {
     private func refreshSavedCount() async {
         savedCount = nil
         let ids = selectedAnimals.map(\.id)
-        let sounds = includeSounds
+        let includesSounds = includeSounds
         let largePhotos = includeLargePhotos
+        // The recording lists come from the bundled catalog, so this needs no connection.
+        let soundLists = (try? await library.sounds(for: ids)) ?? [:]
         let count = await Task.detached {
-            OfflineDownloader.savedCount(of: ids, includeLargePhotos: largePhotos, includeSounds: sounds)
+            OfflineDownloader.savedCount(of: ids, includeLargePhotos: largePhotos,
+                                         sounds: includesSounds ? soundLists : nil)
         }.value
-        guard !Task.isCancelled, sounds == includeSounds, largePhotos == includeLargePhotos,
+        guard !Task.isCancelled, includesSounds == includeSounds, largePhotos == includeLargePhotos,
               ids == selectedAnimals.map(\.id) else { return }
         savedCount = count
+        recordingCount = soundLists.values.reduce(0) { $0 + $1.playable.count }
     }
 
     // MARK: Sections
@@ -220,8 +228,12 @@ struct OfflinePackForm: View {
                 Text("For animal pages; small ones are always saved.")
             }
             Toggle(isOn: $includeSounds) {
-                Text("Download All Sounds")
-                Text("Save all Creative Commons recordings for the selected animals.")
+                Text("Download Sounds")
+                if let recordingCount {
+                    Text("\(recordingCount) recordings, up to 20 per animal.")
+                } else {
+                    Text("Up to 20 recordings per animal.")
+                }
             }
             LabeledContent("Already saved") {
                 if let savedCount {
@@ -233,11 +245,7 @@ struct OfflinePackForm: View {
             LabeledContent {
                 Text("≈ \(estimatedBytes.formatted(.byteCount(style: .file)))")
             } label: {
-                if includeSounds {
-                    Text("Download size before sounds")
-                } else {
-                    Text("Download size")
-                }
+                Text("Download size")
             }
         } header: {
             Text("Download Options")
@@ -254,7 +262,7 @@ struct OfflinePackForm: View {
     private var downloadButton: some View {
         Button {
             downloader.start(animals: selectedAnimals, includeLargePhotos: includeLargePhotos,
-                             includeSounds: includeSounds, regionName: regionName)
+                             includeSounds: includeSounds, regionName: regionName, library: library)
         } label: {
             Label {
                 if includeSounds {

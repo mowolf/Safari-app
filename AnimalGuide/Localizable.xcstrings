@@ -441,6 +441,46 @@
         }
       }
     },
+    "%lld recordings, up to 20 per animal.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld recording, up to 20 per animal."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld recordings, up to 20 per animal."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Aufnahme, bis zu 20 pro Tier."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Aufnahmen, bis zu 20 pro Tier."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld seen": {
       "localizations": {
         "en": {
@@ -1918,16 +1958,6 @@
         }
       }
     },
-    "Couldn’t load sounds.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tierlaute konnten nicht geladen werden."
-          }
-        }
-      }
-    },
     "Country": {
       "localizations": {
         "de": {
@@ -2188,16 +2218,6 @@
         }
       }
     },
-    "Download All Sounds": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle Tierlaute laden"
-          }
-        }
-      }
-    },
     "Download Incomplete": {
       "localizations": {
         "de": {
@@ -2238,6 +2258,16 @@
         }
       }
     },
+    "Download Sounds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tierlaute laden"
+          }
+        }
+      }
+    },
     "Download a Region": {
       "localizations": {
         "de": {
@@ -2264,16 +2294,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Downloadgröße"
-          }
-        }
-      }
-    },
-    "Download size before sounds": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloadgröße ohne Tierlaute"
           }
         }
       }
@@ -3855,6 +3875,16 @@
         }
       }
     },
+    "More Recordings on iNaturalist": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Aufnahmen auf iNaturalist"
+          }
+        }
+      }
+    },
     "Most Observed": {
       "localizations": {
         "de": {
@@ -5171,16 +5201,6 @@
         }
       }
     },
-    "Save all Creative Commons recordings for the selected animals.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speichert alle Creative-Commons-Aufnahmen für die ausgewählten Tiere."
-          }
-        }
-      }
-    },
     "Saved %lld animals of %@.": {
       "localizations": {
         "de": {
@@ -5688,16 +5708,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weitere Tiere anzeigen"
-          }
-        }
-      }
-    },
-    "Show More Sounds": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weitere Tierlaute anzeigen"
           }
         }
       }
@@ -6407,16 +6417,6 @@
         }
       }
     },
-    "Try Again": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erneut versuchen"
-          }
-        }
-      }
-    },
     "Try fewer features or a neighbouring size.": {
       "localizations": {
         "de": {
@@ -6533,6 +6533,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bis zu %@"
+          }
+        }
+      }
+    },
+    "Up to 20 recordings per animal.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis zu 20 Aufnahmen pro Tier."
           }
         }
       }

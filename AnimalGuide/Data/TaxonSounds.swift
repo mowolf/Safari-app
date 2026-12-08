@@ -1,0 +1,64 @@
+import Foundation
+
+struct TaxonSound: Identifiable, Sendable, Hashable {
+    let id: Int
+    let url: URL
+    let attribution: String
+    let license: String
+    let observationID: Int
+
+    var observationURL: URL {
+        URL(string: "https://www.inaturalist.org/observations/\(observationID)")!
+    }
+
+    var isAllowed: Bool { MediaLicensePolicy.creativeCommonsLicenses.contains(license) }
+}
+
+/// A species' bundled recordings (`taxon_sound`, written by `DataPipeline/inat_sounds.py`):
+/// up to 20, all of them for rarely recorded species, else the most faved ones.
+struct TaxonSounds: Sendable {
+    let sounds: [TaxonSound]
+    /// iNaturalist observations with a Creative Commons recording, often more than are bundled.
+    let observationCount: Int
+
+    /// The recordings the licence policy allows to play.
+    var playable: [TaxonSound] { sounds.filter(\.isAllowed) }
+
+    /// iNaturalist has recordings beyond the bundled ones.
+    var hasMoreOnINaturalist: Bool { observationCount > Set(sounds.map(\.observationID)).count }
+
+    static func iNaturalistURL(taxonID: Int) -> URL {
+        URL(string: "https://www.inaturalist.org/observations?taxon_id=\(taxonID)&sounds=true")!
+    }
+}
+
+enum SoundLoader {
+    private static let session: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.urlCache = nil
+        return URLSession(configuration: configuration)
+    }()
+
+    /// Playback and regional downloads use the same on-disk copy.
+    static func file(for sound: TaxonSound) async throws -> URL {
+        try Task.checkCancellation()
+        guard sound.isAllowed else { throw URLError(.noPermissionsToReadFile) }
+        let destination = OfflineCache.soundFile(for: sound)
+        if FileManager.default.fileExists(atPath: destination.path()) { return destination }
+
+        let (download, response) = try await session.download(from: sound.url)
+        defer { try? FileManager.default.removeItem(at: download) }
+        try Task.checkCancellation()
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let size = try download.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 0 else {
+            throw URLError(.badServerResponse)
+        }
+        do {
+            try FileManager.default.moveItem(at: download, to: destination)
+        } catch {
+            // Another request for the same recording may have saved it first.
+            guard FileManager.default.fileExists(atPath: destination.path()) else { throw error }
+        }
+        return destination
+    }
+}

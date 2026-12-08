@@ -127,6 +127,15 @@ final class AnimalLibrary {
                                  tolerance: tolerance, among: candidates) ?? []
     }
 
+    /// Bundled iNaturalist recordings; nil when the animal has none.
+    func sounds(for animal: Animal) async throws -> TaxonSounds? {
+        try await database?.sounds(for: [animal.id])[animal.id]
+    }
+
+    func sounds(for ids: [Int]) async throws -> [Int: TaxonSounds] {
+        try await database?.sounds(for: ids) ?? [:]
+    }
+
     func rangeCountries(for ids: [Int]) async throws -> [Int: Set<String>] {
         try await database?.rangeCountries(for: ids) ?? [:]
     }
