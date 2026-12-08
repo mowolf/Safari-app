@@ -1395,6 +1395,16 @@
         }
       }
     },
+    "Breeding Plumage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prachtkleid"
+          }
+        }
+      }
+    },
     "Brown": {
       "localizations": {
         "de": {
@@ -1788,6 +1798,16 @@
         }
       }
     },
+    "Colours estimated from published illustrations.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farben anhand veröffentlichter Illustrationen geschätzt."
+          }
+        }
+      }
+    },
     "Colours, patterns and some sizes are read from the Wikipedia description and can be incomplete.": {
       "localizations": {
         "de": {
@@ -1954,6 +1974,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aktueller Standort"
+          }
+        }
+      }
+    },
+    "Dark Morph": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dunkle Morphe"
           }
         }
       }
@@ -2588,6 +2618,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Familie"
+          }
+        }
+      }
+    },
+    "Female": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weibchen"
           }
         }
       }
@@ -3462,6 +3502,16 @@
         }
       }
     },
+    "Light Morph": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helle Morphe"
+          }
+        }
+      }
+    },
     "Lilac-breasted Roller": {
       "localizations": {
         "de": {
@@ -3538,6 +3588,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ortsfilter verwenden dieselben Verbreitungsgebiete wie die Tierbestimmung."
+          }
+        }
+      }
+    },
+    "Male": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Männchen"
           }
         }
       }
@@ -4051,6 +4111,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Tags"
+          }
+        }
+      }
+    },
+    "Nonbreeding Plumage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlichtkleid"
           }
         }
       }
@@ -4626,6 +4696,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aufnahme abspielen"
+          }
+        }
+      }
+    },
+    "Plumage Variants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefiedervarianten"
           }
         }
       }

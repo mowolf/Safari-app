@@ -167,6 +167,10 @@ de = {
  "Amniote Life History Database": "Amniote Life History Database", "AmphiBIO (amphibians)": "AmphiBIO (Amphibien)",
  "FishBase (fish)": "FishBase (Fische)", "Plumage colouration, Dale et al. 2015": "Gefiederfärbung, Dale et al. 2015",
  "Bird plumage colours, Han et al. 2026": "Gefiederfarben, Han et al. 2026",
+ "Plumage Variants": "Gefiedervarianten", "Male": "Männchen", "Female": "Weibchen",
+ "Breeding Plumage": "Prachtkleid", "Nonbreeding Plumage": "Schlichtkleid",
+ "Dark Morph": "Dunkle Morphe", "Light Morph": "Helle Morphe",
+ "Colours estimated from published illustrations.": "Farben anhand veröffentlichter Illustrationen geschätzt.",
  "RESOLVE Ecoregions 2017": "RESOLVE Ecoregions 2017", "Wikipedia": "Wikipedia",
  "Size, sex differences, habitat, activity, diet, lifespan, young and social life come from these open trait datasets, matched by scientific name or, through Wikidata, by the species' ids in other databases. Biomes are measured by laying each range map over the RESOLVE Ecoregions 2017 map (CC BY 4.0). Colours and patterns come from English Wikipedia descriptions. Han et al. 2026 fills gaps in bird plumage colours. Values are typical for the species and can be missing, especially for insects and other invertebrates. Full articles are loaded from Wikipedia (CC BY-SA 4.0) in your language when available and saved for offline use.":
    "Größe, Geschlechtsunterschiede, Lebensraum, Aktivität, Nahrung, Lebensdauer, Nachwuchs und Sozialleben stammen aus diesen offenen Merkmalsdatensätzen, zugeordnet über den wissenschaftlichen Namen oder, über Wikidata, über die Kennungen der Art in anderen Datenbanken. Die Biome werden ermittelt, indem jede Verbreitungskarte über die Karte RESOLVE Ecoregions 2017 (CC BY 4.0) gelegt wird. Farben und Muster stammen aus den Beschreibungen der englischen Wikipedia. Han et al. 2026 ergänzt fehlende Angaben zu Gefiederfarben. Die Werte sind typisch für die Art und können fehlen, besonders bei Insekten und anderen Wirbellosen. Vollständige Artikel werden von Wikipedia (CC BY-SA 4.0) in deiner Sprache geladen, wenn vorhanden, und für die Offline-Nutzung gespeichert.",

@@ -81,6 +81,7 @@ actor AnimalDatabase {
     private let regionObservationsSQL: String
     /// Catalogs built before `build_traits.py` existed have no trait table.
     private let hasTraits: Bool
+    private let hasPlumageVariants: Bool
     /// Trait columns selected (life history columns are NULL in older catalogs).
     private let traitColumns: String
     /// Wikipedia article titles per language (`build_links.py`); older catalogs have none.
@@ -101,6 +102,7 @@ actor AnimalDatabase {
         self.regionObservationsSQL = regionTaxonColumns.contains("observation_count") ? "rt.observation_count" : "0"
         let traitTableColumns = Self.columns(of: "taxon_trait", in: connection)
         self.hasTraits = !traitTableColumns.isEmpty
+        self.hasPlumageVariants = !Self.columns(of: "taxon_plumage", in: connection).isEmpty
         let lifeColumns = Self.lifeHistoryColumns.map { traitTableColumns.contains($0) ? "tt.\($0)" : "NULL" }
         self.traitColumns = ([Self.baseTraitColumns] + lifeColumns).joined(separator: ", ")
         self.hasWikipediaTitles = !Self.columns(of: "taxon_wiki", in: connection).isEmpty
@@ -288,6 +290,14 @@ actor AnimalDatabase {
         guard hasTraits else { return nil }
         guard var traits = try query("SELECT \(traitColumns) FROM taxon_trait tt WHERE tt.taxon_id = ?1",
                                      bindings: [.int(taxonID)], map: Self.traits).first else { return nil }
+        if hasPlumageVariants {
+            traits.plumageVariants = try query("""
+                SELECT sex, morph, colors FROM taxon_plumage WHERE taxon_id = ?1 ORDER BY position
+                """, bindings: [.int(taxonID)]) { row in
+                PlumageVariant(sex: PlumageVariant.Sex(rawValue: row.string(0)), morph: row.text(1),
+                               colors: AnimalTraits.list(row.text(2)))
+            }
+        }
         if let notesConnection {
             let language = ContentLanguage.preferred == "de" ? "de" : "en"
             traits.notes = try query("""
