@@ -81,8 +81,12 @@ struct LifeListView: View {
     private func candidates(tagsByTaxon: [Int: [AnimalTag]]) -> [LifeListFilterItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return records.compactMap { record in
+            // The same fields as the search in Explore: names, family and order.
+            let taxonomy = filterCatalog?.taxonomyByID[record.taxonID]
             guard query.isEmpty || record.displayName.localizedStandardContains(query)
-                    || record.scientificName.localizedStandardContains(query) else { return nil }
+                    || record.scientificName.localizedStandardContains(query)
+                    || taxonomy?.family?.localizedStandardContains(query) == true
+                    || taxonomy?.order?.localizedStandardContains(query) == true else { return nil }
             return LifeListFilterItem(record: record, tagIDs: Set((tagsByTaxon[record.taxonID] ?? []).map(\.persistentModelID)))
         }
     }
@@ -90,7 +94,8 @@ struct LifeListView: View {
     private func sortedRecords(_ records: [SeenAnimal]) -> [SeenAnimal] {
         switch sortOrder {
         case .recent:
-            return records.sorted { $0.firstSeen > $1.firstSeen }
+            // `firstSeen` walks the sightings: work it out once per record, not per comparison.
+            return records.map { ($0, $0.firstSeen) }.sorted { $0.1 > $1.1 }.map(\.0)
         case .name, .taxonomy, .country, .location:
             return records.sorted {
                 let comparison = $0.displayName.localizedStandardCompare($1.displayName)
@@ -339,11 +344,16 @@ private extension LifeListView {
         switch sortOrder {
         case .recent:
             var sections: [RecordSection] = []
+            var currentMonth: DateComponents?
             for record in records {
-                let id = RecordSection.ID.month(record.firstSeen.formatted(.dateTime.month(.wide).year()))
-                if sections.last?.id == id {
+                let date = record.firstSeen
+                let month = Calendar.current.dateComponents([.year, .month], from: date)
+                if month == currentMonth, !sections.isEmpty {
                     sections[sections.count - 1].records.append(record)
                 } else {
+                    // Formatting is slow: once per month, not per animal.
+                    currentMonth = month
+                    let id = RecordSection.ID.month(date.formatted(.dateTime.month(.wide).year()))
                     sections.append(RecordSection(id: id, records: [record]))
                 }
             }
@@ -368,7 +378,7 @@ private extension LifeListView {
             if layout == .cards {
                 AnimalCard(taxonID: record.taxonID, group: record.group, title: record.displayName,
                            subtitle: record.commonName != nil ? record.scientificName : nil,
-                           isSeen: true) {
+                           isSeen: true, ownPhoto: record.firstPhoto) {
                     LifeListRowDetails(record: record, tags: recordTags)
                 }
                 .animalCardRow(value: page)
@@ -425,7 +435,7 @@ private struct LifeListRow: View {
     var body: some View {
         HStack(spacing: 12) {
             // The user's own photo of the animal, if there is one.
-            if let photo = record.allPhotos.first {
+            if let photo = record.firstPhoto {
                 SightingPhotoThumbnail(photo: photo, size: 56, cornerRadius: 12)
             } else {
                 TaxonPhotoView(taxonID: record.taxonID, group: record.group, style: .thumbnail)

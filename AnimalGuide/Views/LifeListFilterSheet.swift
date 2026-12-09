@@ -17,7 +17,7 @@ struct LifeListFilterSheet: View {
         let matches = count(filters)
         let isMatchingPin = filters.location.point != nil && pinnedRange?.point != filters.location.point
         NavigationStack {
-            List {
+            Form {
                 locationSection
                 groupSection
                 if catalog != nil {
@@ -64,6 +64,8 @@ struct LifeListFilterSheet: View {
         .task(id: isLocating) {
             if isLocating { await useCurrentLocation() }
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     private var locationSection: some View {
@@ -111,15 +113,26 @@ struct LifeListFilterSheet: View {
         }
     }
 
+    /// Chips with counts, like the other lists' filter sheet (`AnimalFilterSheet`).
     private var groupSection: some View {
-        let groups = Set(items.map { catalog?.taxonomy(for: $0.record).group ?? $0.record.group })
-        let available = AnimalGroup.allCases.filter { groups.contains($0) || filters.group == $0 }
-        return finderTileSection("Animal Group", columns: 3, items: available) { group in
-            let isSelected = filters.group == group
-            FinderTile(title: group.title, symbol: group.symbol, tint: group.color, style: .large,
-                       isSelected: isSelected) {
-                filters.selectGroup(isSelected ? nil : group)
+        var others = filters
+        others.selectGroup(nil)
+        let counts: [AnimalGroup: Int] = items.reduce(into: [:]) { counts, item in
+            guard others.matches(item, catalog: catalog, pinnedRange: pinnedRange) else { return }
+            counts[catalog?.taxonomy(for: item.record).group ?? item.record.group, default: 0] += 1
+        }
+        let available = AnimalGroup.allCases.filter { counts[$0, default: 0] > 0 || filters.group == $0 }
+        return Section("Animal Group") {
+            FlowLayout(spacing: 8) {
+                ForEach(available) { group in
+                    let isSelected = filters.group == group
+                    FilterChip(title: group.title, symbol: group.symbol, count: counts[group, default: 0],
+                               color: group.color, isSelected: isSelected) {
+                        withAnimation(.snappy) { filters.selectGroup(isSelected ? nil : group) }
+                    }
+                }
             }
+            .padding(.vertical, 4)
         }
     }
 
@@ -154,12 +167,23 @@ struct LifeListFilterSheet: View {
     }
 
     private var tagSection: some View {
-        finderTileSection("Tag", columns: 2, items: tags) { tag in
-            let selected = filters.tagID == tag.persistentModelID
-            FinderTile(title: tag.name, symbol: tag.symbol, tint: tag.color.color,
-                       isSelected: selected) {
-                filters.tagID = selected ? nil : tag.persistentModelID
+        var others = filters
+        others.tagID = nil
+        let counts: [PersistentIdentifier: Int] = items.reduce(into: [:]) { counts, item in
+            guard others.matches(item, catalog: catalog, pinnedRange: pinnedRange) else { return }
+            for id in item.tagIDs { counts[id, default: 0] += 1 }
+        }
+        return Section("Tag") {
+            FlowLayout(spacing: 8) {
+                ForEach(tags) { tag in
+                    let isSelected = filters.tagID == tag.persistentModelID
+                    FilterChip(title: tag.name, symbol: tag.symbol, count: counts[tag.persistentModelID, default: 0],
+                               color: tag.color.color, isSelected: isSelected) {
+                        withAnimation(.snappy) { filters.tagID = isSelected ? nil : tag.persistentModelID }
+                    }
+                }
             }
+            .padding(.vertical, 4)
         }
     }
 

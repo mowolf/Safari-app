@@ -31,6 +31,7 @@ final class RegionCatalog {
     private(set) var isUpdatingLocation = false
     private(set) var locationError: String?
     @ObservationIgnored private var locationTask: Task<Void, Never>?
+    @ObservationIgnored private var traitsTask: Task<Void, Never>?
 
     private let regionIDs: Set<String>
 
@@ -44,6 +45,10 @@ final class RegionCatalog {
     }
 
     @ObservationIgnored private var nodeCache: [CacheKey: [Animal]] = [:]
+    /// Each animal's position in a localized sort by name, made once on first use.
+    @ObservationIgnored private var nameRanks: [Int: Int]?
+    /// The text the search field matches, joined once per animal.
+    @ObservationIgnored private var searchKeys: [Int: String]?
     @ObservationIgnored private var library: AnimalLibrary?
 
     init(regions: [Region]) {
@@ -93,6 +98,8 @@ final class RegionCatalog {
             }
             endemicCount = animals.lazy.filter { self.isEndemic($0) }.count
             nodeCache = [:]
+            nameRanks = nil
+            searchKeys = nil
             loadError = nil
         } catch {
             loadError = error.localizedDescription
@@ -114,16 +121,47 @@ final class RegionCatalog {
         return result
     }
 
+    /// `list` sorted by common name. Comparing names with the locale's rules is slow, so the
+    /// whole catalog is sorted once and lists are ordered by that position.
+    func sortedByName<Item>(_ list: [Item], animal: (Item) -> Animal) -> [Item] {
+        let ranks = nameRanks ?? {
+            let sorted = animals.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+            let ranks = Dictionary(sorted.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+            nameRanks = ranks
+            return ranks
+        }()
+        return list.sorted { (ranks[animal($0).id] ?? .max) < (ranks[animal($1).id] ?? .max) }
+    }
+
+    func sortedByName(_ list: [Animal]) -> [Animal] { sortedByName(list) { $0 } }
+
+    /// Whether the search field's `query` (trimmed, not empty) matches the animal's names or taxonomy.
+    func matchesSearch(_ animal: Animal, query: String) -> Bool {
+        let keys = searchKeys ?? {
+            let keys = Dictionary(animals.map { ($0.id, $0.searchKey) }, uniquingKeysWith: { first, _ in first })
+            searchKeys = keys
+            return keys
+        }()
+        return (keys[animal.id] ?? animal.searchKey).localizedStandardContains(query)
+    }
+
     func loadTraits() async {
         guard !traitsLoaded, let library else { return }
-        var merged: [Int: AnimalTraits] = [:]
-        for region in regions {
-            let regionTraits = (try? await library.traits(in: region)) ?? [:]
-            merged.merge(regionTraits) { first, _ in first }
+        // The list, its filter sheet and the finder can all ask at once: load only once.
+        if let traitsTask { return await traitsTask.value }
+        let regions = regions
+        let task = Task {
+            var merged: [Int: AnimalTraits] = [:]
+            for region in regions {
+                let regionTraits = (try? await library.traits(in: region)) ?? [:]
+                merged.merge(regionTraits) { first, _ in first }
+            }
+            traits = merged
+            nodeCache.removeAll()
+            traitsLoaded = true
         }
-        traits = merged
-        nodeCache.removeAll()
-        traitsLoaded = true
+        traitsTask = task
+        await task.value
     }
 
     // MARK: Location filter

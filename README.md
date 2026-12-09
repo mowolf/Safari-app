@@ -69,7 +69,8 @@ base for a safari and wildlife app.
 - **Tags and wishlist.** Any animal, seen or not, can be tagged from its page (*Tags*) or with
   a long press in a list. A *Wishlist* tag always exists (star button on the animal page); more
   tags get their own name, colour and symbol. The life list shows the tags as cards on top, each
-  opening its animals with a seen/total progress.
+  opening its animals with a seen/total progress, search, and the same animal pages (swipe to the
+  next animal) as the other lists.
 - **Sighting notes and photos.** Each sighting can have notes and up to ten photos from the
   photo library. Photos are scaled to 2048 px and stored with the life list (synced through
   iCloud as CloudKit assets); a photo's date and GPS position fill in an empty date or location.

@@ -21,6 +21,8 @@ struct AnimalDetailView: View {
     @State private var soundsTaxonID: Int?
     @State private var isAddingSighting = false
     @State private var editingSighting: Sighting?
+    /// Asked about first, like the sighting editor's Delete button.
+    @State private var deletingSighting: Sighting?
     @State private var isShowingPhoto = false
     @State private var article: WikipediaArticle?
     @State private var isShowingArticle = false
@@ -105,14 +107,23 @@ struct AnimalDetailView: View {
         .task(id: animal.id) {
             // The photo details come from the network: don't queue them behind the database.
             async let loadedMedia = TaxonMediaService.shared.media(for: animal.id)
-            article = await WikipediaService.shared.savedArticle(for: animal.id)
-            countries = (try? await library.countries(for: animal)) ?? []
-            range = try? await library.range(for: animal)
-            traits = try? await library.traits(for: animal)
-            sounds = try? await library.sounds(for: animal)
+            let savedArticle = await WikipediaService.shared.savedArticle(for: animal.id)
+            let loadedCountries = (try? await library.countries(for: animal)) ?? []
+            let loadedRange = try? await library.range(for: animal)
+            let loadedTraits = try? await library.traits(for: animal)
+            let loadedSounds = try? await library.sounds(for: animal)
+            let loadedNames = (try? await library.names(for: animal)) ?? [:]
+            let loadedVariants = (try? await library.nameVariants(for: animal)) ?? [:]
+            // One update from the device's data: sections appearing one at a time made the
+            // page jump while it loaded (and while swiping between animals).
+            article = savedArticle
+            countries = loadedCountries
+            range = loadedRange
+            traits = loadedTraits
+            sounds = loadedSounds
             soundsTaxonID = animal.id
-            names = (try? await library.names(for: animal)) ?? [:]
-            nameVariants = (try? await library.nameVariants(for: animal)) ?? [:]
+            names = loadedNames
+            nameVariants = loadedVariants
             media = await loadedMedia
             if article == nil {
                 article = await WikipediaService.shared.article(for: animal.id, fallbackURL: media?.wikipediaURL)
@@ -313,10 +324,7 @@ struct AnimalDetailView: View {
                     .contextMenu {
                         Button("Edit", systemImage: "pencil") { editingSighting = sighting }
                         Button("Delete Sighting", systemImage: "trash", role: .destructive) {
-                            withAnimation {
-                                modelContext.delete(sighting)
-                                try? modelContext.save()
-                            }
+                            deletingSighting = sighting
                         }
                     }
                 }
@@ -330,6 +338,17 @@ struct AnimalDetailView: View {
             }
             .padding()
             .background(.green.opacity(0.12), in: .rect(cornerRadius: 16))
+            .confirmationDialog("Delete this sighting?",
+                                isPresented: Binding(get: { deletingSighting != nil },
+                                                     set: { if !$0 { deletingSighting = nil } }),
+                                titleVisibility: .visible, presenting: deletingSighting) { sighting in
+                Button("Delete Sighting", role: .destructive) {
+                    withAnimation {
+                        _ = try? modelContext.saveSightingChanges { modelContext.delete(sighting) }
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
         }
     }
 

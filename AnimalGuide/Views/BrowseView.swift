@@ -11,7 +11,7 @@ struct BrowseView: View {
     @Environment(AnimalLibrary.self) private var library
     @Environment(RegionCatalog.self) private var catalog
     @Environment(\.modelContext) private var modelContext
-    @Query private var seenRecords: [SeenAnimal]
+    @Environment(SeenStore.self) private var seenStore
     @Query private var tags: [AnimalTag]
     @State private var searchText = ""
     @State private var pendingUnmark: Animal?
@@ -30,12 +30,13 @@ struct BrowseView: View {
     }
 
     var body: some View {
-        let seen = Set(seenRecords.map(\.taxonID))
         let animals = catalog.animals(in: node)
         let query = searchText.trimmingCharacters(in: .whitespaces)
 
         List {
             if query.isEmpty {
+                // Read only here: search results read the life list per row (`SeenReader`).
+                let seen = seenStore.ids
                 let filters = ActiveFilter.region(catalog)
                 Section {
                     if !animals.isEmpty {
@@ -68,21 +69,36 @@ struct BrowseView: View {
                     levelSection(level, seen: seen)
                 }
             } else {
-                searchResults(query: query, animals: animals, seen: seen, tagsByTaxon: tags.byTaxon())
+                searchResults(query: query, animals: animals, tagsByTaxon: tags.byTaxon())
             }
         }
         .overlay {
             if catalog.isLoading || catalog.isLoadingTraitFilters {
                 ProgressView()
             } else if animals.isEmpty && !catalog.traitFilters.isEmpty && query.isEmpty {
-                ContentUnavailableView("No Animals", systemImage: "pawprint",
-                                       description: Text("No animals match the current filters."))
-            } else if animals.isEmpty && catalog.locationFilter != nil && query.isEmpty && !isRoot {
-                ContentUnavailableView("No Animals Here", systemImage: "mappin.slash",
-                                       description: Text("None of these animals live at this place."))
-            } else if animals.isEmpty && catalog.endemicOnly && query.isEmpty && !isRoot {
-                ContentUnavailableView("No Endemic Animals", systemImage: "star.slash",
-                                       description: Text("None of these animals live only in \(catalog.displayName)."))
+                ContentUnavailableView {
+                    Label("No Animals", systemImage: "pawprint")
+                } description: {
+                    Text("No animals match the current filters.")
+                } actions: {
+                    Button("Clear All Filters", action: clearFilters)
+                }
+            } else if animals.isEmpty && catalog.locationFilter != nil && query.isEmpty {
+                ContentUnavailableView {
+                    Label("No Animals Here", systemImage: "mappin.slash")
+                } description: {
+                    Text("None of these animals live at this place.")
+                } actions: {
+                    Button("Show All Animals") { catalog.clearLocationFilter() }
+                }
+            } else if animals.isEmpty && catalog.endemicOnly && query.isEmpty {
+                ContentUnavailableView {
+                    Label("No Endemic Animals", systemImage: "star.slash")
+                } description: {
+                    Text("None of these animals live only in \(catalog.displayName).")
+                } actions: {
+                    Button("Show All Animals") { catalog.endemicOnly = false }
+                }
             } else if let error = catalog.loadError {
                 ContentUnavailableView("Could Not Load Animals", systemImage: "exclamationmark.triangle",
                                        description: Text(error))
@@ -196,10 +212,10 @@ struct BrowseView: View {
     }
 
     @ViewBuilder
-    private func searchResults(query: String, animals: [Animal], seen: Set<Int>,
+    private func searchResults(query: String, animals: [Animal],
                                tagsByTaxon: [Int: [AnimalTag]]) -> some View {
         let groups = matchingGroups(query: query, animals: animals)
-        let matches = animals.filter { $0.searchKey.localizedStandardContains(query) }
+        let matches = animals.filter { catalog.matchesSearch($0, query: query) }
         let shown = Array(sortedMatches(matches).prefix(Self.searchLimit))
         let taxonomy = displayedSort == .taxonomy
             ? TaxonomySection.sections(shown, taxonomy: AnimalTaxonomy.init) : nil
@@ -220,7 +236,7 @@ struct BrowseView: View {
         }
         if let taxonomy, !shown.isEmpty {
             TaxonomyListSections(sections: taxonomy, node: node) {
-                searchRows($0, seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
+                searchRows($0, tagsByTaxon: tagsByTaxon, sequence: sequence)
             }
             if matches.count > Self.searchLimit {
                 Section {} footer: {
@@ -229,7 +245,7 @@ struct BrowseView: View {
             }
         } else {
             Section {
-                searchRows(shown, seen: seen, tagsByTaxon: tagsByTaxon, sequence: sequence)
+                searchRows(shown, tagsByTaxon: tagsByTaxon, sequence: sequence)
             } header: {
                 if !matches.isEmpty { Text("Animals") }
             } footer: {
@@ -247,34 +263,36 @@ struct BrowseView: View {
     private func sortedMatches(_ animals: [Animal]) -> [Animal] {
         switch displayedSort {
         case .mostObserved: animals
-        case .name: animals.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        case .name: catalog.sortedByName(animals)
         case .scientificName, .taxonomy: animals.sorted { $0.scientificName < $1.scientificName }
         }
     }
 
-    private func searchRows(_ animals: [Animal], seen: Set<Int>, tagsByTaxon: [Int: [AnimalTag]],
+    private func searchRows(_ animals: [Animal], tagsByTaxon: [Int: [AnimalTag]],
                             sequence: AnimalSequence) -> some View {
         ForEach(animals) { animal in
             let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
             let page = AnimalPage(sequence: sequence, taxonID: animal.id)
-            if layout == .cards {
-                AnimalCard(animal: animal,
-                           isSeen: seen.contains(animal.id),
-                           showsGroup: node.group == nil,
-                           isEndemic: catalog.isEndemic(animal),
-                           tags: tagsByTaxon[animal.id] ?? [])
-                    .animalCardRow(value: page)
-                    .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
-            } else {
-                NavigationLink(value: page) {
-                    AnimalRow(animal: animal,
-                              isSeen: seen.contains(animal.id),
-                              showsGroup: node.group == nil,
-                              isEndemic: catalog.isEndemic(animal),
-                              tags: tagsByTaxon[animal.id] ?? [],
-                              onToggleSeen: toggle)
+            SeenReader(taxonID: animal.id) { isSeen in
+                if layout == .cards {
+                    AnimalCard(animal: animal,
+                               isSeen: isSeen,
+                               showsGroup: node.group == nil,
+                               isEndemic: catalog.isEndemic(animal),
+                               tags: tagsByTaxon[animal.id] ?? [])
+                        .animalCardRow(value: page)
+                        .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
+                } else {
+                    NavigationLink(value: page) {
+                        AnimalRow(animal: animal,
+                                  isSeen: isSeen,
+                                  showsGroup: node.group == nil,
+                                  isEndemic: catalog.isEndemic(animal),
+                                  tags: tagsByTaxon[animal.id] ?? [],
+                                  onToggleSeen: toggle)
+                    }
+                    .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
                 }
-                .seenActions(for: animal, isSeen: seen.contains(animal.id), toggle: toggle)
             }
         }
     }

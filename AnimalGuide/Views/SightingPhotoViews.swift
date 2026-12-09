@@ -8,9 +8,23 @@ struct SightingPhotoThumbnail: View {
     var size: CGFloat = 64
     var cornerRadius: CGFloat = 10
 
+    var body: some View {
+        SightingPhotoImage(photo: photo, maxPixelSize: Int(size * 3))
+            .frame(width: size, height: size)
+            .clipShape(.rect(cornerRadius: cornerRadius))
+    }
+}
+
+/// A sighting photo filling its frame (cropped). Small sizes decode the inline thumbnail,
+/// larger ones (life list cards) the full photo.
+struct SightingPhotoImage: View {
+    let photo: SightingPhoto
+    let maxPixelSize: Int
+
     @State private var image: UIImage?
 
-    private var cacheKey: String { "thumb-\(photo.persistentModelID.hashValue)" }
+    /// The size is part of the key: a small thumbnail must not stand in for a card photo.
+    private var cacheKey: String { "photo-\(photo.persistentModelID.hashValue)-\(maxPixelSize)" }
 
     var body: some View {
         Rectangle()
@@ -22,16 +36,17 @@ struct SightingPhotoThumbnail: View {
                     Image(systemName: "photo").foregroundStyle(.secondary)
                 }
             }
-            .frame(width: size, height: size)
-            .clipShape(.rect(cornerRadius: cornerRadius))
+            .clipped()
             .task(id: photo.persistentModelID) {
                 if let cached = SightingPhotoCache.image(for: cacheKey) {
                     image = cached
                     return
                 }
                 // Photos synced from another device may arrive without a thumbnail at first.
-                guard let data = photo.thumbnailData ?? photo.imageData else { return }
-                let pixels = Int(size * 3)
+                let wantsFullPhoto = maxPixelSize > SightingPhotoProcessing.thumbnailPixelSize
+                guard let data = wantsFullPhoto ? (photo.imageData ?? photo.thumbnailData)
+                                                : (photo.thumbnailData ?? photo.imageData) else { return }
+                let pixels = maxPixelSize
                 let decoded = await Task.detached {
                     SightingPhotoProcessing.image(from: data, maxPixelSize: pixels)
                 }.value

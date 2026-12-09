@@ -46,6 +46,18 @@ sighting notes and photos.
 
 ## Code
 
+- **Review notes (Dec 2026), not fixed yet.**
+  - Tag lists: rows have no seen circle or swipe-to-mark-seen (memberships store names, not
+    catalog animals; cards load the animal on demand and could be reused), and the filter
+    sheet offers no animal characteristics, unlike the life list and Explore.
+  - Explore's search results ignore *Hide Seen* and *Only With Common Names*, which the
+    species lists and finder results apply.
+  - The finder counts a biome from 5 % of the range (`AnimalFinder.biomeShare`), the list
+    filters from 10 % (`Landscape.biomeShare`), so "Forest" can match different animals.
+  - Seen button differs: on cards a tap on a seen animal offers a sighting, in rows it
+    unmarks the animal.
+  - `TaxonPhoto.largeURL` and `TaxonMedia.largePhotoURL` duplicate the same URL rewrite.
+
 - **Native Mac app.** The Mac currently runs the iPad app. A Mac Catalyst build would get a real Mac
   window, menus and alternate icons, but needs its own archive and upload in the TestFlight workflow.
 

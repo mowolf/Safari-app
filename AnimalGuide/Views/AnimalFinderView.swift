@@ -50,8 +50,9 @@ struct AnimalFinderView: View {
     var body: some View {
         let hidden = hideSeen ? seenStore.ids : []
         let animals = catalog.animals.filter { !hidden.contains($0.id) && (!onlyNamed || $0.hasCommonName) }
-        let results = catalog.traitsLoaded
-            ? AnimalFinder(criteria: criteria).results(for: animals, traits: catalog.traits) : []
+        // Counts only: ranking (and sorting) every animal on each tap is left to the results page.
+        let tally = catalog.traitsLoaded
+            ? AnimalFinder(criteria: criteria).tally(for: animals, traits: catalog.traits) : AnimalFinder.Tally()
         let groupCounts = Dictionary(grouping: catalog.animals, by: \.group).mapValues(\.count)
         let groups = AnimalGroup.allCases.filter { groupCounts[$0, default: 0] > 0 }
 
@@ -111,13 +112,13 @@ struct AnimalFinderView: View {
                     if catalog.traitsLoaded {
                         // The same count as the tiles: animals that match every feature.
                         // A similar-animals search ranks all of them as one list.
-                        let matches = criteria.relatedTo != nil ? results.count : results.filter(\.isConfirmed).count
+                        let matches = criteria.relatedTo != nil ? tally.total : tally.confirmed
                         if criteria.isEmpty {
-                            Text(String(localized: "Show All \(results.count) Animals"))
+                            Text(String(localized: "Show All \(tally.total) Animals"))
                         } else if matches > 0 {
                             Text(String(localized: "Show \(matches) Matches"))
                         } else {
-                            Text(String(localized: "Show \(results.count) Possible Matches"))
+                            Text(String(localized: "Show \(tally.total) Possible Matches"))
                         }
                     } else {
                         ProgressView()
@@ -129,7 +130,7 @@ struct AnimalFinderView: View {
                 .padding(.vertical, 6)
             }
             .buttonStyle(.glassProminent)
-            .disabled(!catalog.traitsLoaded || results.isEmpty)
+            .disabled(!catalog.traitsLoaded || tally.total == 0)
             .padding(.horizontal)
             .padding(.bottom, 8)
         }
@@ -311,9 +312,7 @@ struct AnimalFinderResultsView: View {
             // Sections by taxonomy keep the ranking inside each family.
             return filtered
         case .name:
-            return filtered.sorted {
-                $0.animal.displayName.localizedStandardCompare($1.animal.displayName) == .orderedAscending
-            }
+            return catalog.sortedByName(filtered, animal: \.animal)
         case .scientificName:
             return filtered.sorted { $0.animal.scientificName < $1.animal.scientificName }
         }

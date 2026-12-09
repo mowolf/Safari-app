@@ -153,6 +153,14 @@ final class SightingPhoto {
 extension SeenAnimal {
     /// The user's own photos of the animal, newest sighting first.
     var allPhotos: [SightingPhoto] { sortedSightings.flatMap(\.sortedPhotos) }
+
+    /// The first of `allPhotos`, without sorting every sighting's photos (list rows).
+    var firstPhoto: SightingPhoto? {
+        for sighting in sortedSightings {
+            if let photo = (sighting.photos ?? []).min(by: { $0.createdAt < $1.createdAt }) { return photo }
+        }
+        return nil
+    }
 }
 
 extension ModelContext {

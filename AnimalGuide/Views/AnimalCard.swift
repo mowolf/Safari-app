@@ -31,12 +31,21 @@ struct AnimalCard<Details: View>: View {
     let isSeen: Bool
     /// The animal, when the list has it; otherwise the seen button loads it on demand.
     var animal: Animal?
+    /// The user's own photo, shown instead of the iNaturalist one (life list).
+    var ownPhoto: SightingPhoto? = nil
     /// Extra lines under the names (group, badges, tags …).
     @ViewBuilder var details: Details
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TaxonPhotoView(taxonID: taxonID, group: group, style: .card)
+            Group {
+                if let ownPhoto {
+                    // A clear rectangle sets the size; the photo only fills it.
+                    Color.clear.overlay { SightingPhotoImage(photo: ownPhoto, maxPixelSize: 1200) }
+                } else {
+                    TaxonPhotoView(taxonID: taxonID, group: group, style: .card)
+                }
+            }
                 .aspectRatio(4 / 3, contentMode: .fit)
                 .overlay(alignment: .topTrailing) {
                     CardSeenButton(taxonID: taxonID, animal: animal, isSeen: isSeen)

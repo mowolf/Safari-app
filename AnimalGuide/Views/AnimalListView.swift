@@ -79,7 +79,7 @@ struct AnimalListView: View {
         return animals.filter { animal in
             !hidden.contains(animal.id)
                 && (!onlyNamed || animal.hasCommonName)
-                && (query.isEmpty || animal.searchKey.localizedStandardContains(query))
+                && (query.isEmpty || catalog.matchesSearch(animal, query: query))
         }
     }
 
@@ -88,7 +88,7 @@ struct AnimalListView: View {
         case .mostObserved:
             return animals // the catalog is ordered by observations in the region
         case .name:
-            return animals.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+            return catalog.sortedByName(animals)
         case .scientificName, .taxonomy:
             return animals.sorted { $0.scientificName < $1.scientificName }
         }

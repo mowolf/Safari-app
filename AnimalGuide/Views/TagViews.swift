@@ -350,8 +350,9 @@ struct TagDetailView: View {
     @Environment(AnimalLibrary.self) private var library
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Query private var seenRecords: [SeenAnimal]
+    @Environment(SeenStore.self) private var seenStore
     @State private var isEditing = false
+    @State private var searchText = ""
     @AppStorage("tagHideSeen") private var hideSeen = false
     @AppStorage("tagSortOrder") private var sortOrder = SortOrder.recent
     @State private var groupFilter: AnimalGroup?
@@ -362,15 +363,23 @@ struct TagDetailView: View {
     @State private var taxonomyByID: [Int: AnimalTaxonomy] = [:]
 
     var body: some View {
-        let seen = Set(seenRecords.map(\.taxonID))
+        let seen = seenStore.ids
         let all = tag.sortedMemberships
-        let unseen = hideSeen ? all.filter { !(hiddenSeen ?? seen).contains($0.taxonID) } : all
+        let query = searchText.trimmingCharacters(in: .whitespaces)
+        let matching = query.isEmpty ? all : all.filter {
+            $0.displayName.localizedStandardContains(query) || $0.scientificName.localizedStandardContains(query)
+        }
+        let unseen = hideSeen ? matching.filter { !(hiddenSeen ?? seen).contains($0.taxonID) } : matching
         let groupCounts: [AnimalGroup: Int] = unseen.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
         let filtered = groupFilter.map { group in unseen.filter { $0.group == group } } ?? unseen
         let visible = sortOrder != .recent
             ? filtered.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
             : filtered
         let isFiltering = hideSeen || groupFilter != nil
+        let taxonomySections = sortOrder == .taxonomy
+            ? TaxonomySection.sections(visible) { taxonomyByID[$0.taxonID] ?? AnimalTaxonomy(group: $0.group) } : nil
+        // Animal pages swipe through the list in the order shown.
+        let sequence = AnimalSequence(taxonIDs: (taxonomySections?.flatMap(\.items) ?? visible).map(\.taxonID))
         List {
             if !all.isEmpty {
                 Section {
@@ -393,15 +402,12 @@ struct TagDetailView: View {
                     }
                 }
             }
-            if sortOrder == .taxonomy {
-                let sections = TaxonomySection.sections(visible) {
-                    taxonomyByID[$0.taxonID] ?? AnimalTaxonomy(group: $0.group)
-                }
-                TaxonomyListSections(sections: sections) { members in
-                    memberRows(members, seen: seen)
+            if let taxonomySections {
+                TaxonomyListSections(sections: taxonomySections) { members in
+                    memberRows(members, seen: seen, sequence: sequence)
                 }
             } else {
-                Section { memberRows(visible, seen: seen) }
+                Section { memberRows(visible, seen: seen, sequence: sequence) }
             }
         }
         .overlay {
@@ -411,6 +417,8 @@ struct TagDetailView: View {
                 } description: {
                     Text("Add animals from their page with the Tags button, or with a long press on an animal in a list.")
                 }
+            } else if visible.isEmpty && !query.isEmpty {
+                ContentUnavailableView.search(text: query)
             } else if visible.isEmpty && hideSeen && unseen.isEmpty {
                 ContentUnavailableView("All Seen", systemImage: "checkmark.seal.fill",
                                        description: Text("You have seen every animal with this tag."))
@@ -425,6 +433,7 @@ struct TagDetailView: View {
             }
         }
         .navigationTitle(tag.name)
+        .searchable(text: $searchText, prompt: "Search \(tag.name)")
         .task(id: sortOrder == .taxonomy ? all.map(\.taxonID).sorted() : []) {
             guard sortOrder == .taxonomy else { return }
             let loaded = (try? await library.taxonomy(for: all.map(\.taxonID))) ?? [:]
@@ -444,8 +453,8 @@ struct TagDetailView: View {
                 Button("Edit Tag", systemImage: "pencil") { isEditing = true }
             }
         }
-        .onAppear { hiddenSeen = Set(seenRecords.map(\.taxonID)) }
-        .onChange(of: hideSeen) { hiddenSeen = Set(seenRecords.map(\.taxonID)) }
+        .onAppear { hiddenSeen = seenStore.ids }
+        .onChange(of: hideSeen) { hiddenSeen = seenStore.ids }
         .sheet(isPresented: $isShowingFilters) {
             AnimalFilterSheet(groups: (counts: groupCounts, selection: $groupFilter),
                               hideSeen: $hideSeen,
@@ -458,8 +467,9 @@ struct TagDetailView: View {
         }
     }
 
-    private func memberRows(_ members: [TagMembership], seen: Set<Int>) -> some View {
+    private func memberRows(_ members: [TagMembership], seen: Set<Int>, sequence: AnimalSequence) -> some View {
         ForEach(members) { membership in
+            let page = AnimalPage(sequence: sequence, taxonID: membership.taxonID)
             if layout == .cards {
                 AnimalCard(taxonID: membership.taxonID, group: membership.group,
                            title: membership.displayName,
@@ -467,9 +477,9 @@ struct TagDetailView: View {
                            isSeen: seen.contains(membership.taxonID)) {
                     EmptyView()
                 }
-                .animalCardRow(value: membership.taxonID)
+                .animalCardRow(value: page)
             } else {
-                NavigationLink(value: membership.taxonID) {
+                NavigationLink(value: page) {
                     TagMemberRow(membership: membership, isSeen: seen.contains(membership.taxonID))
                 }
             }
