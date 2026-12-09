@@ -142,7 +142,7 @@ Where several sources have a field, the first in this order wins:
 |--------|--------|--------|
 | IUCN Red List via Wikidata (`taxon_links.csv.gz`, CC0) | all on Wikidata | Red List category |
 | [AVONET](https://doi.org/10.1111/ele.13898) (eBird, then BirdLife and BirdTree taxonomy; CC BY 4.0) | birds | mass, habitat, open/semi-open/dense habitat (`Habitat.Density`), migration, lifestyle, diet; matched through Avibase ids first |
-| [EltonTraits 1.0](https://doi.org/10.1890/13-1917.1) | birds, mammals | foraging strata → lifestyle (replaces AVONET's), diet shares → diet, nocturnal / activity |
+| [EltonTraits 1.0](https://doi.org/10.1890/13-1917.1) | birds, mammals | foraging strata → lifestyle (for birds after AVONET's primary lifestyle, which says where the bird is seen: [`bird_lifestyle.py`](bird_lifestyle.py)), diet shares → diet, nocturnal / activity |
 | [PanTHERIA](https://doi.org/10.1890/08-1494.1) | mammals | mass, head-body length, activity cycle, max. longevity, litter size and litters per year, gestation, sexual maturity, social group size, home range |
 | [COMBINE](https://doi.org/10.1002/ecy.3344) (CC BY 4.0) | mammals | life history gaps, group size, hibernation or torpor, weaning age, elevation range (matched by name) |
 | [AnAge](https://genomics.senescence.info/species/) (HAGR, CC BY 3.0) | about 4,600 animals | maximum longevity, gestation/incubation, litter/clutch size, female maturity (fills gaps) |
@@ -188,6 +188,9 @@ Where several sources have a field, the first in this order wins:
   a percentage. Where the habitat data says fresh or salt water only, it decides over the
   range map (a carp's map is mostly sea). To apply it to an existing catalog:
   `python3 DataPipeline/aquatic_biomes.py AnimalGuide/Resources/AnimalGuide.sqlite`.
+  The same step removes the range maps of freshwater-only animals (habitat data) whose map
+  is at least half sea; iNaturalist's carp map, for example, is 96 % open Pacific and misses
+  Europe, Asia and North America. They then count as animals without a range map.
 - **Wikipedia.** The script looks up the article under the scientific name (following
   redirects, 50 pages per request, one request at a time). It keeps the article only if
   its taxobox names that species, so a redirect to a genus page is skipped. Then it reads

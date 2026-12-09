@@ -36,6 +36,7 @@ from pathlib import Path
 import numpy as np
 
 from aquatic_biomes import apply_aquatic_biomes
+from bird_lifestyle import apply_bird_lifestyle
 from bird_plumage import apply_plumage
 from leptraits import apply_wingspans
 from supplemental_traits import apply_supplemental_traits
@@ -257,7 +258,8 @@ def load_elton_birds(path: Path, match: Matcher, traits) -> None:
         if not tid:
             continue
         t = traits[tid]
-        # Foraging strata are a better "where does it live" than AVONET's single lifestyle.
+        # Foraging strata; bird_lifestyle.py puts AVONET's primary lifestyle (where the bird is
+        # seen: perched, soaring …) back in front at the end.
         strata: dict[str, float] = defaultdict(float)
         strata["water"] += (number(row.get("ForStrat-watbelowsurf")) or 0) + (number(row.get("ForStrat-wataroundsurf")) or 0)
         strata["ground"] += number(row.get("ForStrat-ground")) or 0
@@ -1239,7 +1241,11 @@ def main() -> None:
     for dataset, counts in apply_supplemental_traits(con).items():
         log(f"  {dataset}: {dict(counts)}")
     # After the supplemental datasets, which can add lifestyles.
-    log(f"  Biomes of fully aquatic animals: {dict(apply_aquatic_biomes(con))}")
+    log(f"  AVONET primary lifestyle first: {apply_bird_lifestyle(con):,} birds")
+    ranges_con = sqlite3.connect(args.ranges)
+    log(f"  Biomes of fully aquatic animals: {dict(apply_aquatic_biomes(con, ranges=ranges_con))}")
+    ranges_con.execute("VACUUM")
+    ranges_con.close()
     con.execute("DROP TABLE IF EXISTS taxon_note")
     notes_db = sqlite3.connect(args.notes)
     notes_db.executescript(NOTE_SCHEMA)

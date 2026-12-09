@@ -9,7 +9,8 @@ ecoregions. For animals that live only in water that measures the wrong thing:
 - A freshwater range covers the land its rivers and lakes run through, so its biomes said
   "Tropical forest 80 %" instead of where the fish lives.
 
-This step keeps only the water biomes (sea and mangroves) of marine ranges, scaled back to
+Freshwater-only animals whose map lies mostly at sea lose the map (it is wrong; see
+`drop_sea_maps`). Then this step keeps only the water biomes (sea and mangroves) of marine ranges, scaled back to
 100 %, and gives freshwater ranges the waters the animal lives in: `river` and/or `lake`
 from FishBase (its Stream and Lakes flags), else `freshwater` (rivers and lakes). Those are
 not measured shares: they are split evenly and the app shows them without a percentage.
@@ -114,9 +115,40 @@ def water_biomes(text: str, waters: list[str] | None, habitats: str | None = Non
     return ",".join(f"{k}:{v}" for k, v in scaled.items())
 
 
-def apply_aquatic_biomes(connection: sqlite3.Connection, waters: dict[int, list[str]] | None = None) -> Counter:
+def freshwater_only(habitats: str | None) -> bool:
+    habitats = set((habitats or "").split(","))
+    return "freshwater" in habitats and not habitats & {"sea", "reef"}
+
+
+def drop_sea_maps(connection: sqlite3.Connection, ranges: sqlite3.Connection | None) -> list[int]:
+    """Removes the range maps of freshwater-only animals that lie mostly at sea.
+
+    iNaturalist's geomodel sometimes gets these badly wrong: the common carp's map (2.36) is
+    96 % open Pacific around introduced island populations and misses Europe, Asia and North
+    America. Without a map the app treats the animal like others without one (the finder
+    keeps it as a possible match). Uses the measured biomes, so it runs before they are
+    converted; converted ones have no sea share, so a second run removes nothing."""
+    dropped = []
+    rows = connection.execute(
+        "SELECT tt.taxon_id, t.iconic_group, t.class, tt.lifestyle, tt.habitats, tt.biomes "
+        "FROM taxon_trait tt JOIN taxon t ON t.id = tt.taxon_id WHERE tt.biomes IS NOT NULL").fetchall()
+    for taxon_id, group, class_name, lifestyle, habitats, biomes in rows:
+        if (is_fully_aquatic(group, class_name, lifestyle) and freshwater_only(habitats)
+                and parse(biomes).get("sea", 0) >= 50):
+            dropped.append(taxon_id)
+    if ranges is not None and dropped:
+        ranges.executemany("DELETE FROM taxon_range WHERE taxon_id = ?", [(tid,) for tid in dropped])
+        ranges.commit()
+    return dropped
+
+
+def apply_aquatic_biomes(connection: sqlite3.Connection, waters: dict[int, list[str]] | None = None,
+                         ranges: sqlite3.Connection | None = None) -> Counter:
     waters = fishbase_waters(connection) if waters is None else waters
     counts: Counter = Counter()
+    dropped = drop_sea_maps(connection, ranges)
+    if dropped:
+        counts["range map dropped"] = len(dropped)
     rows = connection.execute(
         "SELECT tt.taxon_id, t.iconic_group, t.class, tt.lifestyle, tt.habitats, tt.biomes "
         "FROM taxon_trait tt JOIN taxon t ON t.id = tt.taxon_id WHERE tt.biomes IS NOT NULL").fetchall()
@@ -137,9 +169,15 @@ def apply_aquatic_biomes(connection: sqlite3.Connection, waters: dict[int, list[
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("database", type=Path)
+    parser.add_argument("--ranges", type=Path, help="AnimalRanges.sqlite (default: next to the catalog)")
     args = parser.parse_args()
+    ranges_path = args.ranges or args.database.with_name("AnimalRanges.sqlite")
+    ranges = sqlite3.connect(ranges_path.resolve().as_uri() + "?mode=rw", uri=True) if ranges_path.exists() else None
     with sqlite3.connect(args.database.resolve().as_uri() + "?mode=rw", uri=True) as connection:
-        print(dict(apply_aquatic_biomes(connection)))
+        print(dict(apply_aquatic_biomes(connection, ranges=ranges)))
+    if ranges is not None:
+        ranges.execute("VACUUM")
+        ranges.close()
 
 
 if __name__ == "__main__":
