@@ -22,7 +22,7 @@ def export():
         if tile.width != tile.height or tile.width < 1024:
             raise ValueError(f'{name}: expected square artwork at least 1024px')
         icon = tile.resize((1024,1024), Image.Resampling.LANCZOS)
-        folder = ASSETS / ('AppIcon.appiconset' if name == 'Lion' else f'AppIcon-{name}.appiconset')
+        folder = ASSETS / ('AppIcon.appiconset' if name == 'Frog' else f'AppIcon-{name}.appiconset')
         folder.mkdir(exist_ok=True)
         icon.save(folder / f'{name}.png')
         (folder/'Contents.json').write_text(json.dumps({'images':[{'filename':f'{name}.png','idiom':'universal','platform':'ios','size':'1024x1024'}], 'info':{'author':'xcode','version':1}},indent=2)+'\n')

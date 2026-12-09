@@ -1152,6 +1152,16 @@
         }
       }
     },
+    "AnimalTraits (body mass)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AnimalTraits (Körpergewicht)"
+          }
+        }
+      }
+    },
     "Animals": {
       "localizations": {
         "de": {
@@ -1273,6 +1283,16 @@
         }
       }
     },
+    "Arthropod body length, Gossner et al. 2015": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körperlänge von Gliederfüßern, Gossner et al. 2015"
+          }
+        }
+      }
+    },
     "Asia": {
       "localizations": {
         "de": {
@@ -1371,6 +1391,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vogelnester, Chia et al. 2023"
+          }
+        }
+      }
+    },
+    "Bird parental care, Lavaniegos-Puebla et al. 2024": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brutpflege bei Vögeln, Lavaniegos-Puebla et al. 2024"
           }
         }
       }

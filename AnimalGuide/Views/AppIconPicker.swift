@@ -1,9 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// Illustrated home screen icons generated as full-bleed square artwork. The lion is the
+/// Illustrated home screen icons generated as full-bleed square artwork. The frog is the
 /// primary icon; the others are alternate icon sets named `AppIcon-<Name>`.
 enum AppIconChoice: String, CaseIterable, Identifiable {
+    case frog = "Frog"
     case lion = "Lion"
     case tiger = "Tiger"
     case leopard = "Leopard"
@@ -36,7 +37,6 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     case flamingo = "Flamingo"
     case macaw = "Macaw"
     case penguin = "Penguin"
-    case frog = "Frog"
     case chameleon = "Chameleon"
     case spider = "Spider"
     case stagBeetle = "StagBeetle"
@@ -48,13 +48,13 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// Name for `setAlternateIconName`; nil for the primary icon.
-    var alternateIconName: String? { self == .lion ? nil : "AppIcon-\(rawValue)" }
+    var alternateIconName: String? { self == .frog ? nil : "AppIcon-\(rawValue)" }
 
     /// Small copy of the icon in the asset catalog (app icon sets can't be loaded as images).
     var previewImageName: String { "AppIconPreview-\(rawValue)" }
 
     init(alternateIconName: String?) {
-        self = Self.allCases.first { $0.alternateIconName == alternateIconName } ?? .lion
+        self = Self.allCases.first { $0.alternateIconName == alternateIconName } ?? .frog
     }
 
     var title: String {
@@ -107,7 +107,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
 /// Settings row showing the current icon; opens the icon grid.
 struct AppIconRow: View {
-    @State private var current = AppIconChoice.lion
+    @State private var current = AppIconChoice.frog
 
     var body: some View {
         NavigationLink {
@@ -126,7 +126,7 @@ struct AppIconRow: View {
         .task {
             let name = UIApplication.shared.alternateIconName
             current = AppIconChoice(alternateIconName: name)
-            // Removed photographic icons fall back to the primary lion.
+            // Removed photographic icons fall back to the primary frog.
             if name != nil && !AppIconChoice.allCases.contains(where: { $0.alternateIconName == name }) {
                 try? await UIApplication.shared.setAlternateIconName(nil)
             }
