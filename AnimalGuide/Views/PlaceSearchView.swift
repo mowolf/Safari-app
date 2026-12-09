@@ -79,8 +79,11 @@ struct PlaceSearchView: View {
                 }
             } icon: {
                 Image(systemName: systemImage)
+                    .foregroundStyle(.secondary)
             }
         }
+        // Rows read as places, not as tinted buttons.
+        .tint(.primary)
     }
 
     private func title(of place: PickedPlace) -> String {
