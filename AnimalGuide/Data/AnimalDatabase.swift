@@ -92,6 +92,8 @@ actor AnimalDatabase {
     private let connection: SQLiteConnection
     private let rangesConnection: SQLiteConnection?
     private var rangeQuantum: Double?
+    /// Taxa with a range map, read once.
+    private var mappedTaxa: Set<Int>?
     /// Language used for vernacular names (falls back to English).
     let languageCode: String
     /// SQL for the worldwide / per-region observation counts. Catalogs built
@@ -473,6 +475,15 @@ actor AnimalDatabase {
                 ids.insert(range.taxonID)
             }
         }
+        return ids
+    }
+
+    /// The taxa that have a range map (empty if the ranges file is missing).
+    func taxaWithRangeMaps() throws -> Set<Int> {
+        if let mappedTaxa { return mappedTaxa }
+        guard let rangesConnection else { return [] }
+        let ids = Set(try query("SELECT taxon_id FROM taxon_range", on: rangesConnection) { $0.int(0) })
+        mappedTaxa = ids
         return ids
     }
 

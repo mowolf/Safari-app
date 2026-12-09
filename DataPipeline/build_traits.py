@@ -35,6 +35,7 @@ from pathlib import Path
 
 import numpy as np
 
+from aquatic_biomes import apply_aquatic_biomes
 from bird_plumage import apply_plumage
 from leptraits import apply_wingspans
 from supplemental_traits import apply_supplemental_traits
@@ -1237,6 +1238,8 @@ def main() -> None:
     log(f"  LepTraits 1.0: added wingspans to {apply_wingspans(con):,} butterflies")
     for dataset, counts in apply_supplemental_traits(con).items():
         log(f"  {dataset}: {dict(counts)}")
+    # After the supplemental datasets, which can add lifestyles.
+    log(f"  Biomes of fully aquatic animals: {dict(apply_aquatic_biomes(con))}")
     con.execute("DROP TABLE IF EXISTS taxon_note")
     notes_db = sqlite3.connect(args.notes)
     notes_db.executescript(NOTE_SCHEMA)

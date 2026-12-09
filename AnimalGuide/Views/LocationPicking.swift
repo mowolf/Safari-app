@@ -35,6 +35,8 @@ struct LocationMatch: Hashable, Sendable {
     var name: String?
     /// Range maps that include the point (within the lookup's tolerance).
     let taxonIDs: Set<Int>
+    /// The candidates that have a range map at all: the others might live at the point.
+    var mappedTaxonIDs: Set<Int> = []
 
     var title: String { name ?? point.formatted }
 

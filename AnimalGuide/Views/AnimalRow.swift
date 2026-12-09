@@ -8,8 +8,12 @@ struct AnimalRow: View {
     var isEndemic = false
     /// The user's tags on this animal.
     var tags: [AnimalTag] = []
-    /// When set, the trailing check mark is a button that toggles "seen".
+    /// When set, the trailing circle is a button: it marks the animal seen and, once seen,
+    /// offers to add a sighting (like the seen button on cards). Unmarking is in the swipe
+    /// and context menu actions.
     var onToggleSeen: (() -> Void)?
+
+    @State private var isOfferingSighting = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -50,15 +54,21 @@ struct AnimalRow: View {
         .accessibilityValue(isSeen ? Text("Seen") : Text(""))
         .accessibilityActions {
             if let onToggleSeen {
+                if isSeen {
+                    Button("Add Sighting") { isOfferingSighting = true }
+                }
                 Button(isSeen ? "Unmark Seen" : "Mark Seen", action: onToggleSeen)
             }
         }
+        .sightingOptions(isPresented: $isOfferingSighting, animal: animal)
     }
 
     @ViewBuilder
     private var seenIndicator: some View {
         if let onToggleSeen {
-            Button(action: onToggleSeen) {
+            Button {
+                if isSeen { isOfferingSighting = true } else { onToggleSeen() }
+            } label: {
                 Image(systemName: isSeen ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
                     .foregroundStyle(isSeen ? AnyShapeStyle(.green) : AnyShapeStyle(.tertiary))

@@ -65,18 +65,14 @@ enum Landscape: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// Biomes need this share of the range to count (a little forest at the edge of a
-    /// savanna range doesn't make a forest animal).
+    /// savanna range doesn't make a forest animal). The same in the finder and the lists.
+    /// Fully aquatic animals only have water biomes (the data pipeline's `aquatic_biomes.py`).
     static let biomeShare = 10
 
     /// The landscapes an animal's data places it in; empty when there is no data.
-    static func landscapes(of traits: AnimalTraits, minimumShare: Int = biomeShare) -> Set<Landscape> {
+    static func landscapes(of traits: AnimalTraits) -> Set<Landscape> {
         let habitats = Set(traits.habitats)
-        var biomes = Set(traits.biomes(minimumShare: minimumShare))
-        // The land biomes of a fish's range say where its rivers run, not that it lives in
-        // a forest; and its own habitat data (fresh or salt water) beats the range's biomes.
-        if traits.lifestyle == [.water] {
-            biomes = habitats.isEmpty ? biomes.intersection([.sea]) : []
-        }
+        let biomes = Set(traits.biomes(minimumShare: biomeShare))
         return Set(allCases.filter { !$0.habitats.isDisjoint(with: habitats) || !$0.biomes.isDisjoint(with: biomes) })
     }
 }

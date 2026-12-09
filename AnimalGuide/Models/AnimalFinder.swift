@@ -33,7 +33,7 @@ extension FinderCriteria {
         if let size = traits.sizeClass(for: animal.group) { sizes = [size] }
         colors = Set(traits.colors)
         patterns = Set(traits.patterns)
-        landscapes = Landscape.landscapes(of: traits, minimumShare: AnimalFinder.biomeShare)
+        landscapes = Landscape.landscapes(of: traits)
         lifestyle = Lifestyle.filterValues(of: traits, group: animal.group)
         activity = Set(traits.activity)
     }
@@ -85,9 +85,6 @@ struct AnimalFinder {
     /// behaviour (a day-active vs a twilight-active elephant), costs this much instead of
     /// moving the animal below every complete match.
     static let similarUnknownPenalty = 0.5
-
-    /// Biomes need this share of the range to count.
-    static let biomeShare = 5
 
     private enum Verdict {
         case match(Int)
@@ -148,7 +145,7 @@ struct AnimalFinder {
     private func evaluate(_ animal: Animal, _ traits: AnimalTraits?) -> Result? {
         let traits = traits ?? AnimalTraits()
         var verdicts: [Verdict] = []
-        if let location = criteria.location { verdicts.append(self.location(location, animal, traits)) }
+        if let location = criteria.location { verdicts.append(self.location(location, animal)) }
         if !criteria.sizes.isEmpty { verdicts.append(size(animal, traits)) }
         if !criteria.colors.isEmpty { verdicts.append(colors(traits)) }
         if !criteria.patterns.isEmpty { verdicts.append(patterns(traits)) }
@@ -168,11 +165,11 @@ struct AnimalFinder {
         return Result(animal: animal, score: score, unknown: unknown)
     }
 
-    private func location(_ location: LocationMatch, _ animal: Animal, _ traits: AnimalTraits) -> Verdict {
+    private func location(_ location: LocationMatch, _ animal: Animal) -> Verdict {
         if location.taxonIDs.contains(animal.id) { return .match(2) }
-        // Every range map has biomes, so an animal without them has no range map: it lives
-        // in the region by observations only and might well live at the point too.
-        return traits.biomes.isEmpty ? .unknown : .mismatch
+        // An animal without a range map lives in the region by observations only and might
+        // well live at the point too.
+        return location.mappedTaxonIDs.contains(animal.id) ? .mismatch : .unknown
     }
 
     private func size(_ animal: Animal, _ traits: AnimalTraits) -> Verdict {
@@ -199,7 +196,7 @@ struct AnimalFinder {
     }
 
     private func landscape(_ traits: AnimalTraits) -> Verdict {
-        let landscapes = Landscape.landscapes(of: traits, minimumShare: Self.biomeShare)
+        let landscapes = Landscape.landscapes(of: traits)
         guard !landscapes.isEmpty else { return .unknown }
         if !criteria.landscapes.isDisjoint(with: landscapes) { return .match(1) }
         // Towns and farmland are only recorded for birds: never rule animals out for it.

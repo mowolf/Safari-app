@@ -21,8 +21,9 @@ base for a safari and wildlife app.
 - **Endemic animals.** A toggle on the start screen, also in the filter menu, shows only
   animals that live nowhere else, e.g. lemurs in Madagascar. Endemic animals carry a star
   badge in lists and on their page.
-- **Seen with one tap.** Every animal row has a check circle on the right that marks the
-  animal as seen. Swiping the row does the same.
+- **Seen with one tap.** Every animal row and card has a button on the right that marks the
+  animal as seen; tapped again it offers to add a sighting (now and here, or a chosen date and
+  place). Swiping the row marks it seen or takes it off the list.
 - **No domestic animals.** Pets and livestock are left out. Wild species whose ranges are
   inflated by domestic populations, such as the junglefowl and the guineafowl, are limited
   to their native ranges.

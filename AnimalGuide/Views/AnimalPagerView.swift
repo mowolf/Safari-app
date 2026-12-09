@@ -506,15 +506,6 @@ extension TaxonPhoto {
 }
 
 extension TaxonMedia {
-    /// iNaturalist serves each photo in several sizes; the catalog stores the medium one.
-    var largePhotoURL: URL? {
-        guard let photoURL, photoURL.lastPathComponent.hasPrefix("medium.") else { return nil }
-        let name = photoURL.lastPathComponent.replacingOccurrences(of: "medium.", with: "large.")
-        return photoURL.deletingLastPathComponent().appendingPathComponent(name)
-    }
-}
-
-extension TaxonMedia {
     /// The photographer and licence, without iNaturalist's ", uploaded by …" (who uploaded
     /// the photo is not part of the credit).
     var photoCredit: String? {

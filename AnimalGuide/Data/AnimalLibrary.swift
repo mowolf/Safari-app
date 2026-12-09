@@ -126,7 +126,8 @@ final class AnimalLibrary {
     func locationMatch(at point: GeoPoint, among candidates: Set<Int>, tolerance: Double) async throws -> LocationMatch {
         async let place = LocationLookup.place(at: point)
         let ids = try await taxa(at: point, among: candidates, tolerance: tolerance)
-        return LocationMatch(point: point, name: await place?.name, taxonIDs: ids)
+        let mapped = try await database?.taxaWithRangeMaps().intersection(candidates) ?? []
+        return LocationMatch(point: point, name: await place?.name, taxonIDs: ids, mappedTaxonIDs: mapped)
     }
 
     /// Range matching without a network request for a place name.
