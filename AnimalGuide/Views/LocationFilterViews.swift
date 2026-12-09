@@ -9,7 +9,7 @@ struct LocationFilterMenuItems: View {
         Button("Use Current Location", systemImage: "location.fill") {
             catalog.filterByCurrentLocation()
         }
-        Button("Choose on Map", systemImage: "map") {
+        Button("Select Place", systemImage: "map") {
             isPickingOnMap = true
         }
         if catalog.locationFilter != nil || catalog.isUpdatingLocation {

@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import MapKit
 import CoreLocation
 
@@ -108,17 +109,30 @@ enum LocationLookup {
     }
 }
 
-/// Full-screen map with a fixed pin in the middle: pan the map to place it.
+/// Full-screen map with a fixed pin in the middle: pan the map, or search for a place by
+/// name, to place it. Search results and earlier sightings' places move the map there and
+/// show a marker, so the place can be checked before using it.
 struct MapLocationPicker: View {
     @Binding var point: GeoPoint?
+    /// Called instead of setting `point` when the pin is still on a found place, with its
+    /// name and country.
+    var onPickPlace: ((PickedPlace) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
+    @Query(sort: \Sighting.createdAt, order: .reverse) private var sightings: [Sighting]
     @State private var position: MapCameraPosition
     @State private var center: GeoPoint?
+    @State private var query = ""
+    @State private var isSearchPresented = false
+    @State private var results: [PlaceSearchResult] = []
+    @State private var isSearching = false
+    /// The place last chosen from the search or the earlier places.
+    @State private var foundPlace: PickedPlace?
     @AppStorage("mapPickerSatellite") private var isSatellite = false
 
-    init(point: Binding<GeoPoint?>) {
+    init(point: Binding<GeoPoint?>, onPickPlace: ((PickedPlace) -> Void)? = nil) {
         _point = point
+        self.onPickPlace = onPickPlace
         if let current = point.wrappedValue {
             _position = State(initialValue: .region(MKCoordinateRegion(center: current.coordinate,
                                                                        latitudinalMeters: 4000,
@@ -132,6 +146,10 @@ struct MapLocationPicker: View {
     var body: some View {
         Map(position: $position) {
             UserAnnotation()
+            if let foundPlace, let found = foundPlace.point {
+                Marker(foundPlace.name ?? foundPlace.title, systemImage: "mappin", coordinate: found.coordinate)
+                    .tint(.red)
+            }
         }
         .mapStyle(isSatellite ? .hybrid(elevation: .realistic) : .standard(elevation: .realistic))
         .mapControls {
@@ -143,21 +161,28 @@ struct MapLocationPicker: View {
             center = GeoPoint(context.region.center)
         }
         .overlay {
-            centerPin.allowsHitTesting(false)
+            // The found place's marker stands in for the pin while the map is on it.
+            if placeAtCenter == nil {
+                centerPin.allowsHitTesting(false)
+            }
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
                 if let center {
-                    Text(center.formatted)
-                        .font(.caption.monospacedDigit())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(.regularMaterial, in: .capsule)
+                    Group {
+                        if let placeAtCenter {
+                            Text(placeAtCenter.title)
+                                .font(.caption.weight(.semibold))
+                        } else {
+                            Text(center.formatted)
+                                .font(.caption.monospacedDigit())
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(.regularMaterial, in: .capsule)
                 }
-                Button {
-                    point = center
-                    dismiss()
-                } label: {
+                Button(action: useLocation) {
                     Text("Use This Location")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
@@ -168,7 +193,12 @@ struct MapLocationPicker: View {
             }
             .padding()
         }
-        .navigationTitle("Choose on Map")
+        .searchable(text: $query, isPresented: $isSearchPresented,
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: Text("City, park or region"))
+        .searchSuggestions { suggestions }
+        .task(id: trimmedQuery) { await search(trimmedQuery) }
+        .navigationTitle("Select Place")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -178,6 +208,88 @@ struct MapLocationPicker: View {
                 }
             }
         }
+    }
+
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    @ViewBuilder
+    private var suggestions: some View {
+        if trimmedQuery.isEmpty {
+            let previous = PlaceSearch.previousPlaces(in: sightings)
+            if !previous.isEmpty {
+                Section("Previous Places") {
+                    ForEach(previous, id: \.self) { place in
+                        suggestion(place, subtitle: nil, systemImage: "clock.arrow.circlepath")
+                    }
+                }
+            }
+        } else if isSearching, results.isEmpty {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+        } else if results.isEmpty {
+            Text("No places found.")
+                .foregroundStyle(.secondary)
+        } else {
+            ForEach(results) { result in
+                suggestion(result.place, subtitle: result.subtitle, systemImage: "mappin.circle.fill")
+            }
+        }
+    }
+
+    private func suggestion(_ place: PickedPlace, subtitle: String?, systemImage: String) -> some View {
+        Button {
+            show(place)
+        } label: {
+            PlaceRow(place: place, subtitle: subtitle, systemImage: systemImage)
+        }
+        .tint(.primary)
+    }
+
+    /// Moves the map to a found place and closes the search, so it can be checked on the map.
+    private func show(_ place: PickedPlace) {
+        guard let found = place.point else { return }
+        foundPlace = place
+        isSearchPresented = false
+        withAnimation {
+            position = .region(MKCoordinateRegion(center: found.coordinate,
+                                                  latitudinalMeters: 8000,
+                                                  longitudinalMeters: 8000))
+        }
+    }
+
+    /// The found place while the map is still centered on it (within about 100 m).
+    private var placeAtCenter: PickedPlace? {
+        guard let foundPlace, let found = foundPlace.point, let center else { return nil }
+        let distance = CLLocation(latitude: found.latitude, longitude: found.longitude)
+            .distance(from: CLLocation(latitude: center.latitude, longitude: center.longitude))
+        return distance < 100 ? foundPlace : nil
+    }
+
+    private func useLocation() {
+        if let place = placeAtCenter, let onPickPlace {
+            onPickPlace(place)
+        } else if let place = placeAtCenter {
+            point = place.point
+        } else {
+            point = center
+        }
+        dismiss()
+    }
+
+    private func search(_ text: String) async {
+        guard !text.isEmpty else {
+            results = []
+            isSearching = false
+            return
+        }
+        isSearching = true
+        // Wait for a pause in typing; a new keystroke cancels this task.
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled else { return }
+        let found = await PlaceSearch.results(for: text)
+        guard !Task.isCancelled else { return }
+        results = found
+        isSearching = false
     }
 
     /// The pin's tip marks the map's center.

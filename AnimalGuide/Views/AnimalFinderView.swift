@@ -213,7 +213,7 @@ struct AnimalFinderView: View {
                 Button {
                     isPickingOnMap = true
                 } label: {
-                    Label(criteria.location == nil ? LocalizedStringKey("Choose on Map") : "Change on Map", systemImage: "map")
+                    Label(criteria.location == nil ? LocalizedStringKey("Select Place") : "Change Place", systemImage: "map")
                 }
             }
             if let locationError {

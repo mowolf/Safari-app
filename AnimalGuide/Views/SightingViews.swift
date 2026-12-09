@@ -111,14 +111,9 @@ struct SightingEditorView: View {
                     }
                     .disabled(isLocating)
                     NavigationLink {
-                        PlaceSearchView(onPick: usePickedPlace)
+                        MapLocationPicker(point: $point, onPickPlace: usePickedPlace)
                     } label: {
-                        Label("Search Places", systemImage: "magnifyingglass")
-                    }
-                    NavigationLink {
-                        MapLocationPicker(point: $point)
-                    } label: {
-                        Label("Choose on Map", systemImage: "map")
+                        Label("Select Place", systemImage: "map")
                     }
                     if point != nil {
                         Button("Remove Pin", systemImage: "mappin.slash", role: .destructive) {

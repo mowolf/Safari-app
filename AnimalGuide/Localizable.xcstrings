@@ -1708,6 +1708,16 @@
         }
       }
     },
+    "Change Place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort ändern"
+          }
+        }
+      }
+    },
     "Change Region": {
       "localizations": {
         "de": {
@@ -1774,16 +1784,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle eine Beobachtungs-CSV von iNaturalist oder die CSV aus „My Data“ von eBird."
-          }
-        }
-      }
-    },
-    "Choose on Map": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf Karte wählen"
           }
         }
       }
@@ -4445,6 +4445,16 @@
         }
       }
     },
+    "No places found.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Orte gefunden."
+          }
+        }
+      }
+    },
     "No tags": {
       "localizations": {
         "de": {
@@ -5711,32 +5721,12 @@
         }
       }
     },
-    "Search Places": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Orte suchen"
-          }
-        }
-      }
-    },
     "Search all animals in %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Alle Tiere in %@ durchsuchen"
-          }
-        }
-      }
-    },
-    "Search for a Place": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ort suchen"
           }
         }
       }
@@ -5787,6 +5777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesehen am"
+          }
+        }
+      }
+    },
+    "Select Place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort auswählen"
           }
         }
       }
@@ -6943,16 +6943,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tundra und Eis"
-          }
-        }
-      }
-    },
-    "Type a city, park or region, e.g. Shanghai or Masai Mara.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gib eine Stadt, einen Park oder eine Region ein, z. B. Shanghai oder Masai Mara."
           }
         }
       }

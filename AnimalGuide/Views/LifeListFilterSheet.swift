@@ -94,7 +94,7 @@ struct LifeListFilterSheet: View {
             NavigationLink {
                 MapLocationPicker(point: $filters.location.point)
             } label: {
-                Label(filters.location.point == nil ? LocalizedStringKey("Choose on Map") : "Change on Map",
+                Label(filters.location.point == nil ? LocalizedStringKey("Select Place") : "Change Place",
                       systemImage: "map")
             }
             .disabled(isLocating)
