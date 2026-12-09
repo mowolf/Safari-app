@@ -55,7 +55,7 @@ enum Landscape: String, CaseIterable, Identifiable, Sendable {
         case .forest: [.tropicalForest, .dryForest, .temperateForest, .coniferForest, .taiga]
         case .grassland: [.savanna, .temperateGrassland, .montaneGrassland, .mediterranean]
         case .desert: [.desert]
-        case .freshwater: [.floodedGrassland]
+        case .freshwater: [.floodedGrassland, .river, .lake, .freshwater]
         case .sea: [.sea]
         case .coast: [.mangroves]
         case .mountains: [.montaneGrassland, .ice]

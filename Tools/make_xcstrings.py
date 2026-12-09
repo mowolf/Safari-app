@@ -117,7 +117,7 @@ de = {
  "Spots": "Flecken", "Stripes": "Streifen", "Bands or Bars": "Bänder oder Binden", "Mottled": "Gesprenkelt",
  "Shiny or Metallic": "Glänzend oder metallisch",
  "Forest": "Wald", "Woodland": "Lichter Wald", "Shrubland": "Buschland", "Grassland": "Grasland",
- "Desert": "Wüste", "Rocky areas": "Felsen", "Wetlands": "Feuchtgebiete", "Rivers and lakes": "Flüsse und Seen",
+ "Desert": "Wüste", "Rocky areas": "Felsen", "Wetlands": "Feuchtgebiete", "Rivers and lakes": "Flüsse und Seen", "Rivers": "Flüsse", "Lakes": "Seen",
  "Coasts": "Küsten", "Open sea": "Offenes Meer", "Reefs": "Riffe", "Towns and farmland": "Siedlungen und Ackerland",
  "Tropical rainforest": "Tropischer Regenwald", "Tropical dry forest": "Tropischer Trockenwald",
  "Temperate forest": "Laub- und Mischwald", "Conifer forest": "Nadelwald", "Taiga": "Taiga",

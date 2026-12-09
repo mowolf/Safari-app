@@ -183,7 +183,10 @@ Where several sources have a field, the first in this order wins:
   ([`aquatic_biomes.py`](aquatic_biomes.py), the last step of `build_traits.py`): a marine
   range keeps sea and mangroves, scaled to 100 % (a reef fish's range reaching over the
   shore no longer adds "tropical forest"), and a freshwater range, which covers the land its
-  rivers run through, keeps none. To apply it to an existing catalog:
+  rivers run through, gets the waters the animal lives in instead: `river` and/or `lake`
+  from FishBase (Stream, Lakes), else `freshwater`. Those are split evenly and shown without
+  a percentage. Where the habitat data says fresh or salt water only, it decides over the
+  range map (a carp's map is mostly sea). To apply it to an existing catalog:
   `python3 DataPipeline/aquatic_biomes.py AnimalGuide/Resources/AnimalGuide.sqlite`.
 - **Wikipedia.** The script looks up the article under the scientific name (following
   redirects, 50 pages per request, one request at a time). It keeps the article only if

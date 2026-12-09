@@ -3592,6 +3592,16 @@
         }
       }
     },
+    "Lakes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seen"
+          }
+        }
+      }
+    },
     "Large": {
       "localizations": {
         "de": {
@@ -5467,6 +5477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nashorn"
+          }
+        }
+      }
+    },
+    "Rivers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flüsse"
           }
         }
       }

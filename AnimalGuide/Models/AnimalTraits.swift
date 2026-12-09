@@ -406,6 +406,14 @@ enum Biome: String, CaseIterable, Sendable {
     case mangroves
     case ice
     case sea
+    // The waters of freshwater animals (FishBase or habitat data, not measured on the
+    // range map: see DataPipeline/aquatic_biomes.py).
+    case river
+    case lake
+    case freshwater
+
+    /// Measured as a share of the range map; the freshwater ones are split evenly instead.
+    var isMeasured: Bool { ![.river, .lake, .freshwater].contains(self) }
 
     var title: String {
         switch self {
@@ -424,6 +432,9 @@ enum Biome: String, CaseIterable, Sendable {
         case .mangroves: String(localized: "Mangroves")
         case .ice: String(localized: "Rock and ice")
         case .sea: String(localized: "Sea")
+        case .river: String(localized: "Rivers")
+        case .lake: String(localized: "Lakes")
+        case .freshwater: String(localized: "Rivers and lakes")
         }
     }
 
@@ -443,6 +454,9 @@ enum Biome: String, CaseIterable, Sendable {
         case .mangroves: Color(red: 0.3, green: 0.55, blue: 0.5)
         case .ice: Color(white: 0.75)
         case .sea: .blue
+        case .river: .cyan
+        case .lake: .indigo
+        case .freshwater: Color(red: 0.2, green: 0.55, blue: 0.85)
         }
     }
 }

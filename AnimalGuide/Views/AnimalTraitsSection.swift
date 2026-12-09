@@ -416,9 +416,11 @@ private struct BiomeBar: View {
                     HStack(spacing: 4) {
                         Circle().fill(share.biome.color).frame(width: 8, height: 8)
                         Text(share.biome.title)
-                        Text(share.percent, format: .percent)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
+                        if share.biome.isMeasured {
+                            Text(share.percent, format: .percent)
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
                     }
                     .font(.caption)
                     .accessibilityElement(children: .combine)
