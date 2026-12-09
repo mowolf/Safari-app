@@ -74,7 +74,10 @@ base for a safari and wildlife app.
   next animal) as the other lists.
 - **Sighting notes and photos.** Each sighting can have notes and up to ten photos from the
   photo library. Photos are scaled to 2048 px and stored with the life list (synced through
-  iCloud as CloudKit assets); a photo's date and GPS position fill in an empty date or location.
+  iCloud as CloudKit assets). When the sighting has a date, **Add Photos** shows that day's
+  photos from the library first (PhotoKit, since the system picker can't filter by date), with
+  **Show All Photos** for the system picker. A photo's GPS position becomes the sighting's
+  location; its date fills in a new sighting's date while it is still today.
   The animal page shows your photos, and the life list uses your own photo as the thumbnail.
 - **Unidentified sightings.** Tap **Add Sighting** above the Life List tab bar to save a date, place,
   photos and notes offline, with or without choosing an animal. Open **Unidentified

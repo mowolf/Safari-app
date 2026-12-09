@@ -18,6 +18,24 @@
           }
         }
       }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "comment" : "Privacy - Photo Library Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Fotos eines Tages werden angezeigt, damit du sie einer Sichtung von diesem Tag hinzufügen kannst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your photos of a day are shown so you can add them to a sighting from that day."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

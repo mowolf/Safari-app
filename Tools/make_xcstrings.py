@@ -366,8 +366,13 @@ de = {
  "On your life list": "Auf deiner Liste", "Records another sighting": "Erfasst eine weitere Sichtung", "Adds the animal to your life list": "Fügt das Tier zu deiner Liste hinzu", "Keep Empty": "Leer lassen",
  "Clear All": "Zurücksetzen", "Clear All Filters": "Alle Filter zurücksetzen", "Not seen": "Nicht gesehen",
  "With common name": "Mit Trivialnamen", "Recently Seen": "Zuletzt gesehen", "%lld new": "%lld neu", "Adjust Features": "Merkmale anpassen", "Similar to %@": "Ähnlich wie %@", "Most Similar": "Am ähnlichsten", "Remove Photo": "Foto entfernen", "+%lld": "+%lld",
- "Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.":
-   "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Datum und Position eines Fotos füllen ein leeres Datum oder einen leeren Ort aus.",
+ "Photos are stored with your life list and sync through iCloud. A photo's position becomes the sighting's location, and its date fills in an unchanged date.":
+   "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Die Position eines Fotos wird zum Ort der Sichtung, sein Datum ersetzt ein unverändertes Datum.",
+ "Add": "Hinzufügen", "Show All Photos": "Alle Fotos anzeigen", "No Access to Photos": "Kein Zugriff auf Fotos",
+ "Allow Animal Guide to read your photos in Settings to see the photos of this day, or pick from all photos.":
+   "Erlaube Animal Guide in den Einstellungen, deine Fotos zu lesen, um die Fotos dieses Tages zu sehen, oder wähle aus allen Fotos.",
+ "No Photos on This Day": "Keine Fotos an diesem Tag",
+ "Only the photos you shared with Animal Guide are shown.": "Es werden nur die Fotos angezeigt, die du für Animal Guide freigegeben hast.",
  # Introduction
  "Show Introduction": "Einführung zeigen", "Continue": "Weiter", "Get Started": "Los geht’s", "Skip": "Überspringen",
  "Welcome to Animal Guide": "Willkommen bei Animal Guide",

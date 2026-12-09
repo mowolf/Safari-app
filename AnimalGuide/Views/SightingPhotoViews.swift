@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import PhotosUI
+import Photos
 
 /// A square thumbnail of a sighting photo, from its small inline copy.
 struct SightingPhotoThumbnail: View {
@@ -158,11 +159,17 @@ struct EditorPhoto: Identifiable {
 /// The editor's photo section: thumbnails with a remove button, and a photo picker.
 struct SightingPhotosSection: View {
     @Binding var photos: [EditorPhoto]
-    /// Called with the metadata of newly picked photos, to fill in an empty date or place.
-    var onPicked: @MainActor (SightingPhotoProcessing.Processed) -> Void = { _ in }
+    /// The sighting's day: the picker then shows that day's photos first.
+    var day: Date? = nil
+    /// Called once per pick with the newly added photos, to take over their date and position.
+    var onPicked: @MainActor ([SightingPhotoProcessing.Processed]) -> Void = { _ in }
 
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var isLoading = false
+    @State private var isShowingSystemPicker = false
+    @State private var isShowingDayPicker = false
+    /// "Show All Photos" in the day picker: open the system picker once it has closed.
+    @State private var showsAllAfterDayPicker = false
 
     static let maxPhotos = 10
 
@@ -179,9 +186,9 @@ struct SightingPhotosSection: View {
                 }
                 .scrollIndicators(.hidden)
             }
-            PhotosPicker(selection: $pickerItems,
-                         maxSelectionCount: max(1, Self.maxPhotos - photos.count),
-                         matching: .images) {
+            Button {
+                if day != nil { isShowingDayPicker = true } else { isShowingSystemPicker = true }
+            } label: {
                 Label {
                     Text(isLoading ? LocalizedStringKey("Adding Photos…") : "Add Photos")
                 } icon: {
@@ -189,17 +196,34 @@ struct SightingPhotosSection: View {
                 }
             }
             .disabled(isLoading || photos.count >= Self.maxPhotos)
+            // On the button, not the section: section modifiers can apply to every row.
+            .photosPicker(isPresented: $isShowingSystemPicker, selection: $pickerItems,
+                          maxSelectionCount: remaining, matching: .images)
+            .sheet(isPresented: $isShowingDayPicker, onDismiss: {
+                if showsAllAfterDayPicker {
+                    showsAllAfterDayPicker = false
+                    isShowingSystemPicker = true
+                }
+            }) {
+                if let day {
+                    DayPhotoPicker(day: day, maxSelection: remaining,
+                                   onPick: { assets in Task { await load(assets) } },
+                                   onShowAll: { showsAllAfterDayPicker = true })
+                }
+            }
+            .onChange(of: pickerItems) { _, items in
+                guard !items.isEmpty else { return }
+                pickerItems = []
+                Task { await load(items) }
+            }
         } header: {
             Text("Photos")
         } footer: {
-            Text("Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.")
-        }
-        .onChange(of: pickerItems) { _, items in
-            guard !items.isEmpty else { return }
-            pickerItems = []
-            Task { await load(items) }
+            Text("Photos are stored with your life list and sync through iCloud. A photo's position becomes the sighting's location, and its date fills in an unchanged date.")
         }
     }
+
+    private var remaining: Int { max(1, Self.maxPhotos - photos.count) }
 
     private func thumbnail(_ photo: EditorPhoto) -> some View {
         ZStack(alignment: .topTrailing) {
@@ -235,13 +259,31 @@ struct SightingPhotosSection: View {
     private func load(_ items: [PhotosPickerItem]) async {
         isLoading = true
         defer { isLoading = false }
+        var added: [SightingPhotoProcessing.Processed] = []
         for item in items where photos.count < Self.maxPhotos {
             guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
             let processed = await Task.detached { SightingPhotoProcessing.process(data) }.value
             guard let processed else { continue }
-            let thumbnail = processed.thumbnailData.flatMap(UIImage.init(data:))
-            withAnimation { photos.append(EditorPhoto(source: .new(processed), thumbnail: thumbnail)) }
-            onPicked(processed)
+            append(processed)
+            added.append(processed)
         }
+        if !added.isEmpty { onPicked(added) }
+    }
+
+    private func load(_ assets: [PHAsset]) async {
+        isLoading = true
+        defer { isLoading = false }
+        var added: [SightingPhotoProcessing.Processed] = []
+        for asset in assets where photos.count < Self.maxPhotos {
+            guard let processed = await PhotoLibrary.processedPhoto(asset) else { continue }
+            append(processed)
+            added.append(processed)
+        }
+        if !added.isEmpty { onPicked(added) }
+    }
+
+    private func append(_ processed: SightingPhotoProcessing.Processed) {
+        let thumbnail = processed.thumbnailData.flatMap(UIImage.init(data:))
+        withAnimation { photos.append(EditorPhoto(source: .new(processed), thumbnail: thumbnail)) }
     }
 }

@@ -86,6 +86,7 @@ struct SightingEditorView: View {
                         DatePicker("Seen on", selection: $date, in: ...Date.now, displayedComponents: .date)
                     }
                 }
+                SightingPhotosSection(photos: $photos, day: hasDate ? date : nil, onPicked: usePhotoMetadata)
                 Section {
                     if let point {
                         SightingMapPreview(point: point)
@@ -146,7 +147,6 @@ struct SightingEditorView: View {
                               text: $notes, axis: .vertical)
                         .lineLimit(3...10)
                 }
-                SightingPhotosSection(photos: $photos, onPicked: usePhotoMetadata)
                 if sighting != nil {
                     Section {
                         Button("Delete Sighting", role: .destructive) {
@@ -215,18 +215,18 @@ struct SightingEditorView: View {
         photos = sighting.sortedPhotos.map { EditorPhoto(source: .saved($0)) }
     }
 
-    /// Fills in the date and position of a new sighting from the first photo that has them,
-    /// unless the user already chose them.
-    private func usePhotoMetadata(_ photo: SightingPhotoProcessing.Processed) {
+    /// The first newly added photo with a position sets the sighting's position. The first
+    /// with a date fills in a new sighting's date while it is still the default (today).
+    private func usePhotoMetadata(_ added: [SightingPhotoProcessing.Processed]) {
+        if let location = added.lazy.compactMap(\.location).first {
+            withAnimation { point = location }
+        }
         guard sighting == nil, !didUsePhotoMetadata,
-              photo.takenAt != nil || photo.location != nil else { return }
+              let takenAt = added.lazy.compactMap(\.takenAt).first else { return }
         didUsePhotoMetadata = true
-        if let takenAt = photo.takenAt, Calendar.current.isDateInToday(date), takenAt <= .now {
+        if Calendar.current.isDateInToday(date), takenAt <= .now {
             hasDate = true
             date = takenAt
-        }
-        if point == nil, let location = photo.location {
-            withAnimation { point = location }
         }
     }
 

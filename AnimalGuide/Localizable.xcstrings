@@ -731,6 +731,16 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen"
+          }
+        }
+      }
+    },
     "Add Another Sighting": {
       "localizations": {
         "de": {
@@ -978,6 +988,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle gesehen"
+          }
+        }
+      }
+    },
+    "Allow Animal Guide to read your photos in Settings to see the photos of this day, or pick from all photos.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube Animal Guide in den Einstellungen, deine Fotos zu lesen, um die Fotos dieses Tages zu sehen, oder wähle aus allen Fotos."
           }
         }
       }
@@ -4345,6 +4365,16 @@
         }
       }
     },
+    "No Access to Photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Zugriff auf Fotos"
+          }
+        }
+      }
+    },
     "No Animals": {
       "localizations": {
         "de": {
@@ -4391,6 +4421,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine passenden Tiere"
+          }
+        }
+      }
+    },
+    "No Photos on This Day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Fotos an diesem Tag"
           }
         }
       }
@@ -4770,6 +4810,16 @@
         }
       }
     },
+    "Only the photos you shared with Animal Guide are shown.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es werden nur die Fotos angezeigt, die du für Animal Guide freigegeben hast."
+          }
+        }
+      }
+    },
     "Open country": {
       "localizations": {
         "de": {
@@ -5000,12 +5050,12 @@
         }
       }
     },
-    "Photos are stored with your life list and sync through iCloud. The date and position of a photo fill in an empty date or location.": {
+    "Photos are stored with your life list and sync through iCloud. A photo's position becomes the sighting's location, and its date fills in an unchanged date.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Datum und Position eines Fotos füllen ein leeres Datum oder einen leeren Ort aus."
+            "value": "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Die Position eines Fotos wird zum Ort der Sichtung, sein Datum ersetzt ein unverändertes Datum."
           }
         }
       }
@@ -6128,6 +6178,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Lebensräume zeigen"
+          }
+        }
+      }
+    },
+    "Show All Photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Fotos anzeigen"
           }
         }
       }
