@@ -1808,6 +1808,16 @@
         }
       }
     },
+    "City, park or region": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stadt, Park oder Region"
+          }
+        }
+      }
+    },
     "Class": {
       "localizations": {
         "de": {
@@ -5171,6 +5181,16 @@
         }
       }
     },
+    "Previous Places": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frühere Orte"
+          }
+        }
+      }
+    },
     "Pufferfish": {
       "localizations": {
         "de": {
@@ -5691,12 +5711,32 @@
         }
       }
     },
+    "Search Places": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orte suchen"
+          }
+        }
+      }
+    },
     "Search all animals in %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Alle Tiere in %@ durchsuchen"
+          }
+        }
+      }
+    },
+    "Search for a Place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort suchen"
           }
         }
       }
@@ -6903,6 +6943,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tundra und Eis"
+          }
+        }
+      }
+    },
+    "Type a city, park or region, e.g. Shanghai or Masai Mara.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib eine Stadt, einen Park oder eine Region ein, z. B. Shanghai oder Masai Mara."
           }
         }
       }

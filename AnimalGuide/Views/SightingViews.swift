@@ -24,6 +24,8 @@ struct SightingEditorView: View {
     @State private var locationError: String?
     /// Place name last filled in from the pin, so a new pin may replace it.
     @State private var autoFilledPlace: String?
+    /// Pin set from a searched or earlier place, which already brings its name and country.
+    @State private var pickedPoint: GeoPoint?
     @State private var notes = ""
     @State private var photos: [EditorPhoto] = []
     @State private var didUsePhotoMetadata = false
@@ -109,6 +111,11 @@ struct SightingEditorView: View {
                     }
                     .disabled(isLocating)
                     NavigationLink {
+                        PlaceSearchView(onPick: usePickedPlace)
+                    } label: {
+                        Label("Search Places", systemImage: "magnifyingglass")
+                    }
+                    NavigationLink {
                         MapLocationPicker(point: $point)
                     } label: {
                         Label("Choose on Map", systemImage: "map")
@@ -192,7 +199,7 @@ struct SightingEditorView: View {
         // On the stack, not the form: pushing the map or country picker must not cancel these.
         .task(id: locationRequest) { await useCurrentLocation() }
         .task(id: point) {
-            guard let point, point != sighting?.point else { return }
+            guard let point, point != sighting?.point, point != pickedPoint else { return }
             await fillPlace(from: point)
         }
     }
@@ -255,6 +262,24 @@ struct SightingEditorView: View {
             guard !Task.isCancelled else { return }
             locationRequest = nil
             locationError = error.localizedDescription
+        }
+    }
+
+    /// Takes over a place from the search or an earlier sighting. Its name replaces an empty or
+    /// filled-in place name, like a pin's, so a later pin may replace it again.
+    private func usePickedPlace(_ place: PickedPlace) {
+        let current = location.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let name = place.name, current.isEmpty || current == autoFilledPlace {
+            location = name
+            autoFilledPlace = name
+        }
+        if let code = place.countryCode {
+            countryCode = code
+        }
+        if let newPoint = place.point {
+            // Look up what the place lacks, as for a pin.
+            pickedPoint = place.name != nil && place.countryCode != nil ? newPoint : nil
+            withAnimation { point = newPoint }
         }
     }
 
