@@ -247,8 +247,8 @@ de = {
  "Only animals whose range map includes this place are matched. Animals without a range map stay in the list as possible matches.":
    "Es passen nur Tiere, deren Verbreitungskarte diesen Ort enthält. Tiere ohne Verbreitungskarte bleiben als mögliche Treffer in der Liste.",
  # App icon names
- "Frog": "Frosch", "Buffalo": "Büffel", "Lion": "Löwe", "Elephant": "Elefant", "Bear": "Bär",
- "Chimpanzee": "Schimpanse", "Steenbok": "Steinböckchen", "Horse": "Pferd", "Chameleon": "Chamäleon",
+ "Buffalo": "Büffel", "Lion": "Löwe", "Elephant": "Elefant", "Bear": "Bär",
+ "Chimpanzee": "Schimpanse", "Steenbok": "Steinböckchen", "Chameleon": "Chamäleon",
  "Peacock": "Pfau", "Shoebill": "Schuhschnabel", "Kingfisher": "Eisvogel", "Hummingbird": "Kolibri",
  "Puffin": "Papageitaucher", "Grasshopper": "Heuschrecke",
  # App icon picker

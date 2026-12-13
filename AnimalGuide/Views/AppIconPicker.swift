@@ -1,17 +1,15 @@
 import SwiftUI
 import UIKit
 
-/// Home screen icons cropped from the owner's wildlife photos. The frog is the primary icon;
+/// Home screen icons cropped from the owner's wildlife photos. The bear is the primary icon;
 /// the others are alternate icon sets named `AppIcon-<Name>`.
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    case frog = "Frog"
+    case bear = "Bear"
     case buffalo = "Buffalo"
     case lion = "Lion"
     case elephant = "Elephant"
-    case bear = "Bear"
     case chimpanzee = "Chimpanzee"
     case steenbok = "Steenbok"
-    case horse = "Horse"
     case chameleon = "Chameleon"
     case peacock = "Peacock"
     case shoebill = "Shoebill"
@@ -23,25 +21,23 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// Name for `setAlternateIconName`; nil for the primary icon.
-    var alternateIconName: String? { self == .frog ? nil : "AppIcon-\(rawValue)" }
+    var alternateIconName: String? { self == .bear ? nil : "AppIcon-\(rawValue)" }
 
     /// Small copy of the icon in the asset catalog (app icon sets can't be loaded as images).
     var previewImageName: String { "AppIconPreview-\(rawValue)" }
 
     init(alternateIconName: String?) {
-        self = Self.allCases.first { $0.alternateIconName == alternateIconName } ?? .frog
+        self = Self.allCases.first { $0.alternateIconName == alternateIconName } ?? .bear
     }
 
     var title: String {
         switch self {
-        case .frog: String(localized: "Frog")
+        case .bear: String(localized: "Bear")
         case .buffalo: String(localized: "Buffalo")
         case .lion: String(localized: "Lion")
         case .elephant: String(localized: "Elephant")
-        case .bear: String(localized: "Bear")
         case .chimpanzee: String(localized: "Chimpanzee")
         case .steenbok: String(localized: "Steenbok")
-        case .horse: String(localized: "Horse")
         case .chameleon: String(localized: "Chameleon")
         case .peacock: String(localized: "Peacock")
         case .shoebill: String(localized: "Shoebill")
@@ -57,7 +53,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
 /// Settings row showing the current icon; opens the icon grid.
 struct AppIconRow: View {
-    @State private var current = AppIconChoice.frog
+    @State private var current = AppIconChoice.bear
 
     var body: some View {
         NavigationLink {
@@ -76,7 +72,7 @@ struct AppIconRow: View {
         .task {
             let name = UIApplication.shared.alternateIconName
             current = AppIconChoice(alternateIconName: name)
-            // Removed icons fall back to the primary frog.
+            // Removed icons fall back to the primary bear.
             if name != nil && !AppIconChoice.allCases.contains(where: { $0.alternateIconName == name }) {
                 try? await UIApplication.shared.setAlternateIconName(nil)
             }

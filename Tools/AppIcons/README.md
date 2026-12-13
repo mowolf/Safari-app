@@ -8,5 +8,5 @@ Run `python3 Tools/AppIcons/export.py "/path/to/photo folder"` from the reposito
 opaque 1024px app icon and a 256px preview per animal. iOS applies the home screen corner mask; the
 settings view applies its own preview mask, so keep faces, horns and beaks clear of the corners.
 
-Frog is the primary app icon. All names must match `AppIconChoice` in
+Bear is the primary app icon. All names must match `AppIconChoice` in
 `AnimalGuide/Views/AppIconPicker.swift`.

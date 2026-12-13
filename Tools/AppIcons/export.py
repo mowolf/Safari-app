@@ -12,23 +12,21 @@ from PIL import Image, ImageOps
 # Name: (photo file stem, crop centre x, centre y as fractions of the photo,
 #        side as a fraction of the short edge; above 1 pads with black)
 CROPS = {
-    'Frog': ('ibxmzf11080291', .475, .53, .42),
-    'Buffalo': ('ibxmmw15829243', .45, .5, .62),
+    'Bear': ('ibxmzf16145954', .52, .5, 1),
+    'Buffalo': ('ibxmmw15829243', .45, .44, .62),
     'Lion': ('ibxmab11076750', .6, .42, .6),
     'Elephant': ('ibxmab09942913', .57, .5, 1),
-    'Bear': ('ibxmzf16145954', .52, .5, 1),
-    'Chimpanzee': ('ibxmmw15542616', .46, .5, 1),
+    'Chimpanzee': ('ibxmmw15542616', .52, .47, .62),
     'Steenbok': ('ibxmab11727821', .56, .5, 1),
-    'Horse': ('ibxmab04576798', .34, .555, .68),
     'Chameleon': ('ibxmmw15503140', .485, .5, 1.14),
     'Peacock': ('ibxmmw06967987', .41, .345, .5),
     'Shoebill': ('ibxmab15337270', .5, .38, 1),
     'Kingfisher': ('ibxmab15337388', .42, .5, .9),
-    'Hummingbird': ('ibxmzf11512289', .49, .5, .76),
+    'Hummingbird': ('ibxmzf11512289', .49, .53, .6),
     'Puffin': ('ibxmzf16146221', .52, .5, 1),
     'Grasshopper': ('ibxmmw05096766', .53, .5, .5),
 }
-PRIMARY = 'Frog'
+PRIMARY = 'Bear'
 ASSETS = Path(__file__).resolve().parents[2] / 'AnimalGuide/Assets.xcassets'
 
 def crop(photo, cx, cy, side):

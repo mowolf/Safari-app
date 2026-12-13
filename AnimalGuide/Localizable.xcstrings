@@ -2962,16 +2962,6 @@
         }
       }
     },
-    "Frog": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frosch"
-          }
-        }
-      }
-    },
     "Fruit": {
       "localizations": {
         "de": {
@@ -3218,16 +3208,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Streifgebiet"
-          }
-        }
-      }
-    },
-    "Horse": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pferd"
           }
         }
       }
