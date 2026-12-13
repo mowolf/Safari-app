@@ -305,7 +305,11 @@ struct AnimalFilterSheet: View {
         .task {
             if showsTraitFilters { await catalog?.loadTraits() }
         }
+        #if SCREENSHOTS
+        .presentationDetents([.large])
+        #else
         .presentationDetents([.medium, .large])
+        #endif
         .presentationDragIndicator(.visible)
     }
 }

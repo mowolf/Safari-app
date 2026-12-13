@@ -137,6 +137,14 @@ struct BrowseView: View {
                 FilterButton(isFiltering: isFiltering) { isShowingFilters = true }
             }
         }
+        #if SCREENSHOTS
+        .task {
+            guard ScreenshotMode.showsFilters, changeRegion != nil else { return }
+            catalog.traitFilters = ScreenshotMode.exploreFilters
+            try? await Task.sleep(for: .seconds(3))
+            isShowingFilters = true
+        }
+        #endif
         .sheet(isPresented: $isShowingFilters, onDismiss: {
             if changesRegionAfterFilters {
                 changesRegionAfterFilters = false

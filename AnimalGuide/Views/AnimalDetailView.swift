@@ -73,6 +73,9 @@ struct AnimalDetailView: View {
             }
             .padding(.bottom, 32)
         }
+        #if SCREENSHOTS
+        .defaultScrollAnchor(ScreenshotMode.scrollAnchor.map { UnitPoint(x: 0.5, y: $0) })
+        #endif
         .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {

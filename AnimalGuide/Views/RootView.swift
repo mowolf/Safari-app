@@ -69,9 +69,6 @@ struct RootView: View {
                     }
                     if let id = ScreenshotMode.animal { pendingAnimalLink = AnimalLink(url: URL(string: "animalguide://animal/\(id)")!) }
                 }
-                .sheet(isPresented: .constant(ScreenshotMode.showsIcons)) {
-                    NavigationStack { AppIconPicker(current: .constant(.lion)) }
-                }
                 #endif
             }
         }
@@ -128,9 +125,18 @@ private struct IdentifyTab: View {
     var body: some View {
         NavigationStack {
             if let catalog {
+                #if SCREENSHOTS
+                AnimalFinderView(initialCriteria: ScreenshotMode.finder == nil ? nil : ScreenshotMode.finderCriteria, isTab: true)
+                    .regionDestinations()
+                    .navigationDestination(isPresented: .constant(ScreenshotMode.finder == "results")) {
+                        AnimalFinderResultsView(criteria: ScreenshotMode.finderCriteria)
+                    }
+                    .id(ObjectIdentifier(catalog))
+                #else
                 AnimalFinderView(isTab: true)
                     .regionDestinations()
                     .id(ObjectIdentifier(catalog)) // fresh finder per selection
+                #endif
             } else {
                 ContentUnavailableView {
                     Label("Where are you exploring?", systemImage: "map")

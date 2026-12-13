@@ -10,8 +10,17 @@ enum ScreenshotMode {
     static var tab: String? { UserDefaults.standard.string(forKey: "screenshotTab") }
     /// Taxon id of an animal page to open (`-screenshotAnimal 43694`).
     static var animal: Int? { UserDefaults.standard.string(forKey: "screenshotAnimal").flatMap { Int($0) } }
-    /// Shows the app icon picker (`-screenshotIcons YES`).
-    static var showsIcons: Bool { UserDefaults.standard.bool(forKey: "screenshotIcons") }
+    /// Where an animal page starts scrolled to, from 0 (top) to 1 (bottom) (`-screenshotScroll 0.5`).
+    static var scrollAnchor: Double? { UserDefaults.standard.string(forKey: "screenshotScroll").flatMap { Double($0) } }
+    /// Opens the filter sheet of Explore or the life list (`-screenshotFilters YES`).
+    static var showsFilters: Bool { UserDefaults.standard.bool(forKey: "screenshotFilters") }
+    /// Fills in the animal finder (`-screenshotFinder features`) and shows its results (`results`).
+    static var finder: String? { UserDefaults.standard.string(forKey: "screenshotFinder") }
+
+    /// A spotted mammal, for the finder.
+    static let finderCriteria = FinderCriteria(group: .mammals, colors: [.brown], patterns: [.spots])
+    /// Large animals of the grasslands, for the Explore filters.
+    static let exploreFilters = BrowseTraitFilters(size: .large, landscapes: [.grassland])
 
     static func makeContainer(schema: Schema) -> ModelContainer {
         try! ModelContainer(for: schema, configurations: ModelConfiguration(

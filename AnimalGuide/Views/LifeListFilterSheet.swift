@@ -65,7 +65,11 @@ struct LifeListFilterSheet: View {
         .task(id: isLocating) {
             if isLocating { await useCurrentLocation() }
         }
+        #if SCREENSHOTS
+        .presentationDetents([.large])
+        #else
         .presentationDetents([.medium, .large])
+        #endif
         .presentationDragIndicator(.visible)
     }
 

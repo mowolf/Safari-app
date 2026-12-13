@@ -40,10 +40,15 @@ for device in "$@"; do
     xcrun simctl install "$udid" "$DD/Build/Products/Debug-iphonesimulator/AnimalGuide.app"
     for lang in en de; do
         out=$lang/$device; mkdir -p "$out"
+        rm -f "$out"/*.png
         shot "$udid" $lang "$out/1-explore.png" 20 -screenshotTab explore
         shot "$udid" $lang "$out/2-animal.png" 20 -screenshotTab explore -screenshotAnimal 43694
-        shot "$udid" $lang "$out/3-identify.png" 12 -screenshotTab identify
-        shot "$udid" $lang "$out/4-life-list.png" 12 -screenshotTab lifeList
-        shot "$udid" $lang "$out/5-app-icons.png" 12 -screenshotTab explore -screenshotIcons YES
+        shot "$udid" $lang "$out/3-animal-facts.png" 15 -screenshotTab explore -screenshotAnimal 43694 -screenshotScroll 0.3
+        shot "$udid" $lang "$out/4-animal-range.png" 15 -screenshotTab explore -screenshotAnimal 43694 -screenshotScroll 0.75
+        shot "$udid" $lang "$out/5-filters.png" 15 -screenshotTab explore -screenshotFilters YES
+        shot "$udid" $lang "$out/6-identify.png" 15 -screenshotTab identify -screenshotFinder features
+        shot "$udid" $lang "$out/7-identify-results.png" 15 -screenshotTab identify -screenshotFinder results
+        shot "$udid" $lang "$out/8-life-list.png" 12 -screenshotTab lifeList
+        shot "$udid" $lang "$out/9-life-list-filters.png" 15 -screenshotTab lifeList -screenshotFilters YES
     done
 done

@@ -227,6 +227,14 @@ struct LifeListView: View {
                     SightingEditorView()
                 }
             }
+            #if SCREENSHOTS
+            .task {
+                guard ScreenshotMode.showsFilters else { return }
+                filters.selectGroup(.mammals)
+                try? await Task.sleep(for: .seconds(3))
+                sheet = .filters
+            }
+            #endif
             .searchable(text: $searchText, prompt: "Search your life list")
             .navigationTitle("Life List")
             .navigationBarTitleDisplayMode(.inline)
