@@ -57,7 +57,9 @@ struct AnimalFinderView: View {
         let groups = AnimalGroup.allCases.filter { groupCounts[$0, default: 0] > 0 }
 
         List {
+            // A header rather than a clear row: rows are clipped to rounded corners, which cut off the first letter.
             Section {
+            } header: {
                 Group {
                     if let similarTo {
                         Text("Filled in with the features of \(similarTo). Animals that live in \(catalog.displayName) are ranked by how well they match; change or remove features to widen the search.")
@@ -67,8 +69,7 @@ struct AnimalFinderView: View {
                 }
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+                    .textCase(nil)
             }
 
             locationSection
