@@ -67,7 +67,6 @@ struct RootView: View {
                     case "lifeList": .lifeList
                     default: .explore
                     }
-                    if let id = ScreenshotMode.animal { pendingAnimalLink = AnimalLink(url: URL(string: "animalguide://animal/\(id)")!) }
                 }
                 #endif
             }

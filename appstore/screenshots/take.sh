@@ -43,8 +43,8 @@ for device in "$@"; do
         rm -f "$out"/*.png
         shot "$udid" $lang "$out/1-explore.png" 20 -screenshotTab explore
         shot "$udid" $lang "$out/2-animal.png" 20 -screenshotTab explore -screenshotAnimal 43694
-        shot "$udid" $lang "$out/3-animal-facts.png" 15 -screenshotTab explore -screenshotAnimal 43694 -screenshotScroll 0.3
-        shot "$udid" $lang "$out/4-animal-range.png" 15 -screenshotTab explore -screenshotAnimal 43694 -screenshotScroll 0.75
+        shot "$udid" $lang "$out/3-animal-facts.png" 20 -screenshotTab explore -screenshotAnimal 43694 -screenshotScroll facts
+        shot "$udid" $lang "$out/4-animal-range.png" 20 -screenshotTab explore -screenshotAnimal 43694 -screenshotScroll range
         shot "$udid" $lang "$out/5-filters.png" 15 -screenshotTab explore -screenshotFilters YES
         shot "$udid" $lang "$out/6-identify.png" 15 -screenshotTab identify -screenshotFinder features
         shot "$udid" $lang "$out/7-identify-results.png" 15 -screenshotTab identify -screenshotFinder results

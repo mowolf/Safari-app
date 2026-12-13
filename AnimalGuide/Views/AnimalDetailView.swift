@@ -32,6 +32,10 @@ struct AnimalDetailView: View {
     @State private var nameVariants: [String: [String]] = [:]
     @State private var isShowingOtherNames = false
     @AppStorage("showsTaxonomy") private var showsTaxonomy = false
+    #if SCREENSHOTS
+    @State private var screenshotScroll = ScrollPosition()
+    @State private var screenshotSectionY: CGFloat?
+    #endif
 
     init(animal: Animal, showsToolbar: Bool = true) {
         self.animal = animal
@@ -49,11 +53,13 @@ struct AnimalDetailView: View {
 
                 VStack(alignment: .leading, spacing: 16) {
                     header
+                        .screenshotScrollTarget("facts")
                     if let traits, !traits.isEmpty {
                         AnimalTraitsSection(animal: animal, traits: traits)
                     }
                     AnimalTagsRow(animal: animal)
                     sightingsCard
+                        .screenshotScrollTarget("range")
                     if let range {
                         RangeMapCard(animal: animal, range: range, countryCount: countries.count)
                     }
@@ -72,9 +78,18 @@ struct AnimalDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.bottom, 32)
+            #if SCREENSHOTS
+            .coordinateSpace(.named("page"))
+            #endif
         }
         #if SCREENSHOTS
-        .defaultScrollAnchor(ScreenshotMode.scrollAnchor.map { UnitPoint(x: 0.5, y: $0) })
+        .scrollPosition($screenshotScroll)
+        .onPreferenceChange(ScreenshotSectionY.self) { screenshotSectionY = $0 }
+        .task {
+            guard ScreenshotMode.scrollSection != nil else { return }
+            try? await Task.sleep(for: .seconds(5)) // until traits, range and sounds are loaded
+            if let screenshotSectionY { screenshotScroll.scrollTo(y: screenshotSectionY - 110) }
+        }
         #endif
         .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
@@ -523,6 +538,31 @@ struct AnimalDetailView: View {
 }
 
 /// Shares the animal's link; in the navigation bar's trailing corner of an animal page.
+#if SCREENSHOTS
+/// Where the section an App Store screenshot starts at sits on the page.
+private struct ScreenshotSectionY: PreferenceKey {
+    static let defaultValue: CGFloat? = nil
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = value ?? nextValue() }
+}
+#endif
+
+private extension View {
+    /// A section an App Store screenshot can start the page at, just below the floating back and
+    /// share buttons (`-screenshotScroll <id>`).
+    func screenshotScrollTarget(_ id: String) -> some View {
+        #if SCREENSHOTS
+        background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: ScreenshotSectionY.self,
+                    value: ScreenshotMode.scrollSection == id ? proxy.frame(in: .named("page")).minY : nil)
+            }
+        }
+        #else
+        self
+        #endif
+    }
+}
+
 struct AnimalShareButton: View {
     let animal: Animal
 

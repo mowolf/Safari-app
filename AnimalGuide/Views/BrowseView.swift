@@ -144,6 +144,10 @@ struct BrowseView: View {
             try? await Task.sleep(for: .seconds(3))
             isShowingFilters = true
         }
+        // Pushed like a tapped animal, not opened as a link's sheet.
+        .navigationDestination(isPresented: .constant(changeRegion != nil && ScreenshotMode.animal != nil)) {
+            if let id = ScreenshotMode.animal { AnimalLoaderView(taxonID: id) }
+        }
         #endif
         .sheet(isPresented: $isShowingFilters, onDismiss: {
             if changesRegionAfterFilters {

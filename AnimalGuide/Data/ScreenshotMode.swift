@@ -10,8 +10,8 @@ enum ScreenshotMode {
     static var tab: String? { UserDefaults.standard.string(forKey: "screenshotTab") }
     /// Taxon id of an animal page to open (`-screenshotAnimal 43694`).
     static var animal: Int? { UserDefaults.standard.string(forKey: "screenshotAnimal").flatMap { Int($0) } }
-    /// Where an animal page starts scrolled to, from 0 (top) to 1 (bottom) (`-screenshotScroll 0.5`).
-    static var scrollAnchor: Double? { UserDefaults.standard.string(forKey: "screenshotScroll").flatMap { Double($0) } }
+    /// The section an animal page starts scrolled to: "facts" or "range" (`-screenshotScroll range`).
+    static var scrollSection: String? { UserDefaults.standard.string(forKey: "screenshotScroll") }
     /// Opens the filter sheet of Explore or the life list (`-screenshotFilters YES`).
     static var showsFilters: Bool { UserDefaults.standard.bool(forKey: "screenshotFilters") }
     /// Fills in the animal finder (`-screenshotFinder features`) and shows its results (`results`).
