@@ -183,16 +183,21 @@ actor AnimalDatabase {
         return Dictionary(rows, uniquingKeysWith: { first, _ in first })
     }
 
+    /// The catalog's regions, with the world as the parent of the continents.
     func regions() throws -> [Region] {
         try query("""
-            SELECT id, kind, name, iso_code, parent_id, taxon_count
+            SELECT 'world', 'world', 'World', NULL, NULL, (SELECT count(*) FROM taxon)
+            UNION ALL
+            SELECT id, kind, name, iso_code, COALESCE(parent_id, CASE kind WHEN 'continent' THEN 'world' END),
+                   taxon_count
             FROM region
             """, map: Self.region)
     }
 
     /// All animals living in a region, most observed there first.
     func animals(in regionID: String) throws -> [Animal] {
-        try query("""
+        if regionID == Region.worldID { return try allAnimals() }
+        return try query("""
             SELECT \(animalColumns), \(regionObservationsSQL)
             FROM region r
             JOIN region_taxon rt ON rt.region_key = r.key
@@ -203,6 +208,20 @@ actor AnimalDatabase {
             """, bindings: [.text(regionID), .text(languageCode)]) { row in
             var animal = Self.animal(row)
             animal.regionObservationCount = row.int(16)
+            return animal
+        }
+    }
+
+    /// Every animal in the catalog, most observed first; their region count is the worldwide one.
+    private func allAnimals() throws -> [Animal] {
+        try query("""
+            SELECT \(animalColumns)
+            FROM taxon t
+            LEFT JOIN vernacular_name v ON v.taxon_id = t.id AND v.language = ?1
+            ORDER BY \(taxonObservationsSQL == "0" ? "" : "\(taxonObservationsSQL) DESC, ")COALESCE(v.name, t.common_name, t.scientific_name) COLLATE NOCASE
+            """, bindings: [.text(languageCode)]) { row in
+            var animal = Self.animal(row)
+            animal.regionObservationCount = animal.observationCount
             return animal
         }
     }
@@ -291,6 +310,10 @@ actor AnimalDatabase {
     /// Traits of every animal living in a region, keyed by taxon id.
     func traits(in regionID: String) throws -> [Int: AnimalTraits] {
         guard hasTraits else { return [:] }
+        if regionID == Region.worldID {
+            let rows = try query("SELECT \(traitColumns) FROM taxon_trait tt") { ($0.int(0), Self.traits($0)) }
+            return Dictionary(rows, uniquingKeysWith: { first, _ in first })
+        }
         let rows = try query("""
             SELECT \(traitColumns)
             FROM region r

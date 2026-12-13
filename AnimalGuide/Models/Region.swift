@@ -1,10 +1,13 @@
 import Foundation
 
-/// A country, or an aggregate of countries (UN subregion or continent).
+/// A country, or an aggregate of countries (UN subregion, continent or the whole world).
 struct Region: Identifiable, Hashable, Sendable {
     enum Kind: String, Sendable {
-        case country, subregion, continent
+        case country, subregion, continent, world
     }
+
+    /// Every animal in the catalog; selected until the user picks other regions.
+    static let worldID = "world"
 
     let id: String
     let kind: Kind
@@ -16,6 +19,7 @@ struct Region: Identifiable, Hashable, Sendable {
     /// Country names are localized through the system; aggregates use the
     /// Natural Earth English name.
     var displayName: String {
+        if kind == .world { return String(localized: "World") }
         if kind == .country, let isoCode,
            let localized = Locale.current.localizedString(forRegionCode: isoCode) {
             return localized
@@ -45,6 +49,7 @@ struct Region: Identifiable, Hashable, Sendable {
         case .country: "flag"
         case .subregion: "map"
         case .continent: "globe.europe.africa"
+        case .world: "globe"
         }
     }
 }

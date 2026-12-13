@@ -372,7 +372,7 @@ de = {
  "Your life list syncs through iCloud": "Deine Liste wird über iCloud abgeglichen",
  "Add the widget to follow your progress": "Füge das Widget hinzu, um deinen Fortschritt zu sehen",
  # Natural Earth subregions and continents
- "Africa": "Afrika", "Asia": "Asien", "Europe": "Europa", "North America": "Nordamerika",
+ "World": "Welt", "Africa": "Afrika", "Asia": "Asien", "Europe": "Europa", "North America": "Nordamerika",
  "South America": "Südamerika", "Oceania": "Ozeanien", "Antarctica": "Antarktis",
  "Seven seas (open ocean)": "Sieben Meere (offener Ozean)", "Eastern Africa": "Ostafrika",
  "Middle Africa": "Zentralafrika", "Northern Africa": "Nordafrika", "Southern Africa": "Südliches Afrika",

@@ -14,7 +14,7 @@ private struct WidgetSnapshotUpdater: ViewModifier {
     @Environment(AnimalLibrary.self) private var library
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \SeenAnimal.seenAt, order: .reverse) private var records: [SeenAnimal]
-    @AppStorage("selectedRegionIDs") private var selectedRegionIDs = ""
+    @AppStorage("selectedRegionIDs") private var selectedRegionIDs = Region.worldID
     /// Animal ids of the selected regions, loaded once per selection.
     @State private var regionAnimals: (key: String, ids: Set<Int>)?
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Lets the user pick one or more countries, UN subregions (e.g. "Eastern Africa")
-/// or continents. Tapping a row toggles it; the selection is applied with the Done button pinned to the bottom.
+/// Lets the user pick one or more countries, UN subregions (e.g. "Eastern Africa"),
+/// continents or the whole world. Tapping a row toggles it; the selection is applied with the Done button pinned to the bottom.
 struct RegionPickerView: View {
     @Binding var selection: [String]
     @Environment(AnimalLibrary.self) private var library
@@ -15,6 +15,11 @@ struct RegionPickerView: View {
     var body: some View {
         NavigationStack {
             List {
+                if searchText.isEmpty, let world = library.regionsByID[Region.worldID] {
+                    Section {
+                        row(for: world)
+                    }
+                }
                 if !draft.isEmpty && searchText.isEmpty {
                     Section {
                         selectedChips
@@ -25,14 +30,14 @@ struct RegionPickerView: View {
                     }
                 }
                 if searchText.isEmpty {
+                    Section("Continents") {
+                        ForEach(library.continents) { row(for: $0) }
+                    }
                     let favorites = Self.safariCountryCodes.compactMap { library.regionsByID["country:\($0)"] }
                     if !favorites.isEmpty {
                         Section("Popular Safari Destinations") {
                             ForEach(favorites) { row(for: $0) }
                         }
-                    }
-                    Section("Continents") {
-                        ForEach(library.continents) { row(for: $0) }
                     }
                     ForEach(library.continents) { continent in
                         ForEach(library.subregions(of: continent)) { subregion in

@@ -5,7 +5,7 @@ struct ExploreView: View {
     /// The selected regions' animals, owned by `RootView` and shared with the Life List tab.
     @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
     /// Comma-separated region ids (several countries/regions can be selected).
-    @AppStorage("selectedRegionIDs") private var selectedRegionIDs = ""
+    @AppStorage("selectedRegionIDs") private var selectedRegionIDs = Region.worldID
     /// Single selection stored by earlier versions.
     @AppStorage("selectedRegionID") private var legacyRegionID = ""
     @State private var isPickingRegion = false
@@ -45,7 +45,7 @@ struct ExploreView: View {
             RegionPickerView(selection: selection)
         }
         .onAppear {
-            if selectedRegionIDs.isEmpty && !legacyRegionID.isEmpty {
+            if !legacyRegionID.isEmpty {
                 selectedRegionIDs = legacyRegionID
                 legacyRegionID = ""
             }

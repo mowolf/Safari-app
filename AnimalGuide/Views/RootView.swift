@@ -16,7 +16,7 @@ struct RootView: View {
     @State private var pendingAnimalLink: AnimalLink?
     @State private var presentedAnimalLink: AnimalLink?
     /// Comma-separated ids of the regions chosen in Explore.
-    @AppStorage("selectedRegionIDs") private var selectedRegionIDs = ""
+    @AppStorage("selectedRegionIDs") private var selectedRegionIDs = Region.worldID
     /// Animals of the selected regions, shared by both tabs (animal pages in the life list
     /// link to related animals and similar ones in the selected regions too).
     @State private var catalog: RegionCatalog?
