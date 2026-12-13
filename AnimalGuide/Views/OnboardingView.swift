@@ -70,6 +70,7 @@ struct OnboardingView: View {
                     .padding(.vertical, 8)
             }
             .buttonStyle(.glassProminent)
+            .frame(maxWidth: 520)
             .padding(.horizontal, 24)
             .padding(.bottom, 8)
         }
@@ -84,51 +85,76 @@ struct OnboardingView: View {
     }
 
     private func card(_ item: Page) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Color.clear
-                    .aspectRatio(1.1, contentMode: .fit)
-                    .overlay {
-                        Image(item.image)
-                            .resizable()
-                            .scaledToFill()
+        GeometryReader { geometry in
+            let size = geometry.size
+            if size.width >= 680 && size.width > size.height {
+                HStack(spacing: 0) {
+                    photo(item)
+                        .frame(width: size.width * 0.42)
+                    ScrollView {
+                        details(item)
+                            .padding(.vertical, 72)
+                            .frame(maxWidth: .infinity, minHeight: size.height)
                     }
-                    .clipped()
-                    .overlay(alignment: .bottom) {
-                        LinearGradient(colors: [.clear, Color(.systemBackground)], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 120)
-                    }
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(item.title)
-                        .font(.largeTitle.bold())
-                    Text(item.text)
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                    if !item.points.isEmpty {
-                        VStack(alignment: .leading, spacing: 14) {
-                            ForEach(Array(item.points.enumerated()), id: \.offset) { _, point in
-                                HStack(alignment: .top, spacing: 14) {
-                                    Image(systemName: point.symbol)
-                                        .font(.title3)
-                                        .foregroundStyle(.tint)
-                                        .frame(width: 28)
-                                    Text(point.text)
-                                        .font(.body)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+            } else {
+                ScrollView {
+                    VStack(spacing: 18) {
+                        photo(item)
+                            .frame(height: min(size.width / 1.1, size.height * 0.5))
+                            .overlay(alignment: .bottom) {
+                                LinearGradient(colors: [.clear, Color(.systemBackground)],
+                                               startPoint: .top, endPoint: .bottom)
+                                    .frame(height: 120)
                             }
+                        details(item)
+                            .padding(.top, -40)
+                    }
+                    .padding(.bottom, 80) // room for the page dots above the button
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+    }
+
+    private func photo(_ item: Page) -> some View {
+        Color.clear
+            .overlay {
+                Image(item.image)
+                    .resizable()
+                    .scaledToFill()
+            }
+            .clipped()
+            .accessibilityHidden(true)
+    }
+
+    private func details(_ item: Page) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(item.title)
+                .font(.largeTitle.bold())
+            Text(item.text)
+                .font(.title3)
+                .foregroundStyle(.secondary)
+            if !item.points.isEmpty {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(Array(item.points.enumerated()), id: \.offset) { _, point in
+                        HStack(alignment: .top, spacing: 14) {
+                            Image(systemName: point.symbol)
+                                .font(.title3)
+                                .foregroundStyle(.tint)
+                                .frame(width: 28)
+                            Text(point.text)
+                                .font(.body)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .padding(.top, 6)
                     }
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, -40)
+                .padding(.top, 6)
             }
-            .padding(.bottom, 80) // room for the page dots above the button
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxWidth: 560, alignment: .leading)
+        .padding(.horizontal, 24)
     }
 }
 

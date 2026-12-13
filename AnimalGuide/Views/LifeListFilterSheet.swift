@@ -56,6 +56,7 @@ struct LifeListFilterSheet: View {
                     .frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.glassProminent)
+                .frame(maxWidth: 520)
                 .disabled(isMatchingPin)
                 .padding(.horizontal)
                 .padding(.bottom, 8)

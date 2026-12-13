@@ -297,6 +297,7 @@ struct AnimalFilterSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.glassProminent)
+                .frame(maxWidth: 520)
                 .padding(.horizontal)
                 .padding(.bottom, 8)
             }

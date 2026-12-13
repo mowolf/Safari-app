@@ -78,6 +78,7 @@ struct RegionPickerView: View {
                         .padding(.vertical, 6)
                 }
                 .buttonStyle(.glassProminent)
+                .frame(maxWidth: 520)
                 .disabled(draft.isEmpty)
                 .padding(.horizontal)
                 .padding(.bottom, 8)

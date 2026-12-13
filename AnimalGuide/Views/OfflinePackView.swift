@@ -278,6 +278,7 @@ struct OfflinePackForm: View {
             .frame(maxWidth: .infinity, minHeight: 34)
         }
         .buttonStyle(.glassProminent)
+        .frame(maxWidth: 520)
         .disabled(selectedAnimals.isEmpty || isBusyElsewhere || catalog.isUpdatingLocation)
         .padding(.horizontal)
         .padding(.bottom, 8)

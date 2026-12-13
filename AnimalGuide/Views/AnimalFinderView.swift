@@ -131,6 +131,7 @@ struct AnimalFinderView: View {
                 .padding(.vertical, 6)
             }
             .buttonStyle(.glassProminent)
+            .frame(maxWidth: 520)
             .disabled(!catalog.traitsLoaded || tally.total == 0)
             .padding(.horizontal)
             .padding(.bottom, 8)

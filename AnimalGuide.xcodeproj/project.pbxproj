@@ -322,6 +322,7 @@
 				CODE_SIGN_ENTITLEMENTS = AnimalGuide/AnimalGuide.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = A6XJ4R7PFK;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AnimalGuide/Info.plist;
@@ -362,6 +363,7 @@
 				CODE_SIGN_ENTITLEMENTS = AnimalGuide/AnimalGuide.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = A6XJ4R7PFK;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AnimalGuide/Info.plist;
@@ -399,6 +401,7 @@
 				CODE_SIGN_ENTITLEMENTS = AnimalGuideWidget/AnimalGuideWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = A6XJ4R7PFK;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AnimalGuideWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Animal Guide";
@@ -429,6 +432,7 @@
 				CODE_SIGN_ENTITLEMENTS = AnimalGuideWidget/AnimalGuideWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = A6XJ4R7PFK;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AnimalGuideWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Animal Guide";

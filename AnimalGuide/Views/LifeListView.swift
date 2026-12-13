@@ -180,19 +180,6 @@ struct LifeListView: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                Button {
-                    sheet = .sighting
-                } label: {
-                    Label("Add Sighting", systemImage: "plus")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                }
-                .buttonStyle(.glassProminent)
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-            }
             .overlay {
                 if let point = filters.location.point, pinnedRange?.point != point {
                     ProgressView()
@@ -209,6 +196,20 @@ struct LifeListView: View {
                         ContentUnavailableView.search(text: searchText)
                     }
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    sheet = .sighting
+                } label: {
+                    Label("Add Sighting", systemImage: "plus")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.glassProminent)
+                .frame(maxWidth: 520)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
             }
             .alert("Remove from your life list?",
                    isPresented: Binding(get: { !pendingDeletion.isEmpty }, set: { if !$0 { pendingDeletion = [] } })) {
