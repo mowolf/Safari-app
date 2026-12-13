@@ -30,8 +30,8 @@ sighting notes and photos.
   variable `APP_CAPABILITIES` = `enabled` (steps in README → CI and TestFlight). Until then
   TestFlight builds have no widget and no sync.
 
-- **Privacy policy URL** for App Store Connect (required even though no data is collected;
-  "Data Not Collected" is the honest privacy label).
+- **App Store Connect listing:** texts, settings and the remaining steps are in
+  [`appstore/README.md`](appstore/README.md).
 - **CloudKit schema in production.** TestFlight and App Store builds use the production
   CloudKit environment, which only accepts record types that were deployed there. Run a debug
   build once from Xcode on a device signed in to iCloud (creates the schema in development),
