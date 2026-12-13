@@ -1,35 +1,59 @@
-"""Export complete generated square artwork to iOS assets. Requires Pillow.
+"""Crop the owner's wildlife photos into iOS app icons. Requires Pillow.
 
-No cropping, padding, borders or rounding: iOS owns the corner mask.
+    python3 Tools/AppIcons/export.py "/path/to/photo folder" [Name ...]
+
+The photos are not in the repository. Each icon is a square crop of one photo, written as an
+opaque 1024px app icon and a 256px preview. iOS applies the corner mask.
 """
 from pathlib import Path
-import json
-from PIL import Image
+import json, sys
+from PIL import Image, ImageOps
 
-NAMES = '''Lion Tiger Leopard Wolf Fox Bear PolarBear Panda
-Elephant Rhino Giraffe Zebra Hippo Buffalo Moose Deer
-Orca HumpbackWhale BlueWhale Dolphin Manatee SeaTurtle Shark MantaRay
-Eagle Owl Kingfisher Toucan Crane Flamingo Macaw Penguin
-Frog Chameleon Spider StagBeetle Butterfly Dragonfly Seahorse Pufferfish'''.split()
-ROOT = Path(__file__).resolve().parents[2]
-ASSETS = ROOT / 'AnimalGuide/Assets.xcassets'
-# Every source is a standalone square image. Never crop to remove a border:
-# regenerate bad source artwork instead, preserving the animal's composition.
+# Name: (photo file stem, crop centre x, centre y as fractions of the photo,
+#        side as a fraction of the short edge; above 1 pads with black)
+CROPS = {
+    'Frog': ('ibxmzf11080291', .5, .62, .8),
+    'Buffalo': ('ibxmmw15829243', .458, .5, 1),
+    'Lion': ('ibxmab11076750', .6, .52, .95),
+    'Elephant': ('ibxmab09942913', .57, .5, 1),
+    'Bear': ('ibxmzf16145954', .52, .5, 1),
+    'Chimpanzee': ('ibxmmw15542616', .46, .5, 1),
+    'Steenbok': ('ibxmab11727821', .56, .5, 1),
+    'Horse': ('ibxmab04576798', .5, .5, 1),
+    'Chameleon': ('ibxmmw15503140', .485, .5, 1.14),
+    'Peacock': ('ibxmmw06967987', .5, .4, 1),
+    'Shoebill': ('ibxmab15337270', .5, .38, 1),
+    'Kingfisher': ('ibxmab15337388', .42, .5, .9),
+    'Hummingbird': ('ibxmzf11512289', .49, .5, .76),
+    'Puffin': ('ibxmzf16146221', .52, .5, 1),
+    'Grasshopper': ('ibxmmw05096766', .6, .5, 1),
+}
+PRIMARY = 'Frog'
+ASSETS = Path(__file__).resolve().parents[2] / 'AnimalGuide/Assets.xcassets'
 
-def export():
-    for name in NAMES:
-        tile = Image.open(Path(__file__).with_name('Artwork') / f'{name}.png').convert('RGB')
-        if tile.width != tile.height or tile.width < 1024:
-            raise ValueError(f'{name}: expected square artwork at least 1024px')
-        icon = tile.resize((1024,1024), Image.Resampling.LANCZOS)
-        folder = ASSETS / ('AppIcon.appiconset' if name == 'Frog' else f'AppIcon-{name}.appiconset')
+def crop(photo, cx, cy, side):
+    side *= min(photo.size)
+    x, y = cx * photo.width - side / 2, cy * photo.height - side / 2
+    if side <= min(photo.size):
+        x, y = max(0, min(x, photo.width - side)), max(0, min(y, photo.height - side))
+    return photo.crop((round(x), round(y), round(x + side), round(y + side)))
+
+def contents(images):
+    return json.dumps({'images': images, 'info': {'author': 'xcode', 'version': 1}}, indent=2) + '\n'
+
+def export(source, names):
+    for name in names:
+        stem, *box = CROPS[name]
+        photo = ImageOps.exif_transpose(Image.open(Path(source) / f'{stem}.jpg')).convert('RGB')
+        tile = crop(photo, *box)
+        folder = ASSETS / ('AppIcon.appiconset' if name == PRIMARY else f'AppIcon-{name}.appiconset')
         folder.mkdir(exist_ok=True)
-        icon.save(folder / f'{name}.png')
-        (folder/'Contents.json').write_text(json.dumps({'images':[{'filename':f'{name}.png','idiom':'universal','platform':'ios','size':'1024x1024'}], 'info':{'author':'xcode','version':1}},indent=2)+'\n')
+        tile.resize((1024, 1024), Image.Resampling.LANCZOS).save(folder / f'{name}.png')
+        (folder / 'Contents.json').write_text(contents([{'filename': f'{name}.png', 'idiom': 'universal', 'platform': 'ios', 'size': '1024x1024'}]))
         preview = ASSETS / 'IconPreviews' / f'AppIconPreview-{name}.imageset'
         preview.mkdir(exist_ok=True)
-        tile.resize((256,256), Image.Resampling.LANCZOS).save(preview/f'{name}.jpg', quality=95)
-        (preview/'Contents.json').write_text(json.dumps({'images':[{'filename':f'{name}.jpg','idiom':'universal'}],'info':{'author':'xcode','version':1}},indent=2)+'\n')
+        tile.resize((256, 256), Image.Resampling.LANCZOS).save(preview / f'{name}.jpg', quality=95)
+        (preview / 'Contents.json').write_text(contents([{'filename': f'{name}.jpg', 'idiom': 'universal'}]))
 
 if __name__ == '__main__':
-    export()
+    export(sys.argv[1], sys.argv[2:] or list(CROPS))

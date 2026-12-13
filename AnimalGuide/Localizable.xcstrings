@@ -1475,16 +1475,6 @@
         }
       }
     },
-    "Blue Whale": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blauwal"
-          }
-        }
-      }
-    },
     "Body length %@ or wingspan %@": {
       "localizations": {
         "de": {
@@ -1591,16 +1581,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vergräbt seine Eier in einem Hügel, der sie warm hält"
-          }
-        }
-      }
-    },
-    "Butterfly": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schmetterling"
           }
         }
       }
@@ -1758,12 +1738,12 @@
         }
       }
     },
-    "Cheetah": {
+    "Chimpanzee": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gepard"
+            "value": "Schimpanse"
           }
         }
       }
@@ -2098,16 +2078,6 @@
         }
       }
     },
-    "Crane": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kranich"
-          }
-        }
-      }
-    },
     "Critically Endangered": {
       "localizations": {
         "de": {
@@ -2184,16 +2154,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datum"
-          }
-        }
-      }
-    },
-    "Deer": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hirsch"
           }
         }
       }
@@ -2338,16 +2298,6 @@
         }
       }
     },
-    "Dolphin": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delfin"
-          }
-        }
-      }
-    },
     "Domed nest": {
       "localizations": {
         "de": {
@@ -2478,16 +2428,6 @@
         }
       }
     },
-    "Dragonfly": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Libelle"
-          }
-        }
-      }
-    },
     "Dry": {
       "localizations": {
         "de": {
@@ -2514,16 +2454,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dung und verrottende Stoffe"
-          }
-        }
-      }
-    },
-    "Eagle": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adler"
           }
         }
       }
@@ -2952,16 +2882,6 @@
         }
       }
     },
-    "Flamingo": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flamingo"
-          }
-        }
-      }
-    },
     "Flooded grassland": {
       "localizations": {
         "de": {
@@ -3028,16 +2948,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Fox": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fuchs"
           }
         }
       }
@@ -3112,16 +3022,6 @@
         }
       }
     },
-    "Giraffe": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giraffe"
-          }
-        }
-      }
-    },
     "Gives birth to live young": {
       "localizations": {
         "de": {
@@ -3142,12 +3042,12 @@
         }
       }
     },
-    "Gorilla": {
+    "Grasshopper": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gorilla"
+            "value": "Heuschrecke"
           }
         }
       }
@@ -3302,16 +3202,6 @@
         }
       }
     },
-    "Hippo": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flusspferd"
-          }
-        }
-      }
-    },
     "Hole it digs itself": {
       "localizations": {
         "de": {
@@ -3328,6 +3218,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Streifgebiet"
+          }
+        }
+      }
+    },
+    "Horse": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pferd"
           }
         }
       }
@@ -3352,12 +3252,12 @@
         }
       }
     },
-    "Humpback Whale": {
+    "Hummingbird": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buckelwal"
+            "value": "Kolibri"
           }
         }
       }
@@ -3732,16 +3632,6 @@
         }
       }
     },
-    "Leopard": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leopard"
-          }
-        }
-      }
-    },
     "LepTraits 1.0 (butterfly wingspans)": {
       "localizations": {
         "de": {
@@ -3808,16 +3698,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Helle Morphe"
-          }
-        }
-      }
-    },
-    "Lilac-breasted Roller": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gabelracke"
           }
         }
       }
@@ -3892,16 +3772,6 @@
         }
       }
     },
-    "Macaw": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ara"
-          }
-        }
-      }
-    },
     "Male": {
       "localizations": {
         "de": {
@@ -3972,32 +3842,12 @@
         }
       }
     },
-    "Manatee": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seekuh"
-          }
-        }
-      }
-    },
     "Mangroves": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Mangroven"
-          }
-        }
-      }
-    },
-    "Manta Ray": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantarochen"
           }
         }
       }
@@ -4058,16 +3908,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mittel"
-          }
-        }
-      }
-    },
-    "Meerkat": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erdmännchen"
           }
         }
       }
@@ -4171,16 +4011,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weichtiere"
-          }
-        }
-      }
-    },
-    "Moose": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elch"
           }
         }
       }
@@ -4910,16 +4740,6 @@
         }
       }
     },
-    "Orca": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Orca"
-          }
-        }
-      }
-    },
     "Order": {
       "localizations": {
         "de": {
@@ -4960,32 +4780,12 @@
         }
       }
     },
-    "Owl": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eule"
-          }
-        }
-      }
-    },
     "PanTHERIA (mammals)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "PanTHERIA (Säugetiere)"
-          }
-        }
-      }
-    },
-    "Panda": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Panda"
           }
         }
       }
@@ -5010,12 +4810,12 @@
         }
       }
     },
-    "Penguin": {
+    "Peacock": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pinguin"
+            "value": "Pfau"
           }
         }
       }
@@ -5180,16 +4980,6 @@
         }
       }
     },
-    "Polar Bear": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eisbär"
-          }
-        }
-      }
-    },
     "Pollen": {
       "localizations": {
         "de": {
@@ -5251,12 +5041,12 @@
         }
       }
     },
-    "Pufferfish": {
+    "Puffin": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kugelfisch"
+            "value": "Papageitaucher"
           }
         }
       }
@@ -5551,16 +5341,6 @@
         }
       }
     },
-    "Rhino": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nashorn"
-          }
-        }
-      }
-    },
     "Rivers": {
       "localizations": {
         "de": {
@@ -5731,32 +5511,12 @@
         }
       }
     },
-    "Sea Turtle": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meeresschildkröte"
-          }
-        }
-      }
-    },
     "Sea and reefs": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Meer und Riffe"
-          }
-        }
-      }
-    },
-    "Seahorse": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seepferdchen"
           }
         }
       }
@@ -5922,22 +5682,22 @@
         }
       }
     },
-    "Shark": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hai"
-          }
-        }
-      }
-    },
     "Shiny or Metallic": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Glänzend oder metallisch"
+          }
+        }
+      }
+    },
+    "Shoebill": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schuhschnabel"
           }
         }
       }
@@ -6557,16 +6317,6 @@
         }
       }
     },
-    "Spider": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spinne"
-          }
-        }
-      }
-    },
     "Spots": {
       "localizations": {
         "de": {
@@ -6587,22 +6337,22 @@
         }
       }
     },
-    "Stag Beetle": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hirschkäfer"
-          }
-        }
-      }
-    },
     "Stays all year": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bleibt das ganze Jahr"
+          }
+        }
+      }
+    },
+    "Steenbok": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steinböckchen"
           }
         }
       }
@@ -6897,16 +6647,6 @@
         }
       }
     },
-    "Tiger": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiger"
-          }
-        }
-      }
-    },
     "Time of Day": {
       "localizations": {
         "de": {
@@ -6923,16 +6663,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Winzig"
-          }
-        }
-      }
-    },
-    "Toucan": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tukan"
           }
         }
       }
@@ -7450,16 +7180,6 @@
         }
       }
     },
-    "Wolf": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wolf"
-          }
-        }
-      }
-    },
     "Woodland": {
       "localizations": {
         "de": {
@@ -7566,16 +7286,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Liste wird über iCloud abgeglichen"
-          }
-        }
-      }
-    },
-    "Zebra": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zebra"
           }
         }
       }

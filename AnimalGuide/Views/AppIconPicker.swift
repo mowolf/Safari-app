@@ -1,49 +1,24 @@
 import SwiftUI
 import UIKit
 
-/// Illustrated home screen icons generated as full-bleed square artwork. The frog is the
-/// primary icon; the others are alternate icon sets named `AppIcon-<Name>`.
+/// Home screen icons cropped from the owner's wildlife photos. The frog is the primary icon;
+/// the others are alternate icon sets named `AppIcon-<Name>`.
 enum AppIconChoice: String, CaseIterable, Identifiable {
     case frog = "Frog"
-    case lion = "Lion"
-    case tiger = "Tiger"
-    case leopard = "Leopard"
-    case wolf = "Wolf"
-    case fox = "Fox"
-    case bear = "Bear"
-    case polarBear = "PolarBear"
-    case panda = "Panda"
-    case elephant = "Elephant"
-    case rhino = "Rhino"
-    case giraffe = "Giraffe"
-    case zebra = "Zebra"
-    case hippo = "Hippo"
     case buffalo = "Buffalo"
-    case moose = "Moose"
-    case deer = "Deer"
-    case orca = "Orca"
-    case humpbackWhale = "HumpbackWhale"
-    case blueWhale = "BlueWhale"
-    case dolphin = "Dolphin"
-    case manatee = "Manatee"
-    case seaTurtle = "SeaTurtle"
-    case shark = "Shark"
-    case mantaRay = "MantaRay"
-    case eagle = "Eagle"
-    case owl = "Owl"
-    case kingfisher = "Kingfisher"
-    case toucan = "Toucan"
-    case crane = "Crane"
-    case flamingo = "Flamingo"
-    case macaw = "Macaw"
-    case penguin = "Penguin"
+    case lion = "Lion"
+    case elephant = "Elephant"
+    case bear = "Bear"
+    case chimpanzee = "Chimpanzee"
+    case steenbok = "Steenbok"
+    case horse = "Horse"
     case chameleon = "Chameleon"
-    case spider = "Spider"
-    case stagBeetle = "StagBeetle"
-    case butterfly = "Butterfly"
-    case dragonfly = "Dragonfly"
-    case seahorse = "Seahorse"
-    case pufferfish = "Pufferfish"
+    case peacock = "Peacock"
+    case shoebill = "Shoebill"
+    case kingfisher = "Kingfisher"
+    case hummingbird = "Hummingbird"
+    case puffin = "Puffin"
+    case grasshopper = "Grasshopper"
 
     var id: String { rawValue }
 
@@ -59,46 +34,21 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .lion: String(localized: "Lion")
-        case .tiger: String(localized: "Tiger")
-        case .leopard: String(localized: "Leopard")
-        case .wolf: String(localized: "Wolf")
-        case .fox: String(localized: "Fox")
-        case .bear: String(localized: "Bear")
-        case .polarBear: String(localized: "Polar Bear")
-        case .panda: String(localized: "Panda")
-        case .elephant: String(localized: "Elephant")
-        case .rhino: String(localized: "Rhino")
-        case .giraffe: String(localized: "Giraffe")
-        case .zebra: String(localized: "Zebra")
-        case .hippo: String(localized: "Hippo")
-        case .buffalo: String(localized: "Buffalo")
-        case .moose: String(localized: "Moose")
-        case .deer: String(localized: "Deer")
-        case .orca: String(localized: "Orca")
-        case .humpbackWhale: String(localized: "Humpback Whale")
-        case .blueWhale: String(localized: "Blue Whale")
-        case .dolphin: String(localized: "Dolphin")
-        case .manatee: String(localized: "Manatee")
-        case .seaTurtle: String(localized: "Sea Turtle")
-        case .shark: String(localized: "Shark")
-        case .mantaRay: String(localized: "Manta Ray")
-        case .eagle: String(localized: "Eagle")
-        case .owl: String(localized: "Owl")
-        case .kingfisher: String(localized: "Kingfisher")
-        case .toucan: String(localized: "Toucan")
-        case .crane: String(localized: "Crane")
-        case .flamingo: String(localized: "Flamingo")
-        case .macaw: String(localized: "Macaw")
-        case .penguin: String(localized: "Penguin")
         case .frog: String(localized: "Frog")
+        case .buffalo: String(localized: "Buffalo")
+        case .lion: String(localized: "Lion")
+        case .elephant: String(localized: "Elephant")
+        case .bear: String(localized: "Bear")
+        case .chimpanzee: String(localized: "Chimpanzee")
+        case .steenbok: String(localized: "Steenbok")
+        case .horse: String(localized: "Horse")
         case .chameleon: String(localized: "Chameleon")
-        case .spider: String(localized: "Spider")
-        case .stagBeetle: String(localized: "Stag Beetle")
-        case .butterfly: String(localized: "Butterfly")
-        case .dragonfly: String(localized: "Dragonfly")
-        case .seahorse: String(localized: "Seahorse")
-        case .pufferfish: String(localized: "Pufferfish")
+        case .peacock: String(localized: "Peacock")
+        case .shoebill: String(localized: "Shoebill")
+        case .kingfisher: String(localized: "Kingfisher")
+        case .hummingbird: String(localized: "Hummingbird")
+        case .puffin: String(localized: "Puffin")
+        case .grasshopper: String(localized: "Grasshopper")
         }
     }
 
@@ -126,7 +76,7 @@ struct AppIconRow: View {
         .task {
             let name = UIApplication.shared.alternateIconName
             current = AppIconChoice(alternateIconName: name)
-            // Removed photographic icons fall back to the primary frog.
+            // Removed icons fall back to the primary frog.
             if name != nil && !AppIconChoice.allCases.contains(where: { $0.alternateIconName == name }) {
                 try? await UIApplication.shared.setAlternateIconName(nil)
             }
