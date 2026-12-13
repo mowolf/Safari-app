@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Takes the App Store screenshots in the simulator: iPhone 6.9" and iPad 13", English and German.
+# The app is built with the SCREENSHOTS condition (AnimalGuide/Data/ScreenshotMode.swift): a sample
+# Kenya life list in memory, and the start screen chosen by launch arguments.
+#
+# appstore/screenshots/take.sh [iphone|ipad]…   (default: both)
+set -euo pipefail
+cd "$(dirname "$0")"
+REPO=$(cd ../.. && pwd)
+DD=${DERIVED_DATA:-$TMPDIR/animalguide-screenshots}
+
+udid() { xcrun simctl list devices available -j | python3 -c "import json, sys
+name = sys.argv[1]
+print(next(d['udid'] for ds in json.load(sys.stdin)['devices'].values() for d in ds if d['name'] == name))" "$1"; }
+
+shot() { # shot <udid> <lang> <file> <wait> [launch arguments]
+    local udid=$1 lang=$2 file=$3 wait=$4; shift 4
+    local locale=en_US; [ "$lang" = de ] && locale=de_DE
+    xcrun simctl launch --terminate-running-process "$udid" com.mowolf.AnimalGuide \
+        -AppleLanguages "($lang)" -AppleLocale $locale -didShowOnboarding YES -selectedRegionIDs country:KE "$@" >/dev/null
+    sleep "$wait"
+    xcrun simctl io "$udid" screenshot "$file" >/dev/null 2>&1
+    echo "$file"
+}
+
+[ $# -gt 0 ] || set -- iphone ipad
+for device in "$@"; do
+    case $device in
+        iphone) udid=$(udid "iPhone 18 Pro Max");;
+        ipad) udid=$(udid "iPad Pro 13-inch (M5)");;
+        *) echo "unknown device: $device" >&2; exit 1;;
+    esac
+    xcodebuild build -project "$REPO/AnimalGuide.xcodeproj" -scheme AnimalGuide -configuration Debug \
+        -destination "id=$udid" -derivedDataPath "$DD" -quiet \
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) DEBUG SCREENSHOTS' CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+    xcrun simctl boot "$udid" 2>/dev/null || true
+    xcrun simctl bootstatus "$udid" >/dev/null
+    xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+        --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+    xcrun simctl install "$udid" "$DD/Build/Products/Debug-iphonesimulator/AnimalGuide.app"
+    for lang in en de; do
+        out=$lang/$device; mkdir -p "$out"
+        shot "$udid" $lang "$out/1-explore.png" 20 -screenshotTab explore
+        shot "$udid" $lang "$out/2-animal.png" 20 -screenshotTab explore -screenshotAnimal 43694
+        shot "$udid" $lang "$out/3-identify.png" 12 -screenshotTab identify
+        shot "$udid" $lang "$out/4-life-list.png" 12 -screenshotTab lifeList
+        shot "$udid" $lang "$out/5-app-icons.png" 12 -screenshotTab explore -screenshotIcons YES
+    done
+done

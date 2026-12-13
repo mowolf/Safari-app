@@ -33,12 +33,15 @@ sighting notes and photos.
 - **App Store Connect listing:** texts, settings and the remaining steps are in
   [`appstore/README.md`](appstore/README.md).
 - **CloudKit schema in production.** TestFlight and App Store builds use the production
-  CloudKit environment, which only accepts record types that were deployed there. Run a debug
-  build once from Xcode on a device signed in to iCloud (creates the schema in development),
-  then deploy it in the CloudKit Console (iCloud.com.mowolf.AnimalGuide → Deploy Schema Changes).
-  Do this again after model changes (tags and sighting photos added new record types).
-- **Screenshots** for iPhone and iPad (13"), including the widget and the icon picker. In App Store
-  Connect, keep *Make this app available on Mac* (Apple silicon) enabled under Pricing and Availability.
+  CloudKit environment, which only accepts record types and fields deployed there; anything
+  missing fails with "Failed to modify some records". Development only learns a field once a
+  record with a value for it is saved, so the full schema is kept in `CloudKit/schema.ckdb`:
+  `xcrun cktool import-schema --team-id A6XJ4R7PFK --container-id iCloud.com.mowolf.AnimalGuide
+  --environment development --file CloudKit/schema.ckdb`, then CloudKit Console → Deploy Schema
+  Changes. Add new model properties there too (Bool/Int → INT64, Double → DOUBLE, Date →
+  TIMESTAMP, String/UUID/to-one → STRING, Data → BYTES plus `<name>_ckAsset` ASSET).
+
+- In App Store Connect, keep *Make this app available on Mac* (Apple silicon) enabled under Pricing and Availability.
 - **Photo licences.** Animal photos are loaded from iNaturalist with the photographer's licence;
   some are CC BY-NC. Keep the app free (or switch to commercially licensed photos) and credit
   iNaturalist in the App Store description. The credit on the animal page is cut to one line.

@@ -1,0 +1,110 @@
+DEFINE SCHEMA
+
+    RECORD TYPE CD_AnimalTag (
+        CD_colorName    STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_createdAt    TIMESTAMP QUERYABLE SORTABLE,
+        CD_entityName   STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_isWishlist   INT64 QUERYABLE SORTABLE,
+        CD_name         STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_symbol       STRING QUERYABLE SEARCHABLE SORTABLE,
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_SeenAnimal (
+        CD_commonName     STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_entityName     STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_groupRawValue  STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_scientificName STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_seenAt         TIMESTAMP QUERYABLE SORTABLE,
+        CD_taxonID        INT64 QUERYABLE SORTABLE,
+        "___createTime"   TIMESTAMP,
+        "___createdBy"    REFERENCE,
+        "___etag"         STRING,
+        "___modTime"      TIMESTAMP,
+        "___modifiedBy"   REFERENCE,
+        "___recordID"     REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_Sighting (
+        CD_animal              STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_backupID            STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_createdAt           TIMESTAMP QUERYABLE SORTABLE,
+        CD_date                TIMESTAMP QUERYABLE SORTABLE,
+        CD_entityName          STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_needsIdentification INT64 QUERYABLE SORTABLE,
+        CD_countryCode         STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_location            STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_latitude            DOUBLE QUERYABLE SORTABLE,
+        CD_longitude           DOUBLE QUERYABLE SORTABLE,
+        CD_notes               STRING QUERYABLE SEARCHABLE SORTABLE,
+        "___createTime"        TIMESTAMP,
+        "___createdBy"         REFERENCE,
+        "___etag"              STRING,
+        "___modTime"           TIMESTAMP,
+        "___modifiedBy"        REFERENCE,
+        "___recordID"          REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_SightingPhoto (
+        CD_createdAt         TIMESTAMP QUERYABLE SORTABLE,
+        CD_entityName        STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_imageData         BYTES,
+        CD_imageData_ckAsset ASSET,
+        CD_sighting          STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_thumbnailData     BYTES,
+        CD_thumbnailData_ckAsset ASSET,
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_TagMembership (
+        CD_addedAt          TIMESTAMP QUERYABLE SORTABLE,
+        CD_commonName       STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_entityName       STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_groupRawValue    STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_scientificName   STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_tag              STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_taxonID          INT64 QUERYABLE SORTABLE,
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Users (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        roles           LIST<INT64>,
+        GRANT WRITE TO "_creator",
+        GRANT READ TO "_world"
+    );

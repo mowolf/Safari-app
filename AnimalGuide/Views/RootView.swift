@@ -9,6 +9,9 @@ struct RootView: View {
     private enum TabID: Hashable { case explore, identify, lifeList }
 
     @Environment(AnimalLibrary.self) private var library
+    #if SCREENSHOTS
+    @Environment(\.modelContext) private var modelContext
+    #endif
     @State private var selectedTab = TabID.explore
     @State private var pendingAnimalLink: AnimalLink?
     @State private var presentedAnimalLink: AnimalLink?
@@ -56,6 +59,20 @@ struct RootView: View {
                 .updatesWidgetSnapshot()
                 .maintainsTags()
                 .showsOnboardingOnFirstLaunch()
+                #if SCREENSHOTS
+                .task {
+                    await ScreenshotMode.seed(modelContext, library: library)
+                    selectedTab = switch ScreenshotMode.tab {
+                    case "identify": .identify
+                    case "lifeList": .lifeList
+                    default: .explore
+                    }
+                    if let id = ScreenshotMode.animal { pendingAnimalLink = AnimalLink(url: URL(string: "animalguide://animal/\(id)")!) }
+                }
+                .sheet(isPresented: .constant(ScreenshotMode.showsIcons)) {
+                    NavigationStack { AppIconPicker(current: .constant(.lion)) }
+                }
+                #endif
             }
         }
         .onOpenURL { url in

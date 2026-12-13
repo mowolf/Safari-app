@@ -26,6 +26,9 @@ struct AnimalGuideApp: App {
     /// group container and the existing life list would no longer be found.
     private static func makeContainer() -> ModelContainer {
         let schema = Schema([SeenAnimal.self, Sighting.self, SightingPhoto.self, AnimalTag.self, TagMembership.self])
+        #if SCREENSHOTS
+        return ScreenshotMode.makeContainer(schema: schema)
+        #endif
         do {
             return try ModelContainer(for: schema, configurations: ModelConfiguration(
                 schema: schema, groupContainer: .none, cloudKitDatabase: .automatic))

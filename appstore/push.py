@@ -71,7 +71,7 @@ FREQUENCY = {"alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulat
              "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity",
              "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic"}
 SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride",
-        "developerAgeRatingInfoUrl"}
+        "developerAgeRatingInfoUrl", "gracRatingClassificationNumber"}
 rating = get(f"/v1/appInfos/{info['id']}/ageRatingDeclaration")
 none = {k: "NONE" if k in FREQUENCY else False for k in rating["attributes"] if k not in SKIP}
 ok(*call("PATCH", f"/v1/ageRatingDeclarations/{rating['id']}", {"data": {
@@ -105,15 +105,17 @@ if status == 200 and res["data"]:
         review["contactPhone"] = os.environ["REVIEW_PHONE"]
     ok(*call("PATCH", f"/v1/appStoreReviewDetails/{res['data']['id']}", {"data": {
         "type": "appStoreReviewDetails", "id": res["data"]["id"], "attributes": review}}), "review details")
+elif not os.environ.get("REVIEW_PHONE"):
+    print("✗ review details skipped: App Store Connect requires a phone number, set REVIEW_PHONE='+49 …'")
 else:
-    if os.environ.get("REVIEW_PHONE"):
-        review["contactPhone"] = os.environ["REVIEW_PHONE"]
+    review["contactPhone"] = os.environ["REVIEW_PHONE"]
     ok(*call("POST", "/v1/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": review,
         "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": version["id"]}}}}}),
        "review details (new)")
 
 # Price: free, based on the United States
-if call("GET", f"/v1/apps/{APP}/appPriceSchedule")[0] != 200:
+status, prices = call("GET", f"/v1/appPriceSchedules/{APP}/manualPrices")
+if status != 200 or not prices["data"]:
     points = get(f"/v1/apps/{APP}/appPricePoints?filter[territory]=USA&limit=200")
     free = next(p for p in points if float(p["attributes"]["customerPrice"]) == 0)
     ok(*call("POST", "/v1/appPriceSchedules", {

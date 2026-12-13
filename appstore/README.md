@@ -53,13 +53,13 @@ REVIEW_PHONE='+49 …' /tmp/asc/bin/python appstore/push.py              # texts
 1. - [ ] **Widget and iCloud build.** `APP_CAPABILITIES` is `enabled` since 13 Dec 2026; builds up to 117
      were made before and have no widget or sync. Submit a build made after that (check the
      TestFlight workflow summary for "Built without widget" – it must not be there).
-2. - [ ] **CloudKit schema deployed to production** (see `TODO.md`), otherwise sync fails in the App Store build.
+2. - [ ] **CloudKit schema deployed to production** with all record types (`CloudKit/schema.ckdb`, see `TODO.md`), otherwise sync fails in the App Store build.
 3. - [ ] Website pages live: privacy and support URLs above return the pages.
 4. - [ ] `push.py` run: texts (EN + DE), categories, content rights, age rating, copyright, URLs,
      review details, free price, availability.
 5. - [ ] **App Privacy** (by hand, no API): "Data Not Collected", then *Publish* (`app-privacy.md`).
-6. - [ ] **Screenshots**: iPhone 6.9" (1320 × 2868) and iPad 13" (2064 × 2752), EN + DE, including the
-     widget and the icon picker. Not made yet.
+6. - [x] **Screenshots**: iPhone 6.9" (1320 × 2868) and iPad 13" (2064 × 2752), EN + DE:
+     `screenshots/take.sh` (simulator), then `python3 screenshots/upload.py` (replaces the uploaded ones).
 7. - [ ] **Build** selected on the version page (`push.py --build N`).
 8. - [ ] **EU trader status** (Business → Digital Services Act). A free app without payments can declare
      *not a trader*; otherwise address, phone and e-mail are shown on the product page.
