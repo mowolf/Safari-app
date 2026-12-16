@@ -579,28 +579,83 @@ struct AnimalShareButton: View {
     }
 }
 
-/// Copies "Wolf (Canis lupus)" to the clipboard; the icon turns into a check for a moment.
+/// Copies "Wolf (Canis lupus)" to the clipboard, in a language picked from a menu: the
+/// page's name first, then English and the other languages the catalog has a name in.
+/// The icon turns into a check for a moment.
 struct AnimalCopyNameButton: View {
     let animal: Animal
+    @Environment(AnimalLibrary.self) private var library
+    @State private var names: [String: String] = [:]
     @State private var copiedID: Int?
+
+    private struct Choice: Identifiable {
+        let id: String
+        let language: String
+        let name: String
+    }
+
+    /// The displayed name, then English, then the rest by language name; each name once.
+    private var choices: [Choice] {
+        let shownCode = animal.localName != nil ? ContentLanguage.preferred : "en"
+        var seen: Set<String> = []
+        var result: [Choice] = []
+        func add(_ code: String, _ name: String?) {
+            guard let name, !name.isEmpty, seen.insert(name).inserted else { return }
+            result.append(Choice(id: code, language: Self.languageName(code), name: name))
+        }
+        add(shownCode, animal.commonName)
+        add("en", names["en"] ?? animal.englishName)
+        let rest = names.filter { $0.key != "en" && $0.key != shownCode }
+            .map { (code: $0.key, language: Self.languageName($0.key), name: $0.value) }
+            .sorted { $0.language.localizedStandardCompare($1.language) == .orderedAscending }
+        for entry in rest { add(entry.code, entry.name) }
+        return result
+    }
 
     var body: some View {
         let copied = copiedID == animal.id
-        Button {
-            UIPasteboard.general.string = animal.nameWithScientificName
-            copiedID = animal.id
+        Menu {
+            Section("Copy Name") {
+                ForEach(choices) { choice in
+                    Button {
+                        copy("\(choice.name) (\(animal.scientificName))")
+                    } label: {
+                        Text(verbatim: choice.name)
+                        Text(verbatim: choice.language)
+                    }
+                }
+                Button {
+                    copy(animal.scientificName)
+                } label: {
+                    Text(verbatim: animal.scientificName)
+                    Text("Scientific Name")
+                }
+            }
         } label: {
             Label(copied ? "Name Copied" : "Copy Name", systemImage: copied ? "checkmark" : "doc.on.doc")
                 .contentTransition(.symbolEffect(.replace))
         }
         .sensoryFeedback(.success, trigger: copiedID) { _, new in new != nil }
+        .task(id: animal.id) {
+            names = (try? await library.names(for: animal)) ?? [:]
+        }
         .task(id: copiedID) {
             guard copiedID != nil else { return }
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled else { return }
             withAnimation { copiedID = nil }
         }
-        .accessibilityHint(Text(verbatim: animal.nameWithScientificName))
+    }
+
+    private func copy(_ text: String) {
+        UIPasteboard.general.string = text
+        copiedID = animal.id
+    }
+
+    /// "German", "Chinese, Simplified" for the catalog's codes ("de", "zh-Hans").
+    private static func languageName(_ code: String) -> String {
+        (Locale.current.localizedString(forIdentifier: code)
+            ?? Locale.current.localizedString(forLanguageCode: code))?.localizedCapitalized ?? code
     }
 }
 

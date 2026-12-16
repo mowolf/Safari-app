@@ -29,12 +29,6 @@ struct Animal: Identifiable, Hashable, Sendable {
     var displayName: String { commonName ?? scientificName }
     var hasCommonName: Bool { commonName != nil }
 
-    /// "Wolf (Canis lupus)", or the scientific name alone, for copying.
-    var nameWithScientificName: String {
-        guard let commonName else { return scientificName }
-        return "\(commonName) (\(scientificName))"
-    }
-
     var iNaturalistURL: URL {
         URL(string: "https://www.inaturalist.org/taxa/\(id)")!
     }
