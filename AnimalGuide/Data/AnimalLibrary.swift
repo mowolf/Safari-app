@@ -84,6 +84,11 @@ final class AnimalLibrary {
         try await database?.names(for: animal.id) ?? [:]
     }
 
+    /// Other names of every taxon (app language and English), for matching searches.
+    func searchableNameVariants() async -> [Int: String] {
+        (try? await database?.searchableNameVariants()) ?? [:]
+    }
+
     /// The animal's other names besides the preferred one, by language code.
     func nameVariants(for animal: Animal) async throws -> [String: [String]] {
         try await database?.nameVariants(for: animal.id) ?? [:]

@@ -49,6 +49,8 @@ final class RegionCatalog {
     @ObservationIgnored private var nameRanks: [Int: Int]?
     /// The text the search field matches, joined once per animal.
     @ObservationIgnored private var searchKeys: [Int: String]?
+    /// Other names (e.g. "Aaskrähe" for the Rabenkrähe), added to the search keys.
+    @ObservationIgnored private var nameVariants: [Int: String] = [:]
     @ObservationIgnored private var library: AnimalLibrary?
 
     init(regions: [Region]) {
@@ -97,6 +99,7 @@ final class RegionCatalog {
                 return $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
             }
             endemicCount = animals.lazy.filter { self.isEndemic($0) }.count
+            nameVariants = await library.searchableNameVariants()
             nodeCache = [:]
             nameRanks = nil
             searchKeys = nil
@@ -138,7 +141,9 @@ final class RegionCatalog {
     /// Whether the search field's `query` (trimmed, not empty) matches the animal's names or taxonomy.
     func matchesSearch(_ animal: Animal, query: String) -> Bool {
         let keys = searchKeys ?? {
-            let keys = Dictionary(animals.map { ($0.id, $0.searchKey) }, uniquingKeysWith: { first, _ in first })
+            let keys = Dictionary(animals.map { animal in
+                (animal.id, nameVariants[animal.id].map { animal.searchKey + " " + $0 } ?? animal.searchKey)
+            }, uniquingKeysWith: { first, _ in first })
             searchKeys = keys
             return keys
         }()

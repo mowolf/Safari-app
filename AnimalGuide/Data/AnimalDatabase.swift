@@ -256,6 +256,10 @@ actor AnimalDatabase {
 
     /// Local catalog search for attaching an animal to a sighting without a network connection.
     func searchAnimals(named name: String) throws -> [Animal] {
+        // Other names too, e.g. "Aaskrähe" finds the Rabenkrähe.
+        let variantMatch = hasNameVariants
+            ? "OR t.id IN (SELECT taxon_id FROM vernacular_variant WHERE language IN (?2, 'en') AND instr(lower(name), lower(?1)) > 0)"
+            : ""
         try query("""
             SELECT \(animalColumns)
             FROM taxon t
@@ -263,6 +267,7 @@ actor AnimalDatabase {
             WHERE instr(lower(t.scientific_name), lower(?1)) > 0
                OR instr(lower(t.common_name), lower(?1)) > 0
                OR instr(lower(v.name), lower(?1)) > 0
+               \(variantMatch)
             ORDER BY
                 CASE WHEN lower(?1) IN (lower(t.scientific_name), lower(t.common_name), lower(v.name))
                      THEN 0 ELSE 1 END,
@@ -420,6 +425,16 @@ actor AnimalDatabase {
             SELECT language, name FROM vernacular_variant WHERE taxon_id = ?1 ORDER BY language, position
             """, bindings: [.int(taxonID)]) { ($0.string(0), $0.string(1)) }
         return Dictionary(grouping: rows, by: \.0).mapValues { $0.map(\.1) }
+    }
+
+    /// Every taxon's other names in the app's language and English, joined with spaces, so a
+    /// search for "Aaskrähe" also finds the Rabenkrähe.
+    func searchableNameVariants() throws -> [Int: String] {
+        guard hasNameVariants else { return [:] }
+        let rows = try query(
+            "SELECT taxon_id, group_concat(name, ' ') FROM vernacular_variant WHERE language IN (?1, 'en') GROUP BY taxon_id",
+            bindings: [.text(languageCode)]) { ($0.int(0), $0.string(1)) }
+        return Dictionary(rows, uniquingKeysWith: { first, _ in first })
     }
 
     /// Wikipedia article titles of a taxon by language code ("en": "Lion", "de": "Löwe").
