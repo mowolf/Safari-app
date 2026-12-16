@@ -260,7 +260,7 @@ actor AnimalDatabase {
         let variantMatch = hasNameVariants
             ? "OR t.id IN (SELECT taxon_id FROM vernacular_variant WHERE language IN (?2, 'en') AND instr(lower(name), lower(?1)) > 0)"
             : ""
-        try query("""
+        return try query("""
             SELECT \(animalColumns)
             FROM taxon t
             LEFT JOIN vernacular_name v ON v.taxon_id = t.id AND v.language = ?2
