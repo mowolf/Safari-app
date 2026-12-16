@@ -86,6 +86,9 @@ struct AnimalPagerView: View {
         .toolbar {
             if let currentAnimal {
                 ToolbarItem(placement: .topBarTrailing) {
+                    AnimalCopyNameButton(animal: currentAnimal)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     AnimalShareButton(animal: currentAnimal)
                         .id(currentAnimal.id)
                 }

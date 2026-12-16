@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 struct AnimalDetailView: View {
     let animal: Animal
@@ -100,6 +101,9 @@ struct AnimalDetailView: View {
         }
         .toolbar {
             if showsToolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    AnimalCopyNameButton(animal: animal)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     AnimalShareButton(animal: animal)
                 }
@@ -572,6 +576,31 @@ struct AnimalShareButton: View {
                 Label("Share Animal", systemImage: "square.and.arrow.up")
             }
         }
+    }
+}
+
+/// Copies "Wolf (Canis lupus)" to the clipboard; the icon turns into a check for a moment.
+struct AnimalCopyNameButton: View {
+    let animal: Animal
+    @State private var copiedID: Int?
+
+    var body: some View {
+        let copied = copiedID == animal.id
+        Button {
+            UIPasteboard.general.string = animal.nameWithScientificName
+            copiedID = animal.id
+        } label: {
+            Label(copied ? "Name Copied" : "Copy Name", systemImage: copied ? "checkmark" : "doc.on.doc")
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .sensoryFeedback(.success, trigger: copiedID) { _, new in new != nil }
+        .task(id: copiedID) {
+            guard copiedID != nil else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            withAnimation { copiedID = nil }
+        }
+        .accessibilityHint(Text(verbatim: animal.nameWithScientificName))
     }
 }
 

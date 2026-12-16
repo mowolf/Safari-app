@@ -2018,6 +2018,16 @@
         }
       }
     },
+    "Copy Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen kopieren"
+          }
+        }
+      }
+    },
     "Could Not Change Icon": {
       "localizations": {
         "de": {
@@ -4091,6 +4101,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "Name Copied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name kopiert"
           }
         }
       }
