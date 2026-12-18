@@ -313,10 +313,13 @@ def prepare(args) -> None:
             FROM taxon t
             JOIN taxon_wiki w ON w.taxon_id = t.id AND w.language = 'en'
             ORDER BY t.observation_count DESC""").fetchall()
+    groups = set(args.groups.split(",")) if args.groups else None
     entries = []
     for tid, name, common, group in rows:
         if len(entries) >= args.count:
             break
+        if groups and group not in groups:
+            continue
         path = articles / f"{tid}.json"
         if tid in skip or not path.exists():
             continue
@@ -463,6 +466,7 @@ def main() -> None:
     pp.add_argument("--count", type=int, default=500)
     pp.add_argument("--scope", help='Top animals of every region of a kind, e.g. "continent=1000,country=500"')
     pp.add_argument("--region", help="Order by observations in this region (e.g. country:TH, continent:asia) and take its top --count animals")
+    pp.add_argument("--groups", help="Only these iconic groups, e.g. Insecta,Arachnida,Mollusca,OtherAnimalia")
     pp.add_argument("--batch", type=int, default=12, help="At most this many animals per batch")
     pp.add_argument("--batch-words", type=int, default=15000, help="At most this many words per batch")
     for name in ("check", "merge"):
