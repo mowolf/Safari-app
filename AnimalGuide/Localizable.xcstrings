@@ -4820,6 +4820,26 @@
         }
       }
     },
+    "Pause Animal Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tierstimme pausieren"
+          }
+        }
+      }
+    },
+    "Pause Recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme pausieren"
+          }
+        }
+      }
+    },
     "Peacock": {
       "localizations": {
         "de": {

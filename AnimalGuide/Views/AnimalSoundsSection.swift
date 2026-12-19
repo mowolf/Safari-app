@@ -62,21 +62,22 @@ struct AnimalSoundsSection: View {
                 playback.toggle(sound, taxonID: taxonID)
             } label: {
                 Group {
-                    if isActive && !playback.isPlaying {
+                    if isActive && playback.isLoading {
                         ProgressView()
                     } else {
-                        Image(systemName: isActive ? "stop.circle.fill" : "play.circle.fill")
+                        Image(systemName: isActive && playback.isPlaying ? "pause.circle.fill" : "play.circle.fill")
                             .font(.title)
+                            .contentTransition(.symbolEffect(.replace))
                     }
                 }
                 .frame(width: 44, height: 44)
                 .overlay {
-                    if isActive && playback.isPlaying { PlaybackProgressRing() }
+                    if isActive && playback.hasStarted { PlaybackProgressRing() }
                 }
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.accentColor)
-            .accessibilityLabel(isActive ? Text("Stop Recording") : Text("Play Recording"))
+            .accessibilityLabel(isActive && playback.isPlaying ? Text("Pause Recording") : Text("Play Recording"))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(sound.attribution)
@@ -87,8 +88,8 @@ struct AnimalSoundsSection: View {
     }
 }
 
-/// Speaker button on the animal photo: plays the first recording, or stops whatever
-/// recording of this animal is playing (also one started in the sounds section).
+/// Speaker button on the animal photo: plays the first recording, or pauses and resumes
+/// whatever recording of this animal is playing (also one started in the sounds section).
 struct AnimalSoundButton: View {
     let taxonID: Int
     let sounds: TaxonSounds
@@ -98,18 +99,15 @@ struct AnimalSoundButton: View {
     var body: some View {
         let isActive = playback.activeTaxonID == taxonID
         Button {
-            if isActive {
-                playback.stop(for: taxonID)
-            } else if let first = sounds.playable.first {
-                playback.toggle(first, taxonID: taxonID)
+            if let first = sounds.playable.first {
+                playback.toggleAnimal(taxonID, startingWith: first)
             }
         } label: {
             Group {
-                if isActive && !playback.isPlaying {
+                if isActive && playback.isLoading {
                     ProgressView()
                 } else {
-                    Image(systemName: isActive ? "stop.fill"
-                          : playback.failedTaxonID == taxonID ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    Image(systemName: playback.symbol(for: taxonID))
                         .font(.body.weight(.semibold))
                         .contentTransition(.symbolEffect(.replace))
                 }
@@ -117,12 +115,12 @@ struct AnimalSoundButton: View {
             .frame(width: 44, height: 44)
             .glassEffect(.regular.interactive(), in: .circle)
             .overlay {
-                if isActive && playback.isPlaying { PlaybackProgressRing() }
+                if isActive && playback.hasStarted { PlaybackProgressRing() }
             }
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isActive ? Text("Stop Animal Sound") : Text("Play Animal Sound"))
+        .accessibilityLabel(isActive && playback.isPlaying ? Text("Pause Animal Sound") : Text("Play Animal Sound"))
         .onDisappear { playback.stop(for: taxonID) }
     }
 }
@@ -157,11 +155,10 @@ private struct ListSoundButtonContent: View {
             AnimalSoundControl.toggle(taxonID: taxonID, sound: sound)
         } label: {
             Group {
-                if isActive && !playback.isPlaying {
+                if isActive && playback.isLoading {
                     ProgressView().controlSize(.mini)
                 } else {
-                    Image(systemName: isActive ? "stop.fill"
-                          : playback.failedTaxonID == taxonID ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    Image(systemName: playback.symbol(for: taxonID))
                         .contentTransition(.symbolEffect(.replace))
                 }
             }
@@ -175,7 +172,7 @@ private struct ListSoundButtonContent: View {
             }
             .glassEffect(style == .card ? .regular.interactive() : .identity, in: .circle)
             .overlay {
-                if isActive && playback.isPlaying {
+                if isActive && playback.hasStarted {
                     PlaybackProgressRing(lineWidth: style == .card ? 3 : 2,
                                          color: style == .card ? .accentColor : .white)
                 }
@@ -184,7 +181,7 @@ private struct ListSoundButtonContent: View {
             .contentShape(.circle.inset(by: style == .card ? 0 : -8))
         }
         .buttonStyle(.borderless) // tapping it must not open the animal page
-        .accessibilityLabel(isActive ? Text("Stop Animal Sound") : Text("Play Animal Sound"))
+        .accessibilityLabel(isActive && playback.isPlaying ? Text("Pause Animal Sound") : Text("Play Animal Sound"))
     }
 }
 
@@ -192,12 +189,7 @@ private struct ListSoundButtonContent: View {
 @MainActor
 enum AnimalSoundControl {
     static func toggle(taxonID: Int, sound: TaxonSound) {
-        let playback = SoundPlayback.shared
-        if playback.activeTaxonID == taxonID {
-            playback.stop(for: taxonID)
-        } else {
-            playback.toggle(sound, taxonID: taxonID)
-        }
+        SoundPlayback.shared.toggleAnimal(taxonID, startingWith: sound)
     }
 
     static func isPlaying(taxonID: Int) -> Bool { SoundPlayback.shared.activeTaxonID == taxonID }
@@ -212,7 +204,7 @@ private struct PlaybackProgressRing: View {
 
     var body: some View {
         // Redrawn by the timeline, not by observing the player's time.
-        TimelineView(.animation(minimumInterval: 1 / 30)) { _ in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !playback.isPlaying)) { _ in
             ZStack {
                 Circle()
                     .stroke(color.opacity(0.25), lineWidth: lineWidth)
@@ -238,15 +230,38 @@ private final class SoundPlayback: NSObject, AVAudioPlayerDelegate {
     private(set) var activeTaxonID: Int?
     private(set) var failedTaxonID: Int?
     private(set) var isPlaying = false
+    /// Paused by a tap (or an interruption such as a call); a tap resumes it.
+    private(set) var isPaused = false
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var sessionIsActive = false
 
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(sessionInterrupted),
+                                               name: AVAudioSession.interruptionNotification,
+                                               object: AVAudioSession.sharedInstance())
+    }
+
+    /// A recording is chosen but still downloading or opening.
+    var isLoading: Bool { activeSoundID != nil && !isPlaying && !isPaused }
+    /// Playing or paused: the progress ring shows.
+    var hasStarted: Bool { isPlaying || isPaused }
+
+    /// The speaker buttons' symbol for an animal (not while loading).
+    func symbol(for taxonID: Int) -> String {
+        if activeTaxonID == taxonID { return isPlaying ? "pause.fill" : "play.fill" }
+        return failedTaxonID == taxonID ? "speaker.slash.fill" : "speaker.wave.2.fill"
+    }
+
+    /// Plays `sound`; tapping the one already chosen pauses or resumes it.
     func toggle(_ sound: TaxonSound, taxonID: Int) {
-        let wasActive = activeSoundID == sound.id && activeTaxonID == taxonID
+        if activeSoundID == sound.id && activeTaxonID == taxonID {
+            pauseOrResume()
+            return
+        }
         stop()
         failedTaxonID = nil
-        guard !wasActive else { return }
         activeSoundID = sound.id
         activeTaxonID = taxonID
         task = Task {
@@ -280,6 +295,37 @@ private final class SoundPlayback: NSObject, AVAudioPlayerDelegate {
         return min(1, player.currentTime / player.duration)
     }
 
+    /// For the speaker buttons: pauses or resumes whichever recording of the animal is
+    /// chosen (also one from the sounds section), else starts `sound`.
+    func toggleAnimal(_ taxonID: Int, startingWith sound: TaxonSound) {
+        if activeTaxonID == taxonID {
+            pauseOrResume()
+        } else {
+            toggle(sound, taxonID: taxonID)
+        }
+    }
+
+    private func pauseOrResume() {
+        if isPlaying {
+            player?.pause()
+            isPlaying = false
+            isPaused = true
+        } else if isPaused, let player {
+            // An interruption may have switched the session off.
+            try? activateSession()
+            if player.play() {
+                isPlaying = true
+                isPaused = false
+            } else {
+                let taxonID = activeTaxonID
+                stop()
+                failedTaxonID = taxonID
+            }
+        } else {
+            stop() // still loading: cancel it
+        }
+    }
+
     func stop(for taxonID: Int) {
         if activeTaxonID == taxonID { stop() }
         if failedTaxonID == taxonID { failedTaxonID = nil }
@@ -294,8 +340,6 @@ private final class SoundPlayback: NSObject, AVAudioPlayerDelegate {
         try session.setCategory(.playback, options: .mixWithOthers)
         try session.setActive(true)
         sessionIsActive = true
-        NotificationCenter.default.addObserver(self, selector: #selector(sessionInterrupted),
-                                               name: AVAudioSession.interruptionNotification, object: session)
     }
 
     private func stop() {
@@ -307,6 +351,7 @@ private final class SoundPlayback: NSObject, AVAudioPlayerDelegate {
         activeSoundID = nil
         activeTaxonID = nil
         isPlaying = false
+        isPaused = false
     }
 
     /// Called right when a recording ends (polling for the end left a moment in which the
@@ -328,10 +373,18 @@ private final class SoundPlayback: NSObject, AVAudioPlayerDelegate {
         Task { @MainActor in self.finished(id, failed: true) }
     }
 
-    /// A call or another app's audio paused the recording: reset, so the next tap plays it again.
+    /// A call or another app's audio paused the recording: show it as paused, so a tap resumes it.
     @objc nonisolated private func sessionInterrupted(_ notification: Notification) {
         guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
               AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
-        Task { @MainActor in self.stop() }
+        Task { @MainActor in self.interrupted() }
+    }
+
+    private func interrupted() {
+        sessionIsActive = false
+        guard isPlaying else { return }
+        player?.pause()
+        isPlaying = false
+        isPaused = true
     }
 }
