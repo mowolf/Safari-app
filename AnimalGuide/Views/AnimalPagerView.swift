@@ -338,12 +338,14 @@ struct TaxonPhotoViewer: View {
     @State private var selection = 0
     @State private var isZoomed = false
 
-    init(media: TaxonMedia, group: AnimalGroup, taxonID: Int) {
+    /// `photos` is what the animal page's photo strip shows, opened at `initialIndex`.
+    init(media: TaxonMedia, group: AnimalGroup, taxonID: Int, photos: [TaxonPhoto]? = nil, initialIndex: Int = 0) {
         self.media = media
         self.group = group
         self.taxonID = taxonID
-        let first = media.photoURL.map { [TaxonPhoto(url: $0, attribution: media.photoAttribution)] } ?? []
-        _photos = State(initialValue: media.photos.flatMap { $0.isEmpty ? nil : $0 } ?? first)
+        let photos = photos ?? media.galleryPhotos
+        _photos = State(initialValue: photos)
+        _selection = State(initialValue: photos.indices.contains(initialIndex) ? initialIndex : 0)
     }
 
     var body: some View {
@@ -509,6 +511,13 @@ extension TaxonPhoto {
 }
 
 extension TaxonMedia {
+    /// The taxon's photos, the default photo first (just that one for details saved before
+    /// the gallery existed).
+    var galleryPhotos: [TaxonPhoto] {
+        let first = photoURL.map { [TaxonPhoto(url: $0, attribution: photoAttribution)] } ?? []
+        return photos.flatMap { $0.isEmpty ? nil : $0 } ?? first
+    }
+
     /// The photographer and licence, without iNaturalist's ", uploaded by …" (who uploaded
     /// the photo is not part of the credit).
     var photoCredit: String? {

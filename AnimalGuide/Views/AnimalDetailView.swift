@@ -25,6 +25,9 @@ struct AnimalDetailView: View {
     /// Asked about first, like the sighting editor's Delete button.
     @State private var deletingSighting: Sighting?
     @State private var isShowingPhoto = false
+    /// The photos the photo strip at the top swipes through, and the one on screen.
+    @State private var heroPhotos: [TaxonPhoto] = []
+    @State private var heroIndex = 0
     @State private var article: WikipediaArticle?
     @State private var isShowingArticle = false
     /// Common names by language code.
@@ -112,7 +115,8 @@ struct AnimalDetailView: View {
         .toolbar(.hidden, for: .tabBar)
         .fullScreenCover(isPresented: $isShowingPhoto) {
             if let media {
-                TaxonPhotoViewer(media: media, group: animal.group, taxonID: animal.id)
+                TaxonPhotoViewer(media: media, group: animal.group, taxonID: animal.id,
+                                 photos: heroPhotos.isEmpty ? nil : heroPhotos, initialIndex: heroIndex)
             }
         }
         .sheet(isPresented: $isShowingArticle) {
@@ -147,6 +151,16 @@ struct AnimalDetailView: View {
             names = loadedNames
             nameVariants = loadedVariants
             media = await loadedMedia
+            heroIndex = 0
+            heroPhotos = media?.galleryPhotos ?? []
+            if heroPhotos.count <= 1 {
+                // Details saved before the gallery existed: fetch it (when online).
+                let gallery = await TaxonMediaService.shared.gallery(for: animal.id)
+                let current = heroPhotos.first
+                if gallery.count > heroPhotos.count {
+                    heroPhotos = (current.map { [$0] } ?? []) + gallery.filter { $0.url != current?.url }
+                }
+            }
             if article == nil {
                 article = await WikipediaService.shared.article(for: animal.id, fallbackURL: media?.wikipediaURL)
             }
@@ -164,18 +178,20 @@ struct AnimalDetailView: View {
     }
 
     private var hero: some View {
-        // One continuous crop fills the hero, including the area behind the status bar.
+        // Starts below the status bar and Dynamic Island; the toolbar's glass buttons sit
+        // on the photo.
         let topInset = Self.statusBarInset
-        return TaxonPhotoView(taxonID: animal.id, group: animal.group, style: .hero)
+        return HeroPhotoStrip(taxonID: animal.id, group: animal.group, photos: heroPhotos, selection: $heroIndex)
             .frame(maxWidth: .infinity)
-            .frame(height: 280 + topInset)
+            .frame(height: 300)
             .clipped()
             .contentShape(.rect)
             .onTapGesture {
-                if media?.photoURL != nil { isShowingPhoto = true }
+                if media?.photoURL != nil || !heroPhotos.isEmpty { isShowingPhoto = true }
             }
             .accessibilityAddTraits(media?.photoURL != nil ? .isButton : [])
             .accessibilityLabel(Text("Photo"))
+            .accessibilityValue(heroPhotos.count > 1 ? Text("\(heroIndex + 1) of \(heroPhotos.count)") : Text(""))
             .accessibilityHint(Text("Shows the photo full screen"))
             .overlay(alignment: .bottomLeading) {
                 if let sounds, soundsTaxonID == animal.id, !sounds.playable.isEmpty {
@@ -185,17 +201,36 @@ struct AnimalDetailView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if let attribution = media?.photoCredit {
-                    Text(attribution)
-                        .font(.caption2)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(.black.opacity(0.45), in: .capsule)
-                        .padding(8)
+                heroCaption
+            }
+            .padding(.top, topInset)
+    }
+
+    /// "3 of 12" and the photographer of the photo on screen, small.
+    @ViewBuilder
+    private var heroCaption: some View {
+        let credit = heroPhotos.indices.contains(heroIndex) ? heroPhotos[heroIndex].credit : media?.photoCredit
+        if heroPhotos.count > 1 || credit != nil {
+            HStack(spacing: 5) {
+                if heroPhotos.count > 1 {
+                    Text("\(heroIndex + 1) of \(heroPhotos.count)")
+                        .fontWeight(.semibold)
+                        .monospacedDigit()
+                }
+                if let credit {
+                    Text(credit).lineLimit(1)
                 }
             }
+            .font(.system(size: 10))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(.black.opacity(0.45), in: .capsule)
+            .padding(8)
+            .frame(maxWidth: 260, alignment: .trailing)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 
     private var header: some View {
@@ -738,5 +773,64 @@ struct FlowLayout: Layout {
             rows[rows.count - 1] = row
         }
         return rows.filter { !$0.indices.isEmpty }
+    }
+}
+
+/// The photo at the top of an animal page: swipe sideways through the animal's photos.
+private struct HeroPhotoStrip: View {
+    let taxonID: Int
+    let group: AnimalGroup
+    let photos: [TaxonPhoto]
+    @Binding var selection: Int
+
+    var body: some View {
+        if photos.count > 1 {
+            TabView(selection: $selection) {
+                ForEach(Array(photos.enumerated()), id: \.element.url) { index, photo in
+                    Group {
+                        if index == 0 {
+                            // The default photo, already loaded by the lists.
+                            TaxonPhotoView(taxonID: taxonID, group: group, style: .hero)
+                        } else {
+                            HeroPhoto(url: photo.url, group: group)
+                        }
+                    }
+                    .tag(index)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+        } else {
+            TaxonPhotoView(taxonID: taxonID, group: group, style: .hero)
+        }
+    }
+}
+
+/// One of the further photos in the strip, filling its frame.
+private struct HeroPhoto: View {
+    let url: URL
+    let group: AnimalGroup
+    @State private var image: UIImage?
+
+    var body: some View {
+        Rectangle()
+            .fill(group.color.gradient.opacity(0.25))
+            .overlay {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .transition(.opacity)
+                } else {
+                    ProgressView()
+                }
+            }
+            .clipped()
+            .task(id: url) {
+                if let cached = PhotoLoader.cachedImage(for: url) {
+                    image = cached
+                    return
+                }
+                let loaded = await PhotoLoader.image(for: url)
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeIn(duration: 0.2)) { image = loaded }
+            }
     }
 }
