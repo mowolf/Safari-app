@@ -453,11 +453,16 @@ private struct LifeListRow: View {
     var body: some View {
         HStack(spacing: 12) {
             // The user's own photo of the animal, if there is one.
-            if let photo = record.firstPhoto {
-                SightingPhotoThumbnail(photo: photo, size: 56, cornerRadius: 12)
-            } else {
-                TaxonPhotoView(taxonID: record.taxonID, group: record.group, style: .thumbnail)
-                    .frame(width: 56, height: 56)
+            Group {
+                if let photo = record.firstPhoto {
+                    SightingPhotoThumbnail(photo: photo, size: 56, cornerRadius: 12)
+                } else {
+                    TaxonPhotoView(taxonID: record.taxonID, group: record.group, style: .thumbnail)
+                        .frame(width: 56, height: 56)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                ListSoundButton(taxonID: record.taxonID).offset(x: 4, y: 4)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.displayName)

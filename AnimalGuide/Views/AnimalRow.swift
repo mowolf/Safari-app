@@ -14,11 +14,17 @@ struct AnimalRow: View {
     var onToggleSeen: (() -> Void)?
 
     @State private var isOfferingSighting = false
+    @Environment(AnimalLibrary.self) private var library
 
     var body: some View {
         HStack(spacing: 12) {
             TaxonPhotoView(taxonID: animal.id, group: animal.group, style: .thumbnail)
                 .frame(width: 56, height: 56)
+                .overlay(alignment: .bottomTrailing) {
+                    ListSoundButton(taxonID: animal.id)
+                        .offset(x: 4, y: 4)
+                        .accessibilityHidden(true) // exposed as an accessibility action on the row
+                }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(animal.displayName)
@@ -53,6 +59,9 @@ struct AnimalRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityValue(isSeen ? Text("Seen") : Text(""))
         .accessibilityActions {
+            if let sound = library.listSounds[animal.id] {
+                Button("Play Animal Sound") { AnimalSoundControl.toggle(taxonID: animal.id, sound: sound) }
+            }
             if let onToggleSeen {
                 if isSeen {
                     Button("Add Sighting") { isOfferingSighting = true }

@@ -51,6 +51,10 @@ struct AnimalCard<Details: View>: View {
                     CardSeenButton(taxonID: taxonID, animal: animal, isSeen: isSeen)
                         .padding(10)
                 }
+                .overlay(alignment: .bottomTrailing) {
+                    ListSoundButton(taxonID: taxonID, style: .card)
+                        .padding(10)
+                }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)

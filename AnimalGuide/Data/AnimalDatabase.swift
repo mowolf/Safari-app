@@ -369,6 +369,29 @@ actor AnimalDatabase {
         return traits
     }
 
+    /// The first recording the licence policy allows for every animal that has one, for the
+    /// speaker buttons in animal lists (about 12,000 animals, so read once).
+    func firstPlayableSounds() throws -> [Int: TaxonSound] {
+        guard hasSounds else { return [:] }
+        var result: [Int: TaxonSound] = [:]
+        let rows = try query("""
+            SELECT taxon_id, sound_id, observation_id, url, license, attribution
+            FROM taxon_sound
+            ORDER BY taxon_id, position
+            """, bindings: []) { row -> (Int, TaxonSound?) in
+            let path = row.string(3)
+            let url = path.hasPrefix("https://") ? URL(string: path) : URL(string: Self.soundURLPrefix + path)
+            return (row.int(0), url.map {
+                TaxonSound(id: row.int(1), url: $0, attribution: row.string(5), license: row.string(4),
+                           observationID: row.int(2))
+            })
+        }
+        for (taxonID, sound) in rows where result[taxonID] == nil {
+            if let sound, sound.isAllowed { result[taxonID] = sound }
+        }
+        return result
+    }
+
     /// Bundled recordings of the given animals, in their curated order. Animals without
     /// recordings are left out.
     func sounds(for ids: [Int]) throws -> [Int: TaxonSounds] {

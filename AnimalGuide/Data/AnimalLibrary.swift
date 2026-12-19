@@ -18,6 +18,9 @@ final class AnimalLibrary {
     private(set) var info: [String: String] = [:]
     /// Classes, orders and families keyed by `HigherTaxon.key(rank, name)`.
     private(set) var higherTaxa: [String: HigherTaxon] = [:]
+    /// The first playable recording of each animal that has one, for the speaker buttons
+    /// on list photos. Loaded in the background once the catalog is open.
+    private(set) var listSounds: [Int: TaxonSound] = [:]
 
     func load() async {
         guard database == nil else { return }
@@ -45,6 +48,9 @@ final class AnimalLibrary {
             self.higherTaxa = Dictionary(higher.map { (HigherTaxon.key($0.rank, $0.scientificName), $0) },
                                          uniquingKeysWith: { first, _ in first })
             state = .ready
+            Task {
+                listSounds = (try? await database.firstPlayableSounds()) ?? [:]
+            }
         } catch {
             state = .failed(error.localizedDescription)
         }

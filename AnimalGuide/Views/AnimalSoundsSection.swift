@@ -120,6 +120,75 @@ struct AnimalSoundButton: View {
     }
 }
 
+/// Small speaker button on an animal's photo in lists and cards, for animals with a
+/// recording: plays the first one without opening the animal page.
+struct ListSoundButton: View {
+    enum Style { case thumbnail, card }
+
+    let taxonID: Int
+    var style: Style = .thumbnail
+
+    @Environment(AnimalLibrary.self) private var library
+
+    var body: some View {
+        if let sound = library.listSounds[taxonID] {
+            ListSoundButtonContent(taxonID: taxonID, sound: sound, style: style)
+        }
+    }
+}
+
+private struct ListSoundButtonContent: View {
+    let taxonID: Int
+    let sound: TaxonSound
+    let style: ListSoundButton.Style
+
+    private let playback = SoundPlayback.shared
+
+    var body: some View {
+        let isActive = playback.activeTaxonID == taxonID
+        Button {
+            AnimalSoundControl.toggle(taxonID: taxonID, sound: sound)
+        } label: {
+            Group {
+                if isActive && !playback.isPlaying {
+                    ProgressView().controlSize(.mini)
+                } else {
+                    Image(systemName: isActive ? "stop.fill" : "speaker.wave.2.fill")
+                        .contentTransition(.symbolEffect(.replace))
+                }
+            }
+            .font(style == .card ? .body.weight(.semibold) : .system(size: 10, weight: .bold))
+            .foregroundStyle(style == .card ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
+            .frame(width: style == .card ? 44 : 24, height: style == .card ? 44 : 24)
+            .background {
+                if style == .thumbnail {
+                    Circle().fill(isActive ? Color.accentColor : Color.black.opacity(0.55))
+                }
+            }
+            .glassEffect(style == .card ? .regular.interactive() : .identity, in: .circle)
+            // A bigger tap target than the small thumbnail badge.
+            .contentShape(.circle.inset(by: style == .card ? 0 : -8))
+        }
+        .buttonStyle(.borderless) // tapping it must not open the animal page
+        .accessibilityLabel(isActive ? Text("Stop Animal Sound") : Text("Play Animal Sound"))
+    }
+}
+
+/// Plays or stops an animal's recording from outside this file (accessibility actions).
+@MainActor
+enum AnimalSoundControl {
+    static func toggle(taxonID: Int, sound: TaxonSound) {
+        let playback = SoundPlayback.shared
+        if playback.activeTaxonID == taxonID {
+            playback.stop(for: taxonID)
+        } else {
+            playback.toggle(sound, taxonID: taxonID)
+        }
+    }
+
+    static func isPlaying(taxonID: Int) -> Bool { SoundPlayback.shared.activeTaxonID == taxonID }
+}
+
 /// One active recording across all animal pages, including the swipeable pager.
 @MainActor
 @Observable
