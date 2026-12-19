@@ -105,7 +105,8 @@ struct AnimalSoundButton: View {
                 if isActive && !playback.isPlaying {
                     ProgressView()
                 } else {
-                    Image(systemName: isActive ? "stop.fill" : "speaker.wave.2.fill")
+                    Image(systemName: isActive ? "stop.fill"
+                          : playback.failedTaxonID == taxonID ? "speaker.slash.fill" : "speaker.wave.2.fill")
                         .font(.body.weight(.semibold))
                         .contentTransition(.symbolEffect(.replace))
                 }
@@ -153,7 +154,8 @@ private struct ListSoundButtonContent: View {
                 if isActive && !playback.isPlaying {
                     ProgressView().controlSize(.mini)
                 } else {
-                    Image(systemName: isActive ? "stop.fill" : "speaker.wave.2.fill")
+                    Image(systemName: isActive ? "stop.fill"
+                          : playback.failedTaxonID == taxonID ? "speaker.slash.fill" : "speaker.wave.2.fill")
                         .contentTransition(.symbolEffect(.replace))
                 }
             }
@@ -192,7 +194,7 @@ enum AnimalSoundControl {
 /// One active recording across all animal pages, including the swipeable pager.
 @MainActor
 @Observable
-private final class SoundPlayback {
+private final class SoundPlayback: NSObject, AVAudioPlayerDelegate {
     static let shared = SoundPlayback()
 
     private(set) var activeSoundID: Int?
@@ -214,18 +216,19 @@ private final class SoundPlayback {
             do {
                 let url = try await SoundLoader.file(for: sound)
                 try Task.checkCancellation()
-                let audio = try AVAudioPlayer(contentsOf: url)
-                let session = AVAudioSession.sharedInstance()
-                try session.setCategory(.playback, options: .mixWithOthers)
-                try session.setActive(true)
-                sessionIsActive = true
+                let audio: AVAudioPlayer
+                do {
+                    audio = try AVAudioPlayer(contentsOf: url)
+                } catch {
+                    // A damaged saved copy would fail every time: download it again next time.
+                    try? FileManager.default.removeItem(at: url)
+                    throw error
+                }
+                try activateSession()
+                audio.delegate = self
                 player = audio
                 guard audio.play() else { throw URLError(.cannotDecodeContentData) }
                 isPlaying = true
-                while audio.isPlaying {
-                    try await Task.sleep(for: .milliseconds(200))
-                }
-                stop()
             } catch {
                 guard !Task.isCancelled else { return }
                 stop()
@@ -239,17 +242,53 @@ private final class SoundPlayback {
         if failedTaxonID == taxonID { failedTaxonID = nil }
     }
 
+    /// Activated once and kept active: switching it off after each recording and on again
+    /// for the next one could fail while the old player was still winding down, and the
+    /// next recording then didn't play. Mixing with others, so other apps' audio goes on.
+    private func activateSession() throws {
+        guard !sessionIsActive else { return }
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playback, options: .mixWithOthers)
+        try session.setActive(true)
+        sessionIsActive = true
+        NotificationCenter.default.addObserver(self, selector: #selector(sessionInterrupted),
+                                               name: AVAudioSession.interruptionNotification, object: session)
+    }
+
     private func stop() {
         task?.cancel()
         task = nil
+        player?.delegate = nil
         player?.stop()
         player = nil
-        if sessionIsActive {
-            try? AVAudioSession.sharedInstance().setActive(false)
-            sessionIsActive = false
-        }
         activeSoundID = nil
         activeTaxonID = nil
         isPlaying = false
+    }
+
+    /// Called right when a recording ends (polling for the end left a moment in which the
+    /// button still showed Stop, so tapping it to play again stopped instead).
+    private func finished(_ id: ObjectIdentifier, failed: Bool) {
+        guard let player, ObjectIdentifier(player) == id else { return }
+        let taxonID = activeTaxonID
+        stop()
+        if failed { failedTaxonID = taxonID }
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let id = ObjectIdentifier(player)
+        Task { @MainActor in self.finished(id, failed: !flag) }
+    }
+
+    nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: (any Error)?) {
+        let id = ObjectIdentifier(player)
+        Task { @MainActor in self.finished(id, failed: true) }
+    }
+
+    /// A call or another app's audio paused the recording: reset, so the next tap plays it again.
+    @objc nonisolated private func sessionInterrupted(_ notification: Notification) {
+        guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
+        Task { @MainActor in self.stop() }
     }
 }
