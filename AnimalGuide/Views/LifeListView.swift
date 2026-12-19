@@ -36,6 +36,8 @@ struct LifeListView: View {
     @State private var filterCatalog: LifeListFilterCatalog?
     @State private var pinnedRange: LifeListRangeResult?
     @Query(sort: \AnimalTag.createdAt) private var tags: [AnimalTag]
+    /// Search keys and name order, made once per change of the list instead of per keystroke.
+    @State private var index = LifeListIndex()
 
     /// The wishlist first, then the other tags in the order they were made.
     private var sortedTags: [AnimalTag] {
@@ -80,41 +82,48 @@ struct LifeListView: View {
 
     private func candidates(tagsByTaxon: [Int: [AnimalTag]]) -> [LifeListFilterItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let needle = query.isEmpty ? nil : CatalogIndex.folded(query)
+        let keys = needle == nil ? [:] : index.searchKeys
         return records.compactMap { record in
             // The same fields as the search in Explore: names, family and order.
-            let taxonomy = filterCatalog?.taxonomyByID[record.taxonID]
-            guard query.isEmpty || record.displayName.localizedStandardContains(query)
-                    || record.scientificName.localizedStandardContains(query)
-                    || taxonomy?.family?.localizedStandardContains(query) == true
-                    || taxonomy?.order?.localizedStandardContains(query) == true else { return nil }
-            return LifeListFilterItem(record: record, tagIDs: Set((tagsByTaxon[record.taxonID] ?? []).map(\.persistentModelID)))
+            if let needle, !CatalogIndex.contains(keys[record.persistentModelID] ?? [], needle) { return nil }
+            let tags = tagsByTaxon[record.taxonID] ?? []
+            return LifeListFilterItem(record: record, tagIDs: tags.isEmpty ? [] : Set(tags.map(\.persistentModelID)))
         }
     }
 
-    private func sortedRecords(_ records: [SeenAnimal]) -> [SeenAnimal] {
+    /// `firstSeen` walks an animal's sightings: worked out once per redraw for the sort and
+    /// the month sections, not once per comparison.
+    private func sortedRecords(_ records: [SeenAnimal], firstSeen: [PersistentIdentifier: Date]) -> [SeenAnimal] {
         switch sortOrder {
         case .recent:
-            // `firstSeen` walks the sightings: work it out once per record, not per comparison.
-            return records.map { ($0, $0.firstSeen) }.sorted { $0.1 > $1.1 }.map(\.0)
-        case .name, .taxonomy, .country, .location:
             return records.sorted {
-                let comparison = $0.displayName.localizedStandardCompare($1.displayName)
-                return comparison == .orderedSame ? $0.taxonID < $1.taxonID : comparison == .orderedAscending
+                (firstSeen[$0.persistentModelID] ?? $0.seenAt) > (firstSeen[$1.persistentModelID] ?? $1.seenAt)
+            }
+        case .name, .taxonomy, .country, .location:
+            let ranks = index.nameRanks
+            return records.sorted {
+                (ranks[$0.persistentModelID] ?? .max) < (ranks[$1.persistentModelID] ?? .max)
             }
         }
     }
 
     var body: some View {
         NavigationStack {
+            let _ = index.update(records: records, catalog: filterCatalog)
             let tagsByTaxon = tags.byTaxon()
             let items = candidates(tagsByTaxon: tagsByTaxon)
-            let visible = sortedRecords(items.filter {
+            let filtered = items.filter {
                 filters.matches($0, catalog: filterCatalog, pinnedRange: pinnedRange)
-            }.map(\.record))
+            }.map(\.record)
+            let firstSeen = sortOrder == .recent
+                ? Dictionary(filtered.map { ($0.persistentModelID, $0.firstSeen) }, uniquingKeysWith: { first, _ in first })
+                : [:]
+            let visible = sortedRecords(filtered, firstSeen: firstSeen)
             let taxonomy = sortOrder == .taxonomy ? TaxonomySection.sections(visible) {
                 filterCatalog?.taxonomy(for: $0) ?? AnimalTaxonomy(group: $0.group)
             } : nil
-            let listSections = taxonomy == nil ? sections(visible) : []
+            let listSections = taxonomy == nil ? sections(visible, firstSeen: firstSeen) : []
             let ordered = taxonomy?.flatMap(\.items) ?? listSections.flatMap(\.records)
             let sequence = AnimalSequence(taxonIDs: ordered.map(\.taxonID))
             List {
@@ -349,13 +358,13 @@ private extension LifeListView {
         }
     }
 
-    func sections(_ records: [SeenAnimal]) -> [RecordSection] {
+    func sections(_ records: [SeenAnimal], firstSeen: [PersistentIdentifier: Date]) -> [RecordSection] {
         switch sortOrder {
         case .recent:
             var sections: [RecordSection] = []
             var currentMonth: DateComponents?
             for record in records {
-                let date = record.firstSeen
+                let date = firstSeen[record.persistentModelID] ?? record.firstSeen
                 let month = Calendar.current.dateComponents([.year, .month], from: date)
                 if month == currentMonth, !sections.isEmpty {
                     sections[sections.count - 1].records.append(record)
@@ -481,5 +490,42 @@ private struct LifeListRowDetails: View {
                 .lineLimit(1)
         }
         TagBadges(tags: tags)
+    }
+}
+
+/// Search keys and the order by name of the life list's animals. Rebuilt only when the
+/// animals, their names or their taxonomy change, not on every redraw (each keystroke).
+@MainActor
+private final class LifeListIndex {
+    private struct Entry: Equatable {
+        let id: PersistentIdentifier
+        let name: String
+        let scientificName: String
+    }
+
+    private var entries: [Entry] = []
+    private var hasTaxonomy = false
+    private(set) var searchKeys: [PersistentIdentifier: [UInt8]] = [:]
+    private(set) var nameRanks: [PersistentIdentifier: Int] = [:]
+
+    func update(records: [SeenAnimal], catalog: LifeListFilterCatalog?) {
+        let current = records.map { Entry(id: $0.persistentModelID, name: $0.displayName, scientificName: $0.scientificName) }
+        guard current != entries || hasTaxonomy != (catalog != nil) else { return }
+        entries = current
+        hasTaxonomy = catalog != nil
+        var keys: [PersistentIdentifier: [UInt8]] = [:]
+        for record in records {
+            let taxonomy = catalog?.taxonomyByID[record.taxonID]
+            let text = [record.displayName, record.scientificName, taxonomy?.family, taxonomy?.order]
+                .compactMap { $0 }.joined(separator: " ")
+            keys[record.persistentModelID] = CatalogIndex.folded(text)
+        }
+        searchKeys = keys
+        let byName = records.sorted {
+            let comparison = $0.displayName.localizedStandardCompare($1.displayName)
+            return comparison == .orderedSame ? $0.taxonID < $1.taxonID : comparison == .orderedAscending
+        }
+        nameRanks = Dictionary(byName.enumerated().map { ($1.persistentModelID, $0) },
+                               uniquingKeysWith: { first, _ in first })
     }
 }
