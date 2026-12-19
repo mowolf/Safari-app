@@ -64,6 +64,8 @@ struct KingdomPicker: View {
 extension EnvironmentValues {
     /// Which catalog the screens show (Explore and the Life List switch it).
     @Entry var kingdom: Kingdom = .animals
+    /// Both catalogs, for screens that search animals and plants together (photo identification).
+    @Entry var catalogLibraries: [Kingdom: AnimalLibrary] = [:]
 }
 
 /// The broad groups, matching the collections of the iNaturalist open range maps

@@ -411,6 +411,26 @@
         }
       }
     },
+    "%lld observations nearby": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Beobachtungen in der Nähe"
+          }
+        }
+      }
+    },
+    "%lld observations nearby at this time of year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Beobachtungen in der Nähe zu dieser Jahreszeit"
+          }
+        }
+      }
+    },
     "%lld of %lld": {
       "localizations": {
         "de": {
@@ -1162,6 +1182,16 @@
         }
       }
     },
+    "Analyzing…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird analysiert …"
+          }
+        }
+      }
+    },
     "Animal": {
       "localizations": {
         "de": {
@@ -1288,6 +1318,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiere"
+          }
+        }
+      }
+    },
+    "Animals & Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiere & Pflanzen"
           }
         }
       }
@@ -1848,6 +1888,26 @@
         }
       }
     },
+    "Choose Another Photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderes Foto auswählen"
+          }
+        }
+      }
+    },
+    "Choose Photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto auswählen"
+          }
+        }
+      }
+    },
     "Choose Region": {
       "localizations": {
         "de": {
@@ -2284,6 +2344,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datum"
+          }
+        }
+      }
+    },
+    "Date Known": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum bekannt"
           }
         }
       }
@@ -3442,6 +3512,16 @@
         }
       }
     },
+    "Identify Photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto bestimmen"
+          }
+        }
+      }
+    },
     "Identify Sighting": {
       "localizations": {
         "de": {
@@ -3558,6 +3638,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "In der Luft"
+          }
+        }
+      }
+    },
+    "In this country, not mapped here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Land, aber nicht hier kartiert"
           }
         }
       }
@@ -3892,6 +3982,16 @@
         }
       }
     },
+    "Lives here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebt hier"
+          }
+        }
+      }
+    },
     "Loading animals…": {
       "localizations": {
         "de": {
@@ -3958,6 +4058,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ortsfilter verwenden dieselben Verbreitungsgebiete wie die Tierbestimmung."
+          }
+        }
+      }
+    },
+    "Look For": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen nach"
           }
         }
       }
@@ -4605,6 +4715,16 @@
         }
       }
     },
+    "No species found.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Art gefunden."
+          }
+        }
+      }
+    },
     "No tags": {
       "localizations": {
         "de": {
@@ -4728,6 +4848,26 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Not Set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht festgelegt"
+          }
+        }
+      }
+    },
+    "Not known from this country": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus diesem Land nicht bekannt"
+          }
+        }
+      }
     },
     "Not seen": {
       "localizations": {
@@ -5046,6 +5186,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Optionen"
+          }
+        }
+      }
+    },
+    "Or describe the animal below.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oder beschreibe das Tier unten."
           }
         }
       }
@@ -5697,6 +5847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Markierung entfernen"
+          }
+        }
+      }
+    },
+    "Remove Place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort entfernen"
           }
         }
       }
@@ -6967,6 +7127,26 @@
         }
       }
     },
+    "Suggestions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschläge"
+          }
+        }
+      }
+    },
+    "Suggestions can be wrong. Check the species page before adding a sighting.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschläge können falsch sein. Prüfe die Artseite, bevor du eine Sichtung hinzufügst."
+          }
+        }
+      }
+    },
     "Symbol": {
       "localizations": {
         "de": {
@@ -7053,6 +7233,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Taiga"
+          }
+        }
+      }
+    },
+    "Taken": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgenommen"
           }
         }
       }
@@ -7147,12 +7337,42 @@
         }
       }
     },
+    "The identification model is not part of this version of the app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Bestimmungsmodell ist in dieser Version der App nicht enthalten."
+          }
+        }
+      }
+    },
     "The mother looks after the young": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Die Mutter kümmert sich um die Jungen"
+          }
+        }
+      }
+    },
+    "The photo could not be read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Foto konnte nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "The photo is analyzed on your device. When and where it was taken help to tell similar species apart.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Foto wird auf deinem Gerät analysiert. Wann und wo es aufgenommen wurde, hilft, ähnliche Arten zu unterscheiden."
           }
         }
       }
@@ -7183,6 +7403,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Aufnahme wurde mit einem Fehler beendet."
+          }
+        }
+      }
+    },
+    "The species list for identification is missing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Artenliste für die Bestimmung fehlt."
           }
         }
       }
@@ -7690,6 +7920,16 @@
         }
       }
     },
+    "When and Where": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wann und wo"
+          }
+        }
+      }
+    },
     "Where": {
       "localizations": {
         "de": {
@@ -7796,6 +8036,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit Trivialnamen"
+          }
+        }
+      }
+    },
+    "Without a place, species from anywhere in the world are suggested.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Ort werden Arten aus der ganzen Welt vorgeschlagen."
           }
         }
       }

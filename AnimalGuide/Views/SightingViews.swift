@@ -8,6 +8,8 @@ struct SightingEditorView: View {
     var sighting: Sighting?
     /// Countries where the animal lives, offered first in the country picker.
     var suggestedCountries: [Region] = []
+    /// Photo, date and place a new sighting starts with (from photo identification).
+    var prefill: SightingPrefill? = nil
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -206,7 +208,18 @@ struct SightingEditorView: View {
         guard !didLoad else { return }
         didLoad = true
         defer { initialDraft = draft }
-        guard let sighting else { return }
+        guard let sighting else {
+            if let prefill {
+                if let photo = prefill.photo { photos = [EditorPhoto(source: .new(photo))] }
+                if let day = prefill.date {
+                    hasDate = true
+                    date = day
+                }
+                point = prefill.point
+                didUsePhotoMetadata = true
+            }
+            return
+        }
         hasDate = sighting.date != nil
         date = sighting.date ?? .now
         countryCode = sighting.countryCode

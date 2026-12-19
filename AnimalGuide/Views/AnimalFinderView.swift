@@ -57,6 +57,13 @@ struct AnimalFinderView: View {
 
         List {
             // A header rather than a clear row: rows are clipped to rounded corners, which cut off the first letter.
+            if isTab {
+                Section {
+                    IdentifyPhotoButton()
+                } footer: {
+                    Text("Or describe the animal below.")
+                }
+            }
             Section {
             } header: {
                 Group {

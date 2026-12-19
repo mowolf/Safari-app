@@ -423,6 +423,27 @@ de = {
  "plant seen": "Pflanze gesehen", "plants seen": "Pflanzen gesehen",
  "Mark plants as seen in Explore and they will appear on your lifetime list.":
    "Markiere Pflanzen unter „Entdecken“ als gesehen, dann erscheinen sie in deiner Liste.",
+
+ # Photo identification
+ "Identify Photo": "Foto bestimmen", "Choose Photo": "Foto auswählen", "Choose Another Photo": "Anderes Foto auswählen",
+ "The photo is analyzed on your device. When and where it was taken help to tell similar species apart.":
+   "Das Foto wird auf deinem Gerät analysiert. Wann und wo es aufgenommen wurde, hilft, ähnliche Arten zu unterscheiden.",
+ "Date Known": "Datum bekannt", "Taken": "Aufgenommen", "Not Set": "Nicht festgelegt", "Remove Place": "Ort entfernen",
+ "Look For": "Suchen nach", "Animals & Plants": "Tiere & Pflanzen", "When and Where": "Wann und wo",
+ "Without a place, species from anywhere in the world are suggested.":
+   "Ohne Ort werden Arten aus der ganzen Welt vorgeschlagen.",
+ "Analyzing…": "Wird analysiert …", "Suggestions": "Vorschläge",
+ "Suggestions can be wrong. Check the species page before adding a sighting.":
+   "Vorschläge können falsch sein. Prüfe die Artseite, bevor du eine Sichtung hinzufügst.",
+ "Lives here": "Lebt hier", "In this country, not mapped here": "Im Land, aber nicht hier kartiert",
+ "Not known from this country": "Aus diesem Land nicht bekannt",
+ "%lld observations nearby at this time of year": "%lld Beobachtungen in der Nähe zu dieser Jahreszeit",
+ "%lld observations nearby": "%lld Beobachtungen in der Nähe", "No species found.": "Keine Art gefunden.",
+ "Or describe the animal below.": "Oder beschreibe das Tier unten.",
+ "The identification model is not part of this version of the app.":
+   "Das Bestimmungsmodell ist in dieser Version der App nicht enthalten.",
+ "The species list for identification is missing.": "Die Artenliste für die Bestimmung fehlt.",
+ "The photo could not be read.": "Das Foto konnte nicht gelesen werden.",
 }
 # key: (en one, en other, de one, de other)
 plurals = {

@@ -97,6 +97,7 @@ struct RootView: View {
         }
         .environment(library)
         .environment(\.kingdom, kingdom)
+        .environment(\.catalogLibraries, [.animals: animalLibrary, .plants: plantLibrary])
         .task(id: kingdom) { await library.load() }
     }
 

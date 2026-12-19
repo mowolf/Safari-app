@@ -289,6 +289,9 @@ struct LifeListView: View {
             }
             .regionDestinations() // related and similar animals from animal pages
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    IdentifyPhotoButton()
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     ListLayoutButton()
                 }
