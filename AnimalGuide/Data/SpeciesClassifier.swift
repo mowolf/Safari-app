@@ -119,12 +119,17 @@ actor SpeciesClassifier {
                 .cropAndScale: VNImageCropAndScaleOption.centerCrop.rawValue,
             ])
             let input = try MLDictionaryFeatureProvider(dictionary: ["image": value])
-            let output = try await model.prediction(from: input)
+            let output = try Self.predict(model, input)
             guard let array = output.featureValue(for: "embedding")?.multiArrayValue else { throw Failure.modelMissing }
             let vector = Self.floats(array)
             vDSP.add(sum, vector, result: &sum)
         }
         return Self.normalized(sum)
+    }
+
+    /// Synchronous on purpose: runs on the actor, so the (non-Sendable) model never leaves it.
+    private static func predict(_ model: MLModel, _ input: MLFeatureProvider) throws -> MLFeatureProvider {
+        try model.prediction(from: input)
     }
 
     /// A square around the most salient object, when it covers clearly less than the image.

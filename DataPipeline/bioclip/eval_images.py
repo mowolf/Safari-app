@@ -22,7 +22,9 @@ def palettize_(module, bits, group=16):
         if p.dim() < 2 or p.numel() < 2048:
             continue
         w = p.detach().numpy().astype(np.float32)
-        params = palettize_weights.grouped_channelwise_compress(w, "kmeans", bits, 0, group, None, 1, 4)
+        params = palettize_weights.grouped_channelwise_compress(w, "KMEANS", bits, 0, group, None, 1, 4)
+        if params is None:  # not divisible into groups: Core ML leaves it uncompressed too
+            continue
         dense = optimize_utils.lut_to_dense(params.indices, params.lut, params.vector_axis)
         p.data = torch.from_numpy(dense.reshape(w.shape).astype(np.float32))
 
