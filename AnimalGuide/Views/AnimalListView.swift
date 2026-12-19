@@ -30,6 +30,9 @@ struct AnimalListView: View {
     /// Animals seen when the list appeared: Hide Seen hides only these, so an animal
     /// marked seen here stays in place until the list is left.
     @State private var hiddenSeen: Set<Int>?
+    /// How many rows are built. The world has ~170,000 animals: a List of all of them
+    /// (each row with its own actions and observers) ran out of memory and crashed.
+    @State private var visibleLimit = AnimalListView.pageSize
 
     @AppStorage("hideSeen") private var hideSeen = false
     @AppStorage("onlyNamed") private var onlyNamed = false
@@ -38,6 +41,8 @@ struct AnimalListView: View {
 
     /// Lists this long get an A–Z index when sorted by name.
     private static let indexThreshold = 40
+    /// Rows added per "Show More".
+    private static let pageSize = 500
 
     private var title: String { node == .root ? catalog.displayName : library.title(for: node) }
     private var displayedSortOrder: SortOrder {
@@ -128,10 +133,11 @@ struct AnimalListView: View {
         let base = baseAnimals(animals)
         let inGroup = groupFilter.map { group in base.filter { $0.group == group } } ?? base
         let visible = catalog.isLoadingTraitFilters ? [] : sorted(inGroup)
+        let shown = Array(visible.prefix(visibleLimit))
         let taxonomy = displayedSortOrder == .taxonomy
-            ? TaxonomySection.sections(visible, taxonomy: AnimalTaxonomy.init) : nil
-        let sequence = AnimalSequence(taxonomy?.flatMap(\.items) ?? visible)
-        let sections = letterSections(visible)
+            ? TaxonomySection.sections(shown, taxonomy: AnimalTaxonomy.init) : nil
+        let sequence = AnimalSequence(taxonomy?.flatMap(\.items) ?? shown)
+        let sections = letterSections(shown)
         let groupCounts: [AnimalGroup: Int] = base.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
 
         List {
@@ -170,18 +176,31 @@ struct AnimalListView: View {
                     }
                     .sectionIndexLabel(Text(section.letter))
                 }
-            } else if let taxonomy, !visible.isEmpty {
+            } else if let taxonomy, !shown.isEmpty {
                 Section {} header: { Text("\(visible.count) animals") }
                 TaxonomyListSections(sections: taxonomy, node: node) {
                     rows($0, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 }
             } else {
                 Section {
-                    rows(visible, tagsByTaxon: tagsByTaxon, sequence: sequence)
+                    rows(shown, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 } header: {
                     if !animals.isEmpty {
                         Text("\(visible.count) animals")
                     }
+                }
+            }
+            if shown.count < visible.count {
+                Section {
+                    Button {
+                        visibleLimit += Self.pageSize
+                    } label: {
+                        Label("Show More Animals", systemImage: "plus.circle")
+                    }
+                    // Scrolling to the end loads the next page by itself.
+                    .onAppear { visibleLimit += Self.pageSize }
+                } footer: {
+                    Text("Showing \(shown.count) of \(visible.count) animals.")
                 }
             }
         }
@@ -221,6 +240,12 @@ struct AnimalListView: View {
         }
         .onAppear { hiddenSeen = seenStore.ids }
         .onChange(of: hideSeen) { hiddenSeen = seenStore.ids }
+        // A new filter, search or order starts again from the top of the list.
+        .onChange(of: searchText) { visibleLimit = Self.pageSize }
+        .onChange(of: sortOrder) { visibleLimit = Self.pageSize }
+        .onChange(of: hideSeen) { visibleLimit = Self.pageSize }
+        .onChange(of: onlyNamed) { visibleLimit = Self.pageSize }
+        .onChange(of: catalog.listGroupFilter) { visibleLimit = Self.pageSize }
         .task {
             if !catalog.traitFilters.isEmpty { await catalog.loadTraits() }
         }
