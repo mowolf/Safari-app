@@ -35,6 +35,15 @@ From wave 6 on, readers use Sonnet: on the same 12 animals it found as many fact
 better quotes and 40 notes instead of 24, at half the tokens; over wave 6 it averaged 9.0
 facts per animal against Haiku's 6.7, with no quotes dropped.
 
+Review: after wave 7, Opus read the facts and notes of all 3,359 animals (without the
+articles) and flagged 253 implausible values; a second Opus pass checked each against its
+article and kept 51, removed 108 and corrected 94 (with new quotes). Most were conventions
+rather than misreadings: `birth` against the life cycle (dragonflies `eggs`, butterflies and
+tadpoles `larvae`), a single wing's length as `wingspan_cm`, a female's lifetime eggs as
+`young`, a record age as `lifespan_typical_y`, `larval_diet` on birds, mate guarding as
+`parental_care`, and `lifestyle` from a burrow or nest. The reader instructions now list
+these.
+
 Licence: the articles are CC BY-SA 4.0. The dataset stores facts and short notes written
 in our own words, not article text; the app credits Wikipedia as the source.
 
