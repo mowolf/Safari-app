@@ -65,7 +65,7 @@ struct BrowseView: View {
                 }
                 if isRoot {
                     groupsSection(animals: animals, seen: seen)
-                } else if let level = node.nextLevel(for: animals) {
+                } else if let level = catalog.nextLevel(for: node) {
                     levelSection(level, seen: seen)
                 }
             } else {
@@ -178,17 +178,24 @@ struct BrowseView: View {
     // MARK: Levels
 
     private func groupsSection(animals: [Animal], seen: Set<Int>) -> some View {
-        let byGroup = Dictionary(grouping: animals, by: \.group)
+        // One pass, without copying every animal into per-group arrays.
+        var count: [AnimalGroup: Int] = [:]
+        var seenCount: [AnimalGroup: Int] = [:]
+        var firstID: [AnimalGroup: Int] = [:]
+        for animal in animals {
+            count[animal.group, default: 0] += 1
+            // `animals` is ordered most observed first.
+            if firstID[animal.group] == nil { firstID[animal.group] = animal.id }
+            if !seen.isEmpty && seen.contains(animal.id) { seenCount[animal.group, default: 0] += 1 }
+        }
         return Section("Animal Groups") {
-            ForEach(AnimalGroup.allCases.filter { byGroup[$0] != nil }) { group in
-                let members = byGroup[group] ?? []
+            ForEach(AnimalGroup.allCases.filter { count[$0] != nil }) { group in
                 NavigationLink(value: BrowseNode(group: group)) {
                     TaxonNodeRow(title: group.title,
                                  subtitle: nil,
-                                 // `animals` is ordered most observed first.
-                                 icon: .group(group, photoID: members.first?.id),
-                                 count: members.count,
-                                 seenCount: members.lazy.filter { seen.contains($0.id) }.count)
+                                 icon: .group(group, photoID: firstID[group]),
+                                 count: count[group, default: 0],
+                                 seenCount: seenCount[group, default: 0])
                 }
             }
         }
@@ -226,9 +233,11 @@ struct BrowseView: View {
     @ViewBuilder
     private func searchResults(query: String, animals: [Animal],
                                tagsByTaxon: [Int: [AnimalTag]]) -> some View {
-        let groups = matchingGroups(query: query, animals: animals)
-        let matches = animals.filter { catalog.matchesSearch($0, query: query) }
-        let shown = Array(sortedMatches(matches).prefix(Self.searchLimit))
+        let groups = matchingGroups(query: query)
+        // Sorted once by the catalog (cached); filtering keeps the order.
+        let matches = catalog.animals(in: node, sortedBy: displayedSort.catalogOrder)
+            .filter(catalog.searchMatcher(query))
+        let shown = Array(matches.prefix(Self.searchLimit))
         let taxonomy = displayedSort == .taxonomy
             ? TaxonomySection.sections(shown, taxonomy: AnimalTaxonomy.init) : nil
         let sequence = AnimalSequence(taxonomy?.flatMap(\.items) ?? shown)
@@ -272,14 +281,6 @@ struct BrowseView: View {
         }
     }
 
-    private func sortedMatches(_ animals: [Animal]) -> [Animal] {
-        switch displayedSort {
-        case .mostObserved: animals
-        case .name: catalog.sortedByName(animals)
-        case .scientificName, .taxonomy: animals.sorted { $0.scientificName < $1.scientificName }
-        }
-    }
-
     private func searchRows(_ animals: [Animal], tagsByTaxon: [Int: [AnimalTag]],
                             sequence: AnimalSequence) -> some View {
         ForEach(animals) { animal in
@@ -310,26 +311,16 @@ struct BrowseView: View {
     }
 
     /// Classes, orders and families inside the node whose common or scientific name matches.
-    private func matchingGroups(query: String, animals: [Animal]) -> [GroupMatch] {
-        let constrained = Set(node.constraints.map(\.rank))
-        // `animals` is sorted most observed first, so the first animal seen for a
-        // group is its most observed member in the selected regions.
-        var counts: [String: (rank: TaxonRank, value: String, group: AnimalGroup, count: Int, representativeID: Int)] = [:]
-        for animal in animals {
-            for rank in TaxonRank.allCases where !constrained.contains(rank) {
-                guard let value = rank.value(of: animal) else { continue }
-                let key = HigherTaxon.key(rank, value)
-                counts[key, default: (rank, value, animal.group, 0, animal.id)].count += 1
+    private func matchingGroups(query: String) -> [GroupMatch] {
+        let needle = CatalogIndex.folded(query)
+        return catalog.taxonCounts(in: node)
+            .filter { CatalogIndex.contains($0.searchKey, needle) }
+            .sorted { $0.count > $1.count }
+            .prefix(20)
+            .map { entry in
+                GroupMatch(rank: entry.rank, value: entry.value, taxon: library.higherTaxon(entry.rank, entry.value),
+                           group: entry.group, count: entry.count, representativeID: entry.representativeID)
             }
-        }
-        return counts.values.compactMap { entry -> GroupMatch? in
-            let taxon = library.higherTaxon(entry.rank, entry.value)
-            let names = [entry.value, taxon?.localName, taxon?.englishName].compactMap { $0 }
-            guard names.contains(where: { $0.localizedStandardContains(query) }) else { return nil }
-            return GroupMatch(rank: entry.rank, value: entry.value, taxon: taxon, group: entry.group, count: entry.count,
-                              representativeID: entry.representativeID)
-        }
-        .sorted { $0.count > $1.count }
     }
 
     private func searchNode(for match: GroupMatch) -> BrowseNode {

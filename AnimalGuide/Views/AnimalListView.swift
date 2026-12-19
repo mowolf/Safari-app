@@ -14,6 +14,14 @@ struct AnimalListView: View {
             case .taxonomy: String(localized: "Taxonomy")
             }
         }
+        var catalogOrder: AnimalOrder {
+            switch self {
+            case .mostObserved: .observations
+            case .name: .name
+            case .scientificName: .scientificName
+            case .taxonomy: .taxonomy
+            }
+        }
     }
 
     let node: BrowseNode
@@ -76,26 +84,17 @@ struct AnimalListView: View {
         }
     }
 
-    /// Every filter except the group chips (which count against this).
+    /// Every filter except the group chips (which count against this), keeping the order.
     private func baseAnimals(_ animals: [Animal]) -> [Animal] {
         // Only reads the life list (and redraws with it) before `hiddenSeen` is taken.
         let hidden = hideSeen ? (hiddenSeen ?? seenStore.ids) : []
         let query = searchText.trimmingCharacters(in: .whitespaces)
+        guard !hidden.isEmpty || onlyNamed || !query.isEmpty else { return animals }
+        let matches = query.isEmpty ? nil : catalog.searchMatcher(query)
         return animals.filter { animal in
             !hidden.contains(animal.id)
                 && (!onlyNamed || animal.hasCommonName)
-                && (query.isEmpty || catalog.matchesSearch(animal, query: query))
-        }
-    }
-
-    private func sorted(_ animals: [Animal]) -> [Animal] {
-        switch displayedSortOrder {
-        case .mostObserved:
-            return animals // the catalog is ordered by observations in the region
-        case .name:
-            return catalog.sortedByName(animals)
-        case .scientificName, .taxonomy:
-            return animals.sorted { $0.scientificName < $1.scientificName }
+                && (matches?(animal) ?? true)
         }
     }
 
@@ -130,15 +129,17 @@ struct AnimalListView: View {
     var body: some View {
         let tagsByTaxon = tags.byTaxon()
         let animals = catalog.animals(in: node)
-        let base = baseAnimals(animals)
+        // Sorted once by the catalog (cached); the filters below keep that order.
+        let base = baseAnimals(catalog.animals(in: node, sortedBy: displayedSortOrder.catalogOrder))
         let inGroup = groupFilter.map { group in base.filter { $0.group == group } } ?? base
-        let visible = catalog.isLoadingTraitFilters ? [] : sorted(inGroup)
+        let visible = catalog.isLoadingTraitFilters ? [] : inGroup
         let shown = Array(visible.prefix(visibleLimit))
         let taxonomy = displayedSortOrder == .taxonomy
             ? TaxonomySection.sections(shown, taxonomy: AnimalTaxonomy.init) : nil
         let sequence = AnimalSequence(taxonomy?.flatMap(\.items) ?? shown)
         let sections = letterSections(shown)
-        let groupCounts: [AnimalGroup: Int] = base.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
+        let groupCounts: [AnimalGroup: Int] = node.group != nil ? [:]
+            : base.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
 
         List {
             if !animals.isEmpty {

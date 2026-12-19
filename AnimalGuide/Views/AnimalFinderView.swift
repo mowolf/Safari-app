@@ -35,6 +35,8 @@ struct AnimalFinderView: View {
     @State private var didAdoptCatalogLocation = false
     /// What choosing each option would do, worked out in the background after each change.
     @State private var preview: FinderPreview?
+    /// How many animals the criteria find, counted in the background after each change.
+    @State private var tally: AnimalFinder.Tally?
 
     /// Range maps are coarse (cells of ~40 km), so a sighting counts within ~30 km of a range.
     static let locationTolerance = 0.3
@@ -49,12 +51,9 @@ struct AnimalFinderView: View {
 
     var body: some View {
         let hidden = hideSeen ? seenStore.ids : []
-        let animals = catalog.animals.filter { !hidden.contains($0.id) && (!onlyNamed || $0.hasCommonName) }
-        // Counts only: ranking (and sorting) every animal on each tap is left to the results page.
-        let tally = catalog.traitsLoaded
-            ? AnimalFinder(criteria: criteria).tally(for: animals, traits: catalog.traits) : AnimalFinder.Tally()
-        let groupCounts = Dictionary(grouping: catalog.animals, by: \.group).mapValues(\.count)
-        let groups = AnimalGroup.allCases.filter { groupCounts[$0, default: 0] > 0 }
+        // `tally` is counted in the background: checking every animal on each tap made the
+        // tiles stutter in large regions.
+        let groups = AnimalGroup.allCases.filter { catalog.groupCounts[$0, default: 0] > 0 }
 
         List {
             // A header rather than a clear row: rows are clipped to rounded corners, which cut off the first letter.
@@ -110,7 +109,7 @@ struct AnimalFinderView: View {
         .safeAreaInset(edge: .bottom) {
             NavigationLink(value: FinderResultsDestination(criteria: criteria)) {
                 Group {
-                    if catalog.traitsLoaded {
+                    if catalog.traitsLoaded, let tally {
                         // The same count as the tiles: animals that match every feature.
                         // A similar-animals search ranks all of them as one list.
                         let matches = criteria.relatedTo != nil ? tally.total : tally.confirmed
@@ -132,13 +131,13 @@ struct AnimalFinderView: View {
             }
             .buttonStyle(.glassProminent)
             .frame(maxWidth: 520)
-            .disabled(!catalog.traitsLoaded || tally.total == 0)
+            .disabled(!catalog.traitsLoaded || (tally?.total ?? 0) == 0)
             .padding(.horizontal)
             .padding(.bottom, 8)
         }
         .sensoryFeedback(.selection, trigger: criteria)
         .task(id: PreviewInput(criteria: criteria, traitsLoaded: catalog.traitsLoaded,
-                               animalCount: animals.count, hidden: hidden, onlyNamed: onlyNamed)) {
+                               animalCount: catalog.animals.count, hidden: hidden, onlyNamed: onlyNamed)) {
             guard catalog.traitsLoaded else { return }
             let options: [FinderOption] = groups.map { .group($0) }
                 + AnimalColor.allCases.map { .color($0) }
@@ -148,10 +147,26 @@ struct AnimalFinderView: View {
                 + Activity.allCases.map { .activity($0) }
             let criteria = criteria
             let traits = catalog.traits
-            let result = await Task.detached(priority: .userInitiated) {
-                FinderPreview(criteria: criteria, options: options, animals: animals, traits: traits)
-            }.value
+            let allAnimals = catalog.animals
+            let onlyNamed = onlyNamed
+            let counting = Task.detached(priority: .userInitiated) {
+                let animals = hidden.isEmpty && !onlyNamed ? allAnimals
+                    : allAnimals.filter { !hidden.contains($0.id) && (!onlyNamed || $0.hasCommonName) }
+                return (animals, AnimalFinder(criteria: criteria).tally(for: animals, traits: traits))
+            }
+            let (animals, current) = await counting.value
             guard !Task.isCancelled else { return }
+            tally = current
+            let work = Task.detached(priority: .userInitiated) {
+                FinderPreview(criteria: criteria, current: current, options: options, animals: animals, traits: traits)
+            }
+            // A newer tap cancels this one: stop its (detached) work instead of letting it run on.
+            let result = await withTaskCancellationHandler {
+                await work.value
+            } onCancel: {
+                work.cancel()
+            }
+            guard let result, !Task.isCancelled else { return }
             withAnimation(.snappy) { preview = result }
         }
         .sheet(isPresented: $isPickingOnMap) {
@@ -285,6 +300,22 @@ struct AnimalFinderResultsView: View {
 
     private static let pageSize = 300
     @State private var visibleLimit = AnimalFinderResultsView.pageSize
+    /// Every animal ranked for the criteria, worked out once in the background (it was
+    /// redone on every redraw, such as each "Show More").
+    @State private var ranked: [AnimalFinder.Result]?
+    @State private var arrangedCache = ArrangedCache()
+
+    /// The last `arranged(_:)` result: "Show More" redraws shouldn't filter and sort again.
+    private final class ArrangedCache {
+        struct Key: Equatable {
+            let hidden: Set<Int>
+            let onlyNamed: Bool
+            let sortOrder: SortOrder
+            let resultCount: Int
+        }
+        var key: Key?
+        var value: [AnimalFinder.Result] = []
+    }
 
     private var isFiltering: Bool { hideSeen || onlyNamed }
 
@@ -306,24 +337,36 @@ struct AnimalFinderResultsView: View {
     private func arranged(_ results: [AnimalFinder.Result]) -> [AnimalFinder.Result] {
         // Only reads the life list (and redraws with it) before `hiddenSeen` is taken.
         let hidden = hideSeen ? (hiddenSeen ?? seenStore.ids) : []
+        let key = ArrangedCache.Key(hidden: hidden, onlyNamed: onlyNamed, sortOrder: sortOrder,
+                                    resultCount: results.count)
+        if arrangedCache.key == key { return arrangedCache.value }
+        let value = arrangedUncached(results, hidden: hidden)
+        arrangedCache.key = key
+        arrangedCache.value = value
+        return value
+    }
+
+    private func arrangedUncached(_ results: [AnimalFinder.Result], hidden: Set<Int>) -> [AnimalFinder.Result] {
         let filtered = results.filter {
             !hidden.contains($0.animal.id) && (!onlyNamed || $0.animal.hasCommonName)
         }
         switch sortOrder {
-        case .bestMatch, .taxonomy:
-            // Sections by taxonomy keep the ranking inside each family.
+        case .bestMatch:
             return filtered
+        case .taxonomy:
+            // Families in taxonomic order, keeping the ranking inside each family, so loading
+            // more results adds families below instead of animals to the ones above.
+            return TaxonomySection.sections(filtered) { AnimalTaxonomy($0.animal) }.flatMap(\.items)
         case .name:
-            return catalog.sortedByName(filtered, animal: \.animal)
+            return catalog.sorted(filtered, by: .name, animal: \.animal)
         case .scientificName:
-            return filtered.sorted { $0.animal.scientificName < $1.animal.scientificName }
+            return catalog.sorted(filtered, by: .scientificName, animal: \.animal)
         }
     }
 
     var body: some View {
         let tagsByTaxon = tags.byTaxon()
-        let allResults = catalog.traitsLoaded
-            ? AnimalFinder(criteria: criteria).results(for: catalog.animals, traits: catalog.traits) : []
+        let allResults = ranked ?? []
         let results = arranged(allResults)
         // A similar-animals search is one ranking, without a split into best and possible.
         let isSimilar = criteria.relatedTo != nil
@@ -377,7 +420,7 @@ struct AnimalFinderResultsView: View {
             }
         }
         .overlay {
-            if !catalog.traitsLoaded {
+            if ranked == nil {
                 ProgressView()
             } else if results.isEmpty && !allResults.isEmpty {
                 ContentUnavailableView {
@@ -413,6 +456,15 @@ struct AnimalFinderResultsView: View {
             }
         }
         .task { await catalog.loadTraits() }
+        .task(id: catalog.traitsLoaded) {
+            guard catalog.traitsLoaded, ranked == nil else { return }
+            let criteria = criteria
+            let animals = catalog.animals
+            let traits = catalog.traits
+            ranked = await Task.detached(priority: .userInitiated) {
+                AnimalFinder(criteria: criteria).results(for: animals, traits: traits)
+            }.value
+        }
         .onAppear { hiddenSeen = seenStore.ids }
         .onChange(of: hideSeen) {
             hiddenSeen = seenStore.ids

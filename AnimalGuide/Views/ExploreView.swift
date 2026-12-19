@@ -101,7 +101,7 @@ private struct BrowseDestination: View {
     @Environment(RegionCatalog.self) private var catalog
 
     var body: some View {
-        if node.nextLevel(for: catalog.animals(in: node, applyingTraits: false)) == nil {
+        if catalog.nextLevel(for: node, applyingTraits: false) == nil {
             AnimalListView(node: node)
         } else {
             BrowseView(node: node)

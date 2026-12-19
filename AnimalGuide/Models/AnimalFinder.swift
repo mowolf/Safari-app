@@ -144,24 +144,24 @@ struct AnimalFinder {
 
     private func evaluate(_ animal: Animal, _ traits: AnimalTraits?) -> Result? {
         let traits = traits ?? AnimalTraits()
-        var verdicts: [Verdict] = []
-        if let location = criteria.location { verdicts.append(self.location(location, animal)) }
-        if !criteria.sizes.isEmpty { verdicts.append(size(animal, traits)) }
-        if !criteria.colors.isEmpty { verdicts.append(colors(traits)) }
-        if !criteria.patterns.isEmpty { verdicts.append(patterns(traits)) }
-        if !criteria.landscapes.isEmpty { verdicts.append(landscape(traits)) }
-        if !criteria.lifestyle.isEmpty { verdicts.append(lifestyle(animal, traits)) }
-        if !criteria.activity.isEmpty { verdicts.append(activity(traits)) }
-
+        // Runs for every animal of the region per choice: no array of verdicts per animal.
         var score = 0
         var unknown = 0
-        for verdict in verdicts {
+        func add(_ verdict: Verdict) -> Bool {
             switch verdict {
-            case .mismatch: return nil
+            case .mismatch: return false
             case .unknown: unknown += 1
             case .match(let points): score += points
             }
+            return true
         }
+        if let location = criteria.location, !add(self.location(location, animal)) { return nil }
+        if !criteria.sizes.isEmpty, !add(size(animal, traits)) { return nil }
+        if !criteria.colors.isEmpty, !add(colors(traits)) { return nil }
+        if !criteria.patterns.isEmpty, !add(patterns(traits)) { return nil }
+        if !criteria.landscapes.isEmpty, !add(landscape(traits)) { return nil }
+        if !criteria.lifestyle.isEmpty, !add(lifestyle(animal, traits)) { return nil }
+        if !criteria.activity.isEmpty, !add(activity(traits)) { return nil }
         return Result(animal: animal, score: score, unknown: unknown)
     }
 
@@ -265,10 +265,13 @@ struct FinderPreview: Sendable {
 
     let effects: [FinderOption: Effect]
 
-    init(criteria: FinderCriteria, options: [FinderOption], animals: [Animal], traits: [Int: AnimalTraits]) {
-        let current = AnimalFinder(criteria: criteria).tally(for: animals, traits: traits)
+    /// Nil when the task is cancelled (a newer choice replaced it). `current` is the tally
+    /// of the criteria as they are.
+    init?(criteria: FinderCriteria, current: AnimalFinder.Tally, options: [FinderOption],
+          animals: [Animal], traits: [Int: AnimalTraits]) {
         var effects: [FinderOption: Effect] = [:]
         for option in options where !option.isSelected(in: criteria) {
+            if Task.isCancelled { return nil }
             let tally = AnimalFinder(criteria: option.toggled(in: criteria)).tally(for: animals, traits: traits)
             let isUseless = tally.total == 0 || tally == current || (tally.confirmed == 0 && current.confirmed > 0)
             effects[option] = Effect(confirmed: tally.confirmed, isUseless: isUseless)

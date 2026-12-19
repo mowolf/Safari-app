@@ -18,7 +18,7 @@ final class RegionCatalog {
     /// so a list opened again (or returned to) shows the same animals.
     var listGroupFilter: AnimalGroup?
     var traitFilters = BrowseTraitFilters() {
-        didSet { nodeCache.removeAll() }
+        didSet { clearCaches() }
     }
     var isLoadingTraitFilters: Bool { !traitFilters.isEmpty && !traitsLoaded }
     /// Traits of the animals, loaded on first use by the animal finder or the habitat chips.
@@ -42,13 +42,22 @@ final class RegionCatalog {
         let node: BrowseNode
         let endemicOnly: Bool
         let applyingTraits: Bool
+        var order: AnimalOrder = .observations
     }
 
+    /// Every list below is worked out once per node, filters and order: the world has
+    /// ~170,000 animals, too many to filter, group or sort again on every redraw.
     @ObservationIgnored private var nodeCache: [CacheKey: [Animal]] = [:]
-    /// Each animal's position in a localized sort by name, made once on first use.
-    @ObservationIgnored private var nameRanks: [Int: Int]?
-    /// The text the search field matches, joined once per animal.
-    @ObservationIgnored private var searchKeys: [Int: String]?
+    @ObservationIgnored private var levelCache: [CacheKey: BrowseNode.Level?] = [:]
+    @ObservationIgnored private var taxonCountCache: [CacheKey: [TaxonCount]] = [:]
+    /// Sort positions and search keys, prepared in the background after loading (and
+    /// right away if a list needs one sooner).
+    @ObservationIgnored private var preparedNameRanks: [Int: Int]?
+    @ObservationIgnored private var preparedScientificRanks: [Int: Int]?
+    @ObservationIgnored private var preparedSearchKeys: [Int: [UInt8]]?
+    @ObservationIgnored private var indexTask: Task<Void, Never>?
+    /// Animals per group in the whole selection, ignoring the browse filters.
+    private(set) var groupCounts: [AnimalGroup: Int] = [:]
     /// Other names (e.g. "Aaskrähe" for the Rabenkrähe), added to the search keys.
     @ObservationIgnored private var nameVariants: [Int: String] = [:]
     @ObservationIgnored private var library: AnimalLibrary?
@@ -99,10 +108,10 @@ final class RegionCatalog {
                 return $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
             }
             endemicCount = animals.lazy.filter { self.isEndemic($0) }.count
+            groupCounts = animals.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
             nameVariants = await library.searchableNameVariants()
-            nodeCache = [:]
-            nameRanks = nil
-            searchKeys = nil
+            clearCaches()
+            prepareIndex()
             loadError = nil
         } catch {
             loadError = error.localizedDescription
@@ -114,40 +123,181 @@ final class RegionCatalog {
         let atLocation = locationFilter?.taxonIDs
         let matchTraits = applyingTraits && !traitFilters.isEmpty && traitsLoaded
         if node == .root && !endemicOnly && atLocation == nil && !matchTraits { return animals }
-        let key = CacheKey(node: node, endemicOnly: endemicOnly, applyingTraits: matchTraits)
+        let key = cacheKey(node, applyingTraits: applyingTraits)
         if let cached = nodeCache[key] { return cached }
         let result = animals.filter {
             node.matches($0) && (!endemicOnly || isEndemic($0)) && (atLocation?.contains($0.id) ?? true)
                 && (!matchTraits || traitFilters.matches(group: $0.group, traits: traits[$0.id]))
         }
-        nodeCache[key] = result
+        storeInCache(&nodeCache, key, result)
         return result
+    }
+
+    /// `animals(in:)` in another order. Filtering keeps the order, so lists sort this once
+    /// and filter it (search, hide seen …) instead of sorting what is left each time.
+    func animals(in node: BrowseNode, sortedBy order: AnimalOrder) -> [Animal] {
+        let unsorted = animals(in: node)
+        guard order != .observations else { return unsorted }
+        var key = cacheKey(node, applyingTraits: true)
+        key.order = order
+        if let cached = nodeCache[key] { return cached }
+        let result = sorted(unsorted, by: order)
+        storeInCache(&nodeCache, key, result)
+        return result
+    }
+
+    /// `list` (catalog animals) in an order; most observed keeps the list's own order.
+    func sorted(_ list: [Animal], by order: AnimalOrder) -> [Animal] {
+        sorted(list, by: order) { $0 }
+    }
+
+    func sorted<Item>(_ list: [Item], by order: AnimalOrder, animal: (Item) -> Animal) -> [Item] {
+        switch order {
+        case .observations:
+            return list
+        case .name:
+            return sorted(list, ranks: nameRanks, animal: animal)
+        case .scientificName:
+            return sorted(list, ranks: scientificRanks, animal: animal)
+        case .taxonomy:
+            let bySpecies = sorted(list, ranks: scientificRanks, animal: animal)
+            return TaxonomySection.sections(bySpecies) { AnimalTaxonomy(animal($0)) }.flatMap(\.items)
+        }
     }
 
     /// `list` sorted by common name. Comparing names with the locale's rules is slow, so the
     /// whole catalog is sorted once and lists are ordered by that position.
     func sortedByName<Item>(_ list: [Item], animal: (Item) -> Animal) -> [Item] {
-        let ranks = nameRanks ?? {
-            let sorted = animals.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
-            let ranks = Dictionary(sorted.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
-            nameRanks = ranks
-            return ranks
-        }()
-        return list.sorted { (ranks[animal($0).id] ?? .max) < (ranks[animal($1).id] ?? .max) }
+        sorted(list, by: .name, animal: animal)
     }
 
-    func sortedByName(_ list: [Animal]) -> [Animal] { sortedByName(list) { $0 } }
+    func sortedByName(_ list: [Animal]) -> [Animal] { sorted(list, by: .name) }
 
-    /// Whether the search field's `query` (trimmed, not empty) matches the animal's names or taxonomy.
-    func matchesSearch(_ animal: Animal, query: String) -> Bool {
-        let keys = searchKeys ?? {
-            let keys = Dictionary(animals.map { animal in
-                (animal.id, nameVariants[animal.id].map { animal.searchKey + " " + $0 } ?? animal.searchKey)
-            }, uniquingKeysWith: { first, _ in first })
-            searchKeys = keys
-            return keys
-        }()
-        return (keys[animal.id] ?? animal.searchKey).localizedStandardContains(query)
+    private func sorted<Item>(_ list: [Item], ranks: [Int: Int], animal: (Item) -> Animal) -> [Item] {
+        // Each rank is looked up once, not twice per comparison.
+        list.indices
+            .map { (rank: ranks[animal(list[$0]).id] ?? .max, index: $0) }
+            .sorted { $0.rank != $1.rank ? $0.rank < $1.rank : $0.index < $1.index }
+            .map { list[$0.index] }
+    }
+
+    /// A test for the search field's `query` (trimmed, not empty) against the animals'
+    /// names and taxonomy, ignoring case and accents. Prepared once per query.
+    func searchMatcher(_ query: String) -> (Animal) -> Bool {
+        let keys = searchKeys
+        let needle = CatalogIndex.folded(query)
+        return { animal in
+            guard let key = keys[animal.id] else { return false }
+            return CatalogIndex.contains(key, needle)
+        }
+    }
+
+    /// The next browse level below a node (see `BrowseNode.nextLevel(for:)`), worked out once.
+    func nextLevel(for node: BrowseNode, applyingTraits: Bool = true) -> BrowseNode.Level? {
+        let key = cacheKey(node, applyingTraits: applyingTraits)
+        if let cached = levelCache[key] { return cached }
+        let level = node.nextLevel(for: animals(in: node, applyingTraits: applyingTraits))
+        storeInCache(&levelCache, key, level)
+        return level
+    }
+
+    /// A class, order or family inside a node with how many of its animals it has, for the search.
+    struct TaxonCount: Sendable {
+        let rank: TaxonRank
+        let value: String
+        let group: AnimalGroup
+        let count: Int
+        /// The most observed animal of the taxon in the selected regions.
+        let representativeID: Int
+        /// Scientific, local and English names, folded for the search.
+        let searchKey: [UInt8]
+    }
+
+    /// Every class, order and family below a node (except the ranks the node already fixes).
+    func taxonCounts(in node: BrowseNode) -> [TaxonCount] {
+        let key = cacheKey(node, applyingTraits: true)
+        if let cached = taxonCountCache[key] { return cached }
+        let constrained = Set(node.constraints.map(\.rank))
+        let ranks = TaxonRank.allCases.filter { !constrained.contains($0) }
+        // The animals are most observed first, so the first one seen for a taxon is its
+        // most observed member.
+        var entries: [String: (rank: TaxonRank, value: String, group: AnimalGroup, count: Int, id: Int)] = [:]
+        for animal in animals(in: node) {
+            for rank in ranks {
+                guard let value = rank.value(of: animal) else { continue }
+                entries[HigherTaxon.key(rank, value), default: (rank, value, animal.group, 0, animal.id)].count += 1
+            }
+        }
+        let result = entries.values.map { entry in
+            let taxon = library?.higherTaxon(entry.rank, entry.value)
+            let names = [entry.value, taxon?.localName, taxon?.englishName].compactMap { $0 }
+            return TaxonCount(rank: entry.rank, value: entry.value, group: entry.group, count: entry.count,
+                              representativeID: entry.id,
+                              searchKey: CatalogIndex.folded(names.joined(separator: " ")))
+        }
+        storeInCache(&taxonCountCache, key, result)
+        return result
+    }
+
+    private func cacheKey(_ node: BrowseNode, applyingTraits: Bool) -> CacheKey {
+        CacheKey(node: node, endemicOnly: endemicOnly,
+                 applyingTraits: applyingTraits && !traitFilters.isEmpty && traitsLoaded)
+    }
+
+    /// Keeps the caches from growing without bound while browsing many levels.
+    private func storeInCache<Value>(_ cache: inout [CacheKey: Value], _ key: CacheKey, _ value: Value) {
+        if cache.count >= 40 { cache.removeAll() }
+        cache[key] = value
+    }
+
+    private func clearCaches() {
+        nodeCache.removeAll()
+        levelCache.removeAll()
+        taxonCountCache.removeAll()
+    }
+
+    private var nameRanks: [Int: Int] {
+        if let preparedNameRanks { return preparedNameRanks }
+        let ranks = CatalogIndex.nameRanks(animals)
+        preparedNameRanks = ranks
+        return ranks
+    }
+
+    private var scientificRanks: [Int: Int] {
+        if let preparedScientificRanks { return preparedScientificRanks }
+        let ranks = CatalogIndex.scientificRanks(animals)
+        preparedScientificRanks = ranks
+        return ranks
+    }
+
+    private var searchKeys: [Int: [UInt8]] {
+        if let preparedSearchKeys { return preparedSearchKeys }
+        let keys = CatalogIndex.searchKeys(animals, nameVariants: nameVariants)
+        preparedSearchKeys = keys
+        return keys
+    }
+
+    /// Builds the index parts in the background, the quick ones first.
+    private func prepareIndex() {
+        indexTask?.cancel()
+        preparedNameRanks = nil
+        preparedScientificRanks = nil
+        preparedSearchKeys = nil
+        let animals = animals
+        let variants = nameVariants
+        indexTask = Task {
+            let keys = await Task.detached(priority: .utility) {
+                CatalogIndex.searchKeys(animals, nameVariants: variants)
+            }.value
+            guard !Task.isCancelled else { return }
+            if preparedSearchKeys == nil { preparedSearchKeys = keys }
+            let scientific = await Task.detached(priority: .utility) { CatalogIndex.scientificRanks(animals) }.value
+            guard !Task.isCancelled else { return }
+            if preparedScientificRanks == nil { preparedScientificRanks = scientific }
+            let names = await Task.detached(priority: .utility) { CatalogIndex.nameRanks(animals) }.value
+            guard !Task.isCancelled else { return }
+            if preparedNameRanks == nil { preparedNameRanks = names }
+        }
     }
 
     func loadTraits() async {
@@ -162,7 +312,7 @@ final class RegionCatalog {
                 merged.merge(regionTraits) { first, _ in first }
             }
             traits = merged
-            nodeCache.removeAll()
+            clearCaches()
             traitsLoaded = true
         }
         traitsTask = task
@@ -189,7 +339,7 @@ final class RegionCatalog {
         isUpdatingLocation = false
         locationError = nil
         locationFilter = nil
-        nodeCache = [:]
+        clearCaches()
     }
 
     private func runLocationTask(_ position: @escaping @MainActor () async throws -> GeoPoint) {
@@ -204,7 +354,7 @@ final class RegionCatalog {
                                                             tolerance: Self.locationTolerance)
                 try Task.checkCancellation()
                 locationFilter = match
-                nodeCache = [:]
+                clearCaches()
             } catch is CancellationError {
                 return // a newer request or clearLocationFilter() took over
             } catch {
@@ -220,5 +370,66 @@ final class RegionCatalog {
     /// Endemic to one of the selected regions.
     func isEndemic(_ animal: Animal) -> Bool {
         animal.endemicRegionIDs.contains { regionIDs.contains($0) }
+    }
+}
+
+/// The orders lists can be sorted in.
+enum AnimalOrder: Hashable, Sendable {
+    /// Most observed in the selected regions first (the catalog's own order).
+    case observations
+    case name
+    case scientificName
+    /// Group, class, order and family, by scientific name inside each family.
+    case taxonomy
+}
+
+/// Sort positions and search keys of a region's animals.
+enum CatalogIndex {
+    /// Each animal's position in a localized sort by common name.
+    static func nameRanks(_ animals: [Animal]) -> [Int: Int] {
+        let names = animals.map { (id: $0.id, name: $0.displayName) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return Dictionary(names.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    static func scientificRanks(_ animals: [Animal]) -> [Int: Int] {
+        let names = animals.map { (id: $0.id, name: Array($0.scientificName.utf8)) }
+            .sorted { $0.name.lexicographicallyPrecedes($1.name) }
+        return Dictionary(names.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Names and taxonomy, folded (no case or accents) as UTF-8, for a fast substring search.
+    static func searchKeys(_ animals: [Animal], nameVariants: [Int: String]) -> [Int: [UInt8]] {
+        Dictionary(animals.map { animal in
+            let key = nameVariants[animal.id].map { animal.searchKey + " " + $0 } ?? animal.searchKey
+            return (animal.id, folded(key))
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Text without case, accents or width differences, as UTF-8.
+    static func folded(_ text: String) -> [UInt8] {
+        Array(text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil).utf8)
+    }
+
+    /// Whether `needle` occurs in `haystack` (both `folded`).
+    static func contains(_ haystack: [UInt8], _ needle: [UInt8]) -> Bool {
+        guard !needle.isEmpty else { return true }
+        guard needle.count <= haystack.count else { return false }
+        return haystack.withUnsafeBufferPointer { hay in
+            needle.withUnsafeBufferPointer { pattern in
+                let first = pattern[0]
+                let last = hay.count - pattern.count
+                var start = 0
+                while start <= last {
+                    if hay[start] == first {
+                        var offset = 1
+                        while offset < pattern.count && hay[start + offset] == pattern[offset] { offset += 1 }
+                        if offset == pattern.count { return true }
+                    }
+                    start += 1
+                }
+                return false
+            }
+        }
     }
 }
