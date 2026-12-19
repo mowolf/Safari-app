@@ -119,7 +119,7 @@ actor SpeciesClassifier {
                 .cropAndScale: VNImageCropAndScaleOption.centerCrop.rawValue,
             ])
             let input = try MLDictionaryFeatureProvider(dictionary: ["image": value])
-            let output = try model.prediction(from: input)
+            let output = try await model.prediction(from: input)
             guard let array = output.featureValue(for: "embedding")?.multiArrayValue else { throw Failure.modelMissing }
             let vector = Self.floats(array)
             vDSP.add(sum, vector, result: &sum)

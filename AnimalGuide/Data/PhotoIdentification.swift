@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Turns BioCLIP's visual matches into a ranked list of species, weighted by where and when
@@ -62,7 +63,7 @@ enum PhotoIdentification {
         if let point = context.point {
             async let place = LocationLookup.place(at: point)
             for library in libraries {
-                let ids = matches.filter { $0.kingdom == library.kingdom }.map(\.taxonID)
+                let ids = matches.filter { $0.kingdom == library.kingdom }.map { $0.taxonID }
                 guard !ids.isEmpty else { continue }
                 let mapped = try await library.database?.taxaWithRangeMaps() ?? []
                 let here = try await library.taxa(at: point, among: Set(ids), tolerance: 0.3)
@@ -92,7 +93,7 @@ enum PhotoIdentification {
         // that time of year. Skipped offline or without a place.
         var nearby: [Int: Int]?
         if let point = context.point {
-            let leading = scored.prefix(60).map(\.0.taxonID)
+            let leading = scored.prefix(60).map { $0.0.taxonID }
             nearby = await NearbyObservations.counts(for: leading, near: point, around: context.date)
             if let nearby {
                 scored = scored.map { item -> (VisualMatch, Float) in
