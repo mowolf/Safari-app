@@ -22,7 +22,7 @@ Workflow (`wikipedia_facts.py`):
    `--groups Insecta,Arachnida,Mollusca,OtherAnimalia` keeps only those iconic groups;
    `--per-group 1000` takes the 1000 most observed animals (with an article) of every
    iconic group, `--top 10000` the 10,000 most observed overall.
-3. One reader per batch (Haiku is good enough, see below) reads each article and writes
+3. One reader per batch (Sonnet, see below) reads each article and writes
    `out_NNN.jsonl` next to its batch, following this specification.
 4. `python3 wikipedia_facts.py merge .cache/waves/w002/out_*.jsonl` checks every line
    against the rules below (unknown codes, numbers out of range, quotes that are not in
@@ -30,7 +30,10 @@ Workflow (`wikipedia_facts.py`):
    as done. Then run `build_traits.py` (notes go to `AnimalNotes.sqlite`).
 
 Readers: a comparison on 25 animals found Haiku about as good as a larger model (168
-of 247 fields identical, more facts found, two clear mistakes), so waves use Haiku.
+of 247 fields identical, more facts found, two clear mistakes), so waves 1–5 used Haiku.
+From wave 6 on, readers use Sonnet: on the same 12 animals it found as many facts with
+better quotes and 40 notes instead of 24, at half the tokens; over wave 6 it averaged 9.0
+facts per animal against Haiku's 6.7, with no quotes dropped.
 
 Licence: the articles are CC BY-SA 4.0. The dataset stores facts and short notes written
 in our own words, not article text; the app credits Wikipedia as the source.
