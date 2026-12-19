@@ -76,7 +76,7 @@ private struct WidgetSnapshotUpdater: ViewModifier {
     private static func savePhotos(for taxonIDs: [Int]) async {
         for id in taxonIDs {
             guard let target = WidgetStore.photoURL(taxonID: id),
-                  !FileManager.default.fileExists(atPath: target.path()),
+                  !FileManager.default.fileExists(atPath: target.path(percentEncoded: false)),
                   let media = await TaxonMediaService.shared.media(for: id),
                   let url = media.photoURL ?? media.thumbnailURL,
                   let image = await PhotoLoader.image(for: url) else { continue }

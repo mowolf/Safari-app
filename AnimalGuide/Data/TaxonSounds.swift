@@ -49,7 +49,7 @@ enum SoundLoader {
         try Task.checkCancellation()
         guard sound.isAllowed else { throw URLError(.noPermissionsToReadFile) }
         let destination = OfflineCache.soundFile(for: sound)
-        if FileManager.default.fileExists(atPath: destination.path()) { return destination }
+        if FileManager.default.fileExists(atPath: destination.path(percentEncoded: false)) { return destination }
 
         let (download, response) = try await session.download(from: sound.url)
         defer { try? FileManager.default.removeItem(at: download) }
@@ -62,7 +62,7 @@ enum SoundLoader {
             try FileManager.default.moveItem(at: download, to: destination)
         } catch {
             // Another request for the same recording may have saved it first.
-            guard FileManager.default.fileExists(atPath: destination.path()) else { throw error }
+            guard FileManager.default.fileExists(atPath: destination.path(percentEncoded: false)) else { throw error }
         }
         return destination
     }

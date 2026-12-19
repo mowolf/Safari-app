@@ -159,7 +159,7 @@ private struct RecentAnimalTile: View {
             Color.green.opacity(0.15)
                 .overlay {
                     if let url = WidgetStore.photoURL(taxonID: animal.taxonID),
-                       let image = UIImage(contentsOfFile: url.path()) {
+                       let image = UIImage(contentsOfFile: url.path(percentEncoded: false)) {
                         Image(uiImage: image)
                             .resizable()
                             .scaledToFill()

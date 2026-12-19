@@ -36,7 +36,7 @@ enum OfflineCache {
     }
 
     static func hasImage(for url: URL) -> Bool {
-        FileManager.default.fileExists(atPath: imageFile(for: url).path())
+        FileManager.default.fileExists(atPath: imageFile(for: url).path(percentEncoded: false))
     }
 
     @discardableResult
@@ -70,7 +70,7 @@ enum OfflineCache {
     }
 
     static func hasSoundFile(for sound: TaxonSound) -> Bool {
-        FileManager.default.fileExists(atPath: soundFile(for: sound).path())
+        FileManager.default.fileExists(atPath: soundFile(for: sound).path(percentEncoded: false))
     }
 
     // MARK: Wikipedia articles
@@ -98,7 +98,7 @@ enum OfflineCache {
     }
 
     static func isArticleMissing(taxonID: Int, language: String) -> Bool {
-        FileManager.default.fileExists(atPath: articleMissingFile(taxonID: taxonID, language: language).path())
+        FileManager.default.fileExists(atPath: articleMissingFile(taxonID: taxonID, language: language).path(percentEncoded: false))
     }
 
     static func storeArticleMissing(taxonID: Int, language: String) -> Bool {
