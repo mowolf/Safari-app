@@ -281,7 +281,9 @@ struct PhotoIdentifyView: View {
             errorMessage = found.isEmpty ? String(localized: "No species found.") : nil
             var loaded: [Int: Animal] = [:]
             for result in found {
-                if let animal = animals[result.taxonID] ?? (try? await libraries[result.kingdom]?.animal(id: result.taxonID)) {
+                if let known = animals[result.taxonID] {
+                    loaded[result.taxonID] = known
+                } else if let animal = try? await libraries[result.kingdom]?.animal(id: result.taxonID) {
                     loaded[result.taxonID] = animal
                 }
             }

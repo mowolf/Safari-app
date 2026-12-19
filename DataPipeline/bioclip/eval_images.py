@@ -17,7 +17,7 @@ from common import encode_images, load_image, load_model
 
 def palettize_(module, bits, group=16):
     from coremltools.optimize.coreml._quantization_passes import palettize_weights
-    from coremltools.optimize.coreml import _utils as optimize_utils
+    from coremltools.optimize import _utils as optimize_utils
     for name, p in module.named_parameters():
         if p.dim() < 2 or p.numel() < 2048:
             continue
