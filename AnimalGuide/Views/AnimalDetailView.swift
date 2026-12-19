@@ -178,9 +178,9 @@ struct AnimalDetailView: View {
     }
 
     private var hero: some View {
-        // Starts below the status bar and Dynamic Island; the toolbar's glass buttons sit
-        // on the photo.
-        let topInset = Self.statusBarInset
+        // Starts just below the Dynamic Island (which ends ~10 pt above the status bar's
+        // safe area); the toolbar's glass buttons sit on the photo.
+        let topInset = max(0, Self.statusBarInset - 10)
         return HeroPhotoStrip(taxonID: animal.id, group: animal.group, photos: heroPhotos, selection: $heroIndex)
             .frame(maxWidth: .infinity)
             .frame(height: 300)

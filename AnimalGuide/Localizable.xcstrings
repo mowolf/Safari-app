@@ -6627,6 +6627,16 @@
         }
       }
     },
+    "The recording stopped with an error.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme wurde mit einem Fehler beendet."
+          }
+        }
+      }
+    },
     "This CSV file could not be read.": {
       "localizations": {
         "de": {
