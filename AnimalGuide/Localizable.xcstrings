@@ -4085,6 +4085,16 @@
         }
       }
     },
+    "Move the map with two fingers.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschiebe die Karte mit zwei Fingern."
+          }
+        }
+      }
+    },
     "Move the slider to choose a size.": {
       "localizations": {
         "de": {

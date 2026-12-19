@@ -7,7 +7,8 @@ struct RangeMapView: UIViewRepresentable {
     let color: Color
     /// Full screen: compass, scale and a wider margin around the range.
     var isInteractive = false
-    /// Can be dragged and zoomed in place (the card on the animal page).
+    /// Can be moved with two fingers and zoomed in place (the card on the animal page): one
+    /// finger keeps scrolling the page and swiping between animals.
     var isPannable = false
 
     func makeCoordinator() -> Coordinator {
@@ -26,6 +27,15 @@ struct RangeMapView: UIViewRepresentable {
         mapView.showsCompass = isInteractive
         mapView.showsScale = isInteractive
         mapView.isUserInteractionEnabled = isInteractive || isPannable
+        if isPannable && !isInteractive {
+            mapView.isScrollEnabled = false
+            let pan = UIPanGestureRecognizer(target: context.coordinator,
+                                             action: #selector(Coordinator.twoFingerPan(_:)))
+            pan.minimumNumberOfTouches = 2
+            pan.maximumNumberOfTouches = 2
+            pan.delegate = context.coordinator
+            mapView.addGestureRecognizer(pan)
+        }
         return mapView
     }
 
@@ -82,7 +92,7 @@ struct RangeMapView: UIViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, MKMapViewDelegate {
+    final class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         var taxonID: Int?
         var color: UIColor = .systemGreen
 
@@ -95,6 +105,21 @@ struct RangeMapView: UIViewRepresentable {
             renderer.strokeColor = color
             renderer.lineWidth = 1
             return renderer
+        }
+
+        /// Moves the map with the two fingers (the map's own one-finger scrolling is off).
+        @objc func twoFingerPan(_ gesture: UIPanGestureRecognizer) {
+            guard let mapView = gesture.view as? MKMapView, gesture.state == .changed else { return }
+            let translation = gesture.translation(in: mapView)
+            let center = CGPoint(x: mapView.bounds.midX - translation.x, y: mapView.bounds.midY - translation.y)
+            mapView.setCenter(mapView.convert(center, toCoordinateFrom: mapView), animated: false)
+            gesture.setTranslation(.zero, in: mapView)
+        }
+
+        /// Pinching and moving at once, like in Maps.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            true
         }
     }
 }
@@ -151,9 +176,12 @@ struct RangeMapCard: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Show range map")
                 }
-            Text("Where \(animal.displayName) is expected to occur, from the iNaturalist Open Range Map.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Where \(animal.displayName) is expected to occur, from the iNaturalist Open Range Map.")
+                Text("Move the map with two fingers.")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
         .fullScreenCover(isPresented: $isExpanded) {
             NavigationStack {

@@ -48,6 +48,7 @@ de = {
  "Search %@": "%@ durchsuchen", "Search all animals in %@": "Alle Tiere in %@ durchsuchen",
  "Search your life list": "Deine Liste durchsuchen", "Seen": "Gesehen",
  "Show All Animals": "Alle Tiere zeigen", "Show All": "Alle zeigen", "Show range map": "Verbreitungskarte zeigen",
+ "Move the map with two fingers.": "Verschiebe die Karte mit zwei Fingern.",
  "Best Match": "Beste Übereinstimmung", "Tag": "Tag", "Where": "Wo", "Region": "Region", "Show": "Anzeigen", "Filters": "Filter", "Anywhere": "Überall",
  "Remove filter %@": "Filter %@ entfernen",
  "Show as Cards": "Als Karten zeigen", "Show as List": "Als Liste zeigen",
