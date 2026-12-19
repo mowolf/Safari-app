@@ -396,7 +396,7 @@ private extension LifeListView {
             if layout == .cards {
                 AnimalCard(taxonID: record.taxonID, group: record.group, title: record.displayName,
                            subtitle: record.commonName != nil ? record.scientificName : nil,
-                           isSeen: true, ownPhoto: record.firstPhoto) {
+                           isSeen: true, ownPhoto: record.firstPhoto, stopsSoundOnLongPress: true) {
                     LifeListRowDetails(record: record, tags: recordTags)
                 }
                 .animalCardRow(value: page)
@@ -462,7 +462,7 @@ private struct LifeListRow: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                ListSoundButton(taxonID: record.taxonID).offset(x: 4, y: 4)
+                ListSoundButton(taxonID: record.taxonID, stopsOnLongPress: true).offset(x: 4, y: 4)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.displayName)

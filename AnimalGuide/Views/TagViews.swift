@@ -474,7 +474,7 @@ struct TagDetailView: View {
                 AnimalCard(taxonID: membership.taxonID, group: membership.group,
                            title: membership.displayName,
                            subtitle: membership.commonName != nil ? membership.scientificName : nil,
-                           isSeen: seen.contains(membership.taxonID)) {
+                           isSeen: seen.contains(membership.taxonID), stopsSoundOnLongPress: true) {
                     EmptyView()
                 }
                 .animalCardRow(value: page)

@@ -33,6 +33,9 @@ struct AnimalCard<Details: View>: View {
     var animal: Animal?
     /// The user's own photo, shown instead of the iNaturalist one (life list).
     var ownPhoto: SightingPhoto? = nil
+    /// Holding the speaker button stops the recording; off where the card's own long press
+    /// opens a context menu (which offers Stop instead).
+    var stopsSoundOnLongPress = false
     /// Extra lines under the names (group, badges, tags …).
     @ViewBuilder var details: Details
 
@@ -52,7 +55,7 @@ struct AnimalCard<Details: View>: View {
                         .padding(10)
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    ListSoundButton(taxonID: taxonID, style: .card)
+                    ListSoundButton(taxonID: taxonID, style: .card, stopsOnLongPress: stopsSoundOnLongPress)
                         .padding(10)
                 }
 

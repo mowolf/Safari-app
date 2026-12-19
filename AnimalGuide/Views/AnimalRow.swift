@@ -104,6 +104,7 @@ extension View {
             SeenToggleButton(isSeen: isSeen, action: toggle)
         }
         .contextMenu {
+            StopSoundMenuButton(taxonID: animal.id)
             SeenToggleButton(isSeen: isSeen, action: toggle)
             WishlistToggleButton(animal: animal)
             Link(destination: animal.iNaturalistURL) {

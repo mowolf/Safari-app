@@ -59,6 +59,7 @@ struct AnimalSoundsSection: View {
         let isActive = playback.activeSoundID == sound.id && playback.activeTaxonID == taxonID
         return HStack(spacing: 12) {
             Button {
+                guard !playback.consumesTapAfterLongPress(taxonID) else { return }
                 playback.toggle(sound, taxonID: taxonID)
             } label: {
                 Group {
@@ -78,6 +79,7 @@ struct AnimalSoundsSection: View {
             .buttonStyle(.plain)
             .foregroundStyle(Color.accentColor)
             .accessibilityLabel(isActive && playback.isPlaying ? Text("Pause Recording") : Text("Play Recording"))
+            .stopsSoundOnLongPress(taxonID: taxonID)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(sound.attribution)
@@ -99,6 +101,7 @@ struct AnimalSoundButton: View {
     var body: some View {
         let isActive = playback.activeTaxonID == taxonID
         Button {
+            guard !playback.consumesTapAfterLongPress(taxonID) else { return }
             if let first = sounds.playable.first {
                 playback.toggleAnimal(taxonID, startingWith: first)
             }
@@ -121,6 +124,7 @@ struct AnimalSoundButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(isActive && playback.isPlaying ? Text("Pause Animal Sound") : Text("Play Animal Sound"))
+        .stopsSoundOnLongPress(taxonID: taxonID)
         .onDisappear { playback.stop(for: taxonID) }
     }
 }
@@ -132,12 +136,14 @@ struct ListSoundButton: View {
 
     let taxonID: Int
     var style: Style = .thumbnail
+    /// Off where the row's own long press opens a context menu (it offers Stop instead).
+    var stopsOnLongPress = false
 
     @Environment(AnimalLibrary.self) private var library
 
     var body: some View {
         if let sound = library.listSounds[taxonID] {
-            ListSoundButtonContent(taxonID: taxonID, sound: sound, style: style)
+            ListSoundButtonContent(taxonID: taxonID, sound: sound, style: style, stopsOnLongPress: stopsOnLongPress)
         }
     }
 }
@@ -146,12 +152,14 @@ private struct ListSoundButtonContent: View {
     let taxonID: Int
     let sound: TaxonSound
     let style: ListSoundButton.Style
+    let stopsOnLongPress: Bool
 
     private let playback = SoundPlayback.shared
 
     var body: some View {
         let isActive = playback.activeTaxonID == taxonID
         Button {
+            guard !playback.consumesTapAfterLongPress(taxonID) else { return }
             AnimalSoundControl.toggle(taxonID: taxonID, sound: sound)
         } label: {
             Group {
@@ -182,6 +190,51 @@ private struct ListSoundButtonContent: View {
         }
         .buttonStyle(.borderless) // tapping it must not open the animal page
         .accessibilityLabel(isActive && playback.isPlaying ? Text("Pause Animal Sound") : Text("Play Animal Sound"))
+        .stopsSoundOnLongPress(taxonID: taxonID, isEnabled: stopsOnLongPress)
+    }
+}
+
+/// "Stop Animal Sound" for a row's context menu while the animal's recording plays or is paused.
+struct StopSoundMenuButton: View {
+    let taxonID: Int
+
+    private let playback = SoundPlayback.shared
+
+    var body: some View {
+        if playback.activeTaxonID == taxonID {
+            Button("Stop Animal Sound", systemImage: "stop.fill") { playback.stop(for: taxonID) }
+        }
+    }
+}
+
+private struct StopSoundOnLongPress: ViewModifier {
+    let taxonID: Int
+    let isEnabled: Bool
+
+    private let playback = SoundPlayback.shared
+    @State private var stops = 0
+
+    func body(content: Content) -> some View {
+        let isActive = isEnabled && playback.activeTaxonID == taxonID
+        content
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+                guard playback.activeTaxonID == taxonID else { return }
+                playback.stopFromLongPress(taxonID)
+                stops += 1
+            }, isEnabled: isActive)
+            .sensoryFeedback(.impact, trigger: stops)
+            .accessibilityActions {
+                if isActive {
+                    Button("Stop Animal Sound") { playback.stop(for: taxonID) }
+                }
+            }
+    }
+}
+
+private extension View {
+    /// Holding the button stops the recording and rewinds it (a tap only pauses).
+    func stopsSoundOnLongPress(taxonID: Int, isEnabled: Bool = true) -> some View {
+        modifier(StopSoundOnLongPress(taxonID: taxonID, isEnabled: isEnabled))
     }
 }
 
@@ -235,6 +288,8 @@ private final class SoundPlayback: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var sessionIsActive = false
+    /// The button's tap still fires when a long press is released: it must not start again.
+    @ObservationIgnored private var longPressStop: (taxonID: Int, date: Date)?
 
     override init() {
         super.init()
@@ -324,6 +379,18 @@ private final class SoundPlayback: NSObject, AVAudioPlayerDelegate {
         } else {
             stop() // still loading: cancel it
         }
+    }
+
+    func stopFromLongPress(_ taxonID: Int) {
+        stop(for: taxonID)
+        longPressStop = (taxonID, .now)
+    }
+
+    /// True for the tap that ends a long press (released within a moment of the stop).
+    func consumesTapAfterLongPress(_ taxonID: Int) -> Bool {
+        guard let stop = longPressStop else { return false }
+        longPressStop = nil
+        return stop.taxonID == taxonID && Date.now.timeIntervalSince(stop.date) < 1.5
     }
 
     func stop(for taxonID: Int) {
