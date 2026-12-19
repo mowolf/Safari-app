@@ -350,7 +350,12 @@ def main() -> None:
                         help="only rebuild the other names (vernacular_variant)")
     args = parser.parse_args()
 
-    names_file = companion_path(args.database, NAMES)
+    # The plant catalog (PlantGuide.sqlite) has its own names file and links.
+    plants = args.database.name.startswith("Plant")
+    names_file = companion_path(args.database, "PlantNames.sqlite" if plants else NAMES)
+    global LINKS
+    if plants:
+        LINKS = HERE / "plant_taxon_links.csv.gz"
     if args.variants_only:
         write_variants(args.database, names_file)
         return

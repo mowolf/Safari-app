@@ -14,6 +14,25 @@ python3 build_database.py --groups Mammalia,Aves,Reptilia,Amphibia   # vertebrat
 Downloads are cached in `DataPipeline/.cache/`, which git ignores. With all animal groups on
 4 cores, a full run takes about 15 minutes once the files are downloaded.
 
+## Plants & Fungi
+
+The app's plant side has its own catalog, built by the same script:
+
+```sh
+python3 build_database.py --kingdom plants          # PlantGuide.sqlite, PlantRanges.sqlite, PlantNames.sqlite
+python3 build_links.py --database ../AnimalGuide/Resources/PlantGuide.sqlite --links plant_taxon_links.csv.gz
+python3 vernacular_names.py ../AnimalGuide/Resources/PlantGuide.sqlite
+```
+
+It reads the `Plantae` and `Fungi` range collections, keeps taxa of those two kingdoms and
+fetches per-country observation counts below Plantae (47126) and Fungi (47170), cached in
+`.cache/inat_species_counts_<taxon id>/`. `iconic_group` holds six groups instead of the
+range collection: `FloweringPlants` (Magnoliopsida, Liliopsida), `Conifers` (Pinopsida and the
+other gymnosperm classes), `Ferns` (Polypodiopsida, Lycopodiopsida), `Mosses` (mosses,
+liverworts, hornworts), `Lichens` (the lichen-forming fungal classes and orders, see
+`LICHEN_CLASSES`) and `Fungi`. Algae (green and red algae, charophytes) are left out. There is
+no domestic list, traits or recordings for plants yet.
+
 ## Steps
 
 1. **Range maps.** The script reads
