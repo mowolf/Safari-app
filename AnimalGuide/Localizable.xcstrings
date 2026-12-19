@@ -4940,6 +4940,16 @@
         }
       }
     },
+    "Play Animal Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tierstimme abspielen"
+          }
+        }
+      }
+    },
     "Play Recording": {
       "localizations": {
         "de": {
@@ -6363,6 +6373,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Steppe und Prärie"
+          }
+        }
+      }
+    },
+    "Stop Animal Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tierstimme stoppen"
           }
         }
       }

@@ -177,6 +177,13 @@ struct AnimalDetailView: View {
             .accessibilityAddTraits(media?.photoURL != nil ? .isButton : [])
             .accessibilityLabel(Text("Photo"))
             .accessibilityHint(Text("Shows the photo full screen"))
+            .overlay(alignment: .bottomLeading) {
+                if let sounds, soundsTaxonID == animal.id, !sounds.playable.isEmpty {
+                    AnimalSoundButton(taxonID: animal.id, sounds: sounds)
+                        .padding(12)
+                        .transition(.opacity)
+                }
+            }
             .overlay(alignment: .bottomTrailing) {
                 if let attribution = media?.photoCredit {
                     Text(attribution)

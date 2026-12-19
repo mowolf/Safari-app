@@ -5,7 +5,10 @@ import MapKit
 struct RangeMapView: UIViewRepresentable {
     let range: RangeMap
     let color: Color
+    /// Full screen: compass, scale and a wider margin around the range.
     var isInteractive = false
+    /// Can be dragged and zoomed in place (the card on the animal page).
+    var isPannable = false
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -22,7 +25,7 @@ struct RangeMapView: UIViewRepresentable {
         mapView.isPitchEnabled = false
         mapView.showsCompass = isInteractive
         mapView.showsScale = isInteractive
-        mapView.isUserInteractionEnabled = isInteractive
+        mapView.isUserInteractionEnabled = isInteractive || isPannable
         return mapView
     }
 
@@ -121,7 +124,7 @@ final class FittingMapView: MKMapView {
     }
 }
 
-/// Small, non-interactive map card shown on the animal page. Tap to open a full-screen map.
+/// Map card shown on the animal page: drag and zoom it in place, or open it full screen.
 struct RangeMapCard: View {
     let animal: Animal
     let range: RangeMap
@@ -131,22 +134,23 @@ struct RangeMapCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Range Map").font(.title2.bold())
-            Button {
-                isExpanded = true
-            } label: {
-                RangeMapView(range: range, color: animal.group.color)
-                    .frame(height: 240)
-                    .clipShape(.rect(cornerRadius: 16))
-                    .overlay(alignment: .topTrailing) {
+            RangeMapView(range: range, color: animal.group.color, isPannable: true)
+                .frame(height: 240)
+                .clipShape(.rect(cornerRadius: 16))
+                .overlay(alignment: .topTrailing) {
+                    Button {
+                        isExpanded = true
+                    } label: {
                         Image(systemName: "arrow.up.left.and.arrow.down.right")
                             .font(.footnote.weight(.semibold))
                             .padding(8)
                             .glassEffect(.regular, in: .circle)
                             .padding(8)
+                            .contentShape(.rect) // the padding counts as the tap target
                     }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Show range map")
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Show range map")
+                }
             Text("Where \(animal.displayName) is expected to occur, from the iNaturalist Open Range Map.")
                 .font(.caption)
                 .foregroundStyle(.secondary)

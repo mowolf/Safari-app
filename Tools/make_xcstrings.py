@@ -256,6 +256,7 @@ de = {
  # Animal sounds
  "Animal Sounds": "Tierlaute",
  "Play Recording": "Aufnahme abspielen", "Stop Recording": "Aufnahme stoppen",
+ "Play Animal Sound": "Tierstimme abspielen", "Stop Animal Sound": "Tierstimme stoppen",
  "This recording couldn’t be played.": "Diese Aufnahme konnte nicht abgespielt werden.",
  "More Recordings on iNaturalist": "Weitere Aufnahmen auf iNaturalist",
  "Show Fewer Sounds": "Weniger Tierlaute anzeigen",

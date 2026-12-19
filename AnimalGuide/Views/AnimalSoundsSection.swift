@@ -84,6 +84,42 @@ struct AnimalSoundsSection: View {
     }
 }
 
+/// Speaker button on the animal photo: plays the first recording, or stops whatever
+/// recording of this animal is playing (also one started in the sounds section).
+struct AnimalSoundButton: View {
+    let taxonID: Int
+    let sounds: TaxonSounds
+
+    private let playback = SoundPlayback.shared
+
+    var body: some View {
+        let isActive = playback.activeTaxonID == taxonID
+        Button {
+            if isActive {
+                playback.stop(for: taxonID)
+            } else if let first = sounds.playable.first {
+                playback.toggle(first, taxonID: taxonID)
+            }
+        } label: {
+            Group {
+                if isActive && !playback.isPlaying {
+                    ProgressView()
+                } else {
+                    Image(systemName: isActive ? "stop.fill" : "speaker.wave.2.fill")
+                        .font(.body.weight(.semibold))
+                        .contentTransition(.symbolEffect(.replace))
+                }
+            }
+            .frame(width: 44, height: 44)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isActive ? Text("Stop Animal Sound") : Text("Play Animal Sound"))
+        .onDisappear { playback.stop(for: taxonID) }
+    }
+}
+
 /// One active recording across all animal pages, including the swipeable pager.
 @MainActor
 @Observable
