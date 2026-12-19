@@ -11,6 +11,8 @@ final class AnimalLibrary {
         case failed(String)
     }
 
+    /// Which catalog this library opens (animals, or plants and fungi).
+    let kingdom: Kingdom
     private(set) var state: State = .loading
     private(set) var database: AnimalDatabase?
     private(set) var regions: [Region] = []
@@ -22,17 +24,29 @@ final class AnimalLibrary {
     /// on list photos. Loaded in the background once the catalog is open.
     private(set) var listSounds: [Int: TaxonSound] = [:]
 
+    init(kingdom: Kingdom = .animals) {
+        self.kingdom = kingdom
+    }
+
+    private var isLoading = false
+
     func load() async {
-        guard database == nil else { return }
-        guard let url = Bundle.main.url(forResource: "AnimalGuide", withExtension: "sqlite") else {
+        guard database == nil, !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        guard let url = Bundle.main.url(forResource: kingdom.catalogResource, withExtension: "sqlite") else {
+            if kingdom == .plants {
+                state = .failed(String(localized: "The plant catalog is not part of this version of the app yet."))
+                return
+            }
             state = .failed(String(localized: "AnimalGuide.sqlite is not part of the app bundle. Run DataPipeline/build_database.py to create it."))
             return
         }
         do {
             let language = ContentLanguage.preferred
-            let rangesURL = Bundle.main.url(forResource: "AnimalRanges", withExtension: "sqlite")
-            let notesURL = Bundle.main.url(forResource: "AnimalNotes", withExtension: "sqlite")
-            let companionURLs = ["AnimalNames", "AnimalSounds"].compactMap {
+            let rangesURL = Bundle.main.url(forResource: kingdom.rangesResource, withExtension: "sqlite")
+            let notesURL = kingdom.notesResource.flatMap { Bundle.main.url(forResource: $0, withExtension: "sqlite") }
+            let companionURLs = kingdom.companionResources.compactMap {
                 Bundle.main.url(forResource: $0, withExtension: "sqlite")
             }
             let database = try AnimalDatabase(url: url, rangesURL: rangesURL, notesURL: notesURL,
@@ -41,7 +55,7 @@ final class AnimalLibrary {
             let info = try await database.info()
             let higher = try await database.higherTaxa()
             self.database = database
-            await WikipediaService.shared.setDatabase(database)
+            await WikipediaService.shared.addDatabase(database)
             self.regions = regions
             self.regionsByID = Dictionary(regions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             self.info = info
@@ -130,7 +144,7 @@ final class AnimalLibrary {
             guard let value = last.value else { return String(localized: "Unclassified") }
             return higherTaxon(last.rank, value)?.displayName ?? value
         }
-        return node.group?.title ?? String(localized: "All Animals")
+        return node.group?.title ?? kingdom.string("All Animals", "All Plants & Fungi")
     }
 
     /// The place name at a point and the animals (among `candidates`) whose range includes it.

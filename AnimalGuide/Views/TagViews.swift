@@ -84,6 +84,7 @@ struct WishlistToggleButton: View {
 
 /// Checklist of all tags for one animal, with a button to create a new tag.
 struct TagPickerView: View {
+    @Environment(\.kingdom) private var kingdom
     let animal: Animal
 
     @Environment(\.modelContext) private var modelContext
@@ -115,7 +116,7 @@ struct TagPickerView: View {
                         .accessibilityAddTraits(tag.contains(animal.id) ? .isSelected : [])
                     }
                 } footer: {
-                    Text("Tags group any animals, seen or not: plan a trip, collect favourites or keep a list for a friend.")
+                    Text(kingdom.key("Tags group any animals, seen or not: plan a trip, collect favourites or keep a list for a friend.", "Tags group any plants, seen or not: plan a trip, collect favourites or keep a list for a friend."))
                 }
                 Section {
                     Button("New Tag", systemImage: "plus") { isCreating = true }
@@ -144,6 +145,7 @@ struct TagPickerView: View {
 
 /// Creates a tag, or renames and recolours an existing one.
 struct TagEditorView: View {
+    @Environment(\.kingdom) private var kingdom
     let tag: AnimalTag?
     /// Put into the new tag right away (when creating it from an animal page).
     var addingAnimal: Animal?
@@ -235,7 +237,7 @@ struct TagEditorView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("The animals stay on your life list; only the tag is removed.")
+                Text(kingdom.key("The animals stay on your life list; only the tag is removed.", "The plants stay on your life list; only the tag is removed."))
             }
             .onAppear {
                 guard let tag else { return }
@@ -271,6 +273,7 @@ struct TagEditorView: View {
 struct TagsOverview: View {
     let tags: [AnimalTag]
     let seen: Set<Int>
+    @Environment(\.kingdom) private var kingdom
     @State private var isCreating = false
 
     var body: some View {
@@ -305,7 +308,8 @@ struct TagsOverview: View {
     }
 
     private func card(_ tag: AnimalTag) -> some View {
-        let ids = tag.taxonIDs
+        // Tags are shared; each side counts only its own members.
+        let ids = Set(tag.allMemberships.filter { $0.group.kingdom == kingdom }.map(\.taxonID))
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top) {
                 TagIcon(symbol: tag.symbol, color: tag.color.color, size: 30)
@@ -351,6 +355,7 @@ struct TagDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(SeenStore.self) private var seenStore
+    @Environment(\.kingdom) private var kingdom
     @State private var isEditing = false
     @State private var searchText = ""
     @AppStorage("tagHideSeen") private var hideSeen = false
@@ -364,7 +369,7 @@ struct TagDetailView: View {
 
     var body: some View {
         let seen = seenStore.ids
-        let all = tag.sortedMemberships
+        let all = tag.sortedMemberships.filter { $0.group.kingdom == kingdom }
         let query = searchText.trimmingCharacters(in: .whitespaces)
         let matching = query.isEmpty ? all : all.filter {
             $0.displayName.localizedStandardContains(query) || $0.scientificName.localizedStandardContains(query)
@@ -413,20 +418,20 @@ struct TagDetailView: View {
         .overlay {
             if all.isEmpty {
                 ContentUnavailableView {
-                    Label("No Animals", systemImage: tag.symbol)
+                    Label(kingdom.key("No Animals", "No Plants"), systemImage: tag.symbol)
                 } description: {
-                    Text("Add animals from their page with the Tags button, or with a long press on an animal in a list.")
+                    Text(kingdom.key("Add animals from their page with the Tags button, or with a long press on an animal in a list.", "Add plants from their page with the Tags button, or with a long press on a plant in a list."))
                 }
             } else if visible.isEmpty && !query.isEmpty {
                 ContentUnavailableView.search(text: query)
             } else if visible.isEmpty && hideSeen && unseen.isEmpty {
                 ContentUnavailableView("All Seen", systemImage: "checkmark.seal.fill",
-                                       description: Text("You have seen every animal with this tag."))
+                                       description: Text(kingdom.key("You have seen every animal with this tag.", "You have seen every plant with this tag.")))
             } else if visible.isEmpty {
                 ContentUnavailableView {
-                    Label("No Animals", systemImage: "pawprint")
+                    Label(kingdom.key("No Animals", "No Plants"), systemImage: kingdom == .plants ? "leaf" : "pawprint")
                 } description: {
-                    Text("No animals match the current filters.")
+                    Text(kingdom.key("No animals match the current filters.", "No plants match the current filters."))
                 } actions: {
                     Button("Clear All Filters", action: clearFilters)
                 }

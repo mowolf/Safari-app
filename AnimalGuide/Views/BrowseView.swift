@@ -10,6 +10,7 @@ struct BrowseView: View {
 
     @Environment(AnimalLibrary.self) private var library
     @Environment(RegionCatalog.self) private var catalog
+    @Environment(\.kingdom) private var kingdom
     @Environment(\.modelContext) private var modelContext
     @Environment(SeenStore.self) private var seenStore
     @Query private var tags: [AnimalTag]
@@ -35,6 +36,11 @@ struct BrowseView: View {
 
         List {
             if query.isEmpty {
+                if isRoot {
+                    Section {
+                        KingdomPicker()
+                    }
+                }
                 // Read only here: search results read the life list per row (`SeenReader`).
                 let seen = seenStore.ids
                 let filters = ActiveFilter.region(catalog)
@@ -77,30 +83,30 @@ struct BrowseView: View {
                 ProgressView()
             } else if animals.isEmpty && !catalog.traitFilters.isEmpty && query.isEmpty {
                 ContentUnavailableView {
-                    Label("No Animals", systemImage: "pawprint")
+                    Label(kingdom.key("No Animals", "No Plants"), systemImage: kingdom == .plants ? "leaf" : "pawprint")
                 } description: {
-                    Text("No animals match the current filters.")
+                    Text(kingdom.key("No animals match the current filters.", "No plants match the current filters."))
                 } actions: {
                     Button("Clear All Filters", action: clearFilters)
                 }
             } else if animals.isEmpty && catalog.locationFilter != nil && query.isEmpty {
                 ContentUnavailableView {
-                    Label("No Animals Here", systemImage: "mappin.slash")
+                    Label(kingdom.key("No Animals Here", "No Plants Here"), systemImage: "mappin.slash")
                 } description: {
-                    Text("None of these animals live at this place.")
+                    Text(kingdom.key("None of these animals live at this place.", "None of these plants live at this place."))
                 } actions: {
-                    Button("Show All Animals") { catalog.clearLocationFilter() }
+                    Button(kingdom.key("Show All Animals", "Show All Plants")) { catalog.clearLocationFilter() }
                 }
             } else if animals.isEmpty && catalog.endemicOnly && query.isEmpty {
                 ContentUnavailableView {
-                    Label("No Endemic Animals", systemImage: "star.slash")
+                    Label(kingdom.key("No Endemic Animals", "No Endemic Plants"), systemImage: "star.slash")
                 } description: {
-                    Text("None of these animals live only in \(catalog.displayName).")
+                    Text(kingdom.key("None of these animals live only in \(catalog.displayName).", "None of these plants live only in \(catalog.displayName)."))
                 } actions: {
-                    Button("Show All Animals") { catalog.endemicOnly = false }
+                    Button(kingdom.key("Show All Animals", "Show All Plants")) { catalog.endemicOnly = false }
                 }
             } else if let error = catalog.loadError {
-                ContentUnavailableView("Could Not Load Animals", systemImage: "exclamationmark.triangle",
+                ContentUnavailableView(kingdom.key("Could Not Load Animals", "Could Not Load Plants"), systemImage: "exclamationmark.triangle",
                                        description: Text(error))
             }
         }
@@ -109,7 +115,7 @@ struct BrowseView: View {
         }
         .unmarkSeenConfirmation($pendingUnmark)
         .searchable(text: $searchText,
-                    prompt: isRoot ? Text("Search all animals in \(title)") : Text("Search \(title)"))
+                    prompt: isRoot ? Text(kingdom.key("Search all animals in \(title)", "Search all plants in \(title)")) : Text("Search \(title)"))
         .navigationTitle(title)
         .regionTitleMenu(changeRegion)
         .toolbar {
@@ -188,7 +194,7 @@ struct BrowseView: View {
             if firstID[animal.group] == nil { firstID[animal.group] = animal.id }
             if !seen.isEmpty && seen.contains(animal.id) { seenCount[animal.group, default: 0] += 1 }
         }
-        return Section("Animal Groups") {
+        return Section(kingdom.key("Animal Groups", "Plant Groups")) {
             ForEach(AnimalGroup.allCases.filter { count[$0] != nil }) { group in
                 NavigationLink(value: BrowseNode(group: group)) {
                     TaxonNodeRow(title: group.title,
@@ -268,7 +274,7 @@ struct BrowseView: View {
             Section {
                 searchRows(shown, tagsByTaxon: tagsByTaxon, sequence: sequence)
             } header: {
-                if !matches.isEmpty { Text("Animals") }
+                if !matches.isEmpty { Text(kingdom.key("Animals", "Plants")) }
             } footer: {
                 if matches.count > Self.searchLimit {
                     Text("Showing \(Self.searchLimit) of \(matches.count) matches. Refine your search to see more.")

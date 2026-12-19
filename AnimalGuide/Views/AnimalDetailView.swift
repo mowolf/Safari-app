@@ -3,6 +3,7 @@ import SwiftData
 import UIKit
 
 struct AnimalDetailView: View {
+    @Environment(\.kingdom) private var kingdom
     let animal: Animal
     /// Off inside the pager, which shows the toolbar of the page on screen.
     var showsToolbar = true
@@ -370,7 +371,7 @@ struct AnimalDetailView: View {
                         }
                         .font(.subheadline)
                         .buttonStyle(.borderless)
-                        .accessibilityHint(Text("Removes the animal from your life list"))
+                        .accessibilityHint(Text(kingdom.key("Removes the animal from your life list", "Removes the plant from your life list")))
                     }
                 }
 
@@ -473,7 +474,7 @@ struct AnimalDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.fill.quinary, in: .rect(cornerRadius: 16))
             if let catalog, !catalog.animals.isEmpty {
-                Text("Tap a class, order or family to see its animals in \(catalog.displayName).")
+                Text(kingdom.key("Tap a class, order or family to see its animals in \(catalog.displayName).", "Tap a class, order or family to see its plants in \(catalog.displayName)."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -537,7 +538,7 @@ struct AnimalDetailView: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint(Text("Shows the \(count) animals of this group"))
+                    .accessibilityHint(Text(kingdom.key("Shows the \(count) animals of this group", "Shows the \(count) plants of this group")))
                 } else {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(commonName ?? value)
@@ -610,12 +611,13 @@ private extension View {
 }
 
 struct AnimalShareButton: View {
+    @Environment(\.kingdom) private var kingdom
     let animal: Animal
 
     var body: some View {
         if let url = AnimalLink.shareURL(for: animal) {
             ShareLink(item: url, preview: SharePreview(animal.displayName)) {
-                Label("Share Animal", systemImage: "square.and.arrow.up")
+                Label(kingdom.key("Share Animal", "Share Plant"), systemImage: "square.and.arrow.up")
             }
         }
     }
@@ -703,6 +705,7 @@ struct AnimalCopyNameButton: View {
 
 /// Loads an animal by taxon id (used from the life list).
 struct AnimalLoaderView: View {
+    @Environment(\.kingdom) private var kingdom
     let taxonID: Int
     var showsToolbar = true
     @Environment(AnimalLibrary.self) private var library
@@ -714,8 +717,8 @@ struct AnimalLoaderView: View {
             if let animal {
                 AnimalDetailView(animal: animal, showsToolbar: showsToolbar)
             } else if failed {
-                ContentUnavailableView("Animal Not Found", systemImage: "questionmark.circle",
-                                       description: Text("This animal is no longer in the catalog."))
+                ContentUnavailableView(kingdom.key("Animal Not Found", "Plant Not Found"), systemImage: "questionmark.circle",
+                                       description: Text(kingdom.key("This animal is no longer in the catalog.", "This plant is no longer in the catalog.")))
             } else {
                 ProgressView()
             }

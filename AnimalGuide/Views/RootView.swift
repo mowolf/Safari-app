@@ -8,7 +8,11 @@ extension EnvironmentValues {
 struct RootView: View {
     private enum TabID: Hashable { case explore, identify, lifeList }
 
-    @Environment(AnimalLibrary.self) private var library
+    /// The animal catalog, opened at launch.
+    @Environment(AnimalLibrary.self) private var animalLibrary
+    /// Plants and fungi, opened the first time the switch is set to them.
+    @State private var plantLibrary = AnimalLibrary(kingdom: .plants)
+    @AppStorage(Kingdom.storageKey) private var kingdom = Kingdom.animals
     #if SCREENSHOTS
     @Environment(\.modelContext) private var modelContext
     #endif
@@ -17,33 +21,47 @@ struct RootView: View {
     @State private var presentedAnimalLink: AnimalLink?
     /// Comma-separated ids of the regions chosen in Explore.
     @AppStorage("selectedRegionIDs") private var selectedRegionIDs = Region.worldID
-    /// Animals of the selected regions, shared by both tabs (animal pages in the life list
-    /// link to related animals and similar ones in the selected regions too).
-    @State private var catalog: RegionCatalog?
+    /// Animals (or plants) of the selected regions, shared by both tabs (animal pages in the
+    /// life list link to related animals and similar ones in the selected regions too).
+    /// One per kingdom, so switching back is instant.
+    @State private var catalogs: [Kingdom: RegionCatalog] = [:]
     @State private var seenStore = SeenStore()
+
+    private var library: AnimalLibrary { kingdom == .plants ? plantLibrary : animalLibrary }
+    private var catalog: RegionCatalog? { catalogs[kingdom] }
 
     var body: some View {
         Group {
             switch library.state {
             case .loading:
-                ProgressView("Loading animals…")
+                ProgressView(kingdom.key("Loading animals…", "Loading plants…"))
             case .failed(let message):
-                ContentUnavailableView(
-                    "Animal Data Unavailable",
-                    systemImage: "externaldrive.badge.xmark",
-                    description: Text(message)
-                )
+                ContentUnavailableView {
+                    Label(kingdom.key("Animal Data Unavailable", "Plant Data Unavailable"),
+                          systemImage: "externaldrive.badge.xmark")
+                } description: {
+                    Text(message)
+                } actions: {
+                    if kingdom == .plants {
+                        Button("Show Animals") { kingdom = .animals }
+                            .buttonStyle(.glassProminent)
+                    }
+                }
             case .ready:
                 TabView(selection: $selectedTab) {
                     Tab("Explore", systemImage: "binoculars", value: TabID.explore) {
                         ExploreView()
                             .environment(\.showLifeList, { selectedTab = .lifeList })
+                            .id(kingdom) // fresh navigation per catalog
                     }
+                    // Identifying needs the animal features; plants get it once they have theirs.
                     Tab("Identify", systemImage: "sparkle.magnifyingglass", value: TabID.identify) {
                         IdentifyTab(chooseRegion: { selectedTab = .explore })
                     }
+                    .hidden(kingdom == .plants)
                     Tab("Life List", systemImage: "checklist", value: TabID.lifeList) {
                         LifeListView()
+                            .id(kingdom)
                     }
                 }
                 // A sidebar on iPad and Mac (switchable to tabs), the tab bar on iPhone.
@@ -55,7 +73,10 @@ struct RootView: View {
                 .task(id: pendingAnimalLink) { openPendingAnimal() }
                 .environment(catalog)
                 .providesSeenStore(seenStore)
-                .task(id: selectedRegionIDs) { await updateCatalog() }
+                .task(id: CatalogKey(regions: selectedRegionIDs, kingdom: kingdom)) { await updateCatalog() }
+                .onChange(of: kingdom) { _, new in
+                    if new == .plants && selectedTab == .identify { selectedTab = .explore }
+                }
                 .updatesWidgetSnapshot()
                 .maintainsTags()
                 .showsOnboardingOnFirstLaunch()
@@ -74,7 +95,14 @@ struct RootView: View {
         .onOpenURL { url in
             if let link = AnimalLink(url: url), link != presentedAnimalLink { pendingAnimalLink = link }
         }
-        .task { await library.load() }
+        .environment(library)
+        .environment(\.kingdom, kingdom)
+        .task(id: kingdom) { await library.load() }
+    }
+
+    private struct CatalogKey: Equatable {
+        let regions: String
+        let kingdom: Kingdom
     }
 
     private func openPendingAnimal() {
@@ -86,15 +114,18 @@ struct RootView: View {
     /// A fresh catalog when the selection changes (and only then: filters and loaded
     /// traits survive switching tabs).
     private func updateCatalog() async {
+        let library = library
+        guard case .ready = library.state else { return }
+        let kingdom = library.kingdom
         let regions = library.withoutNested(
             selectedRegionIDs.split(separator: ",").compactMap { library.regionsByID[String($0)] })
-        guard regions.map(\.id) != catalog?.regions.map(\.id) else { return }
+        guard regions.map(\.id) != catalogs[kingdom]?.regions.map(\.id) else { return }
         guard !regions.isEmpty else {
-            catalog = nil
+            catalogs[kingdom] = nil
             return
         }
         let new = RegionCatalog(regions: regions)
-        catalog = new
+        catalogs[kingdom] = new
         await new.load(using: library)
     }
 }

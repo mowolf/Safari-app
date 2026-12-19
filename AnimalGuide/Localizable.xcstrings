@@ -441,6 +441,86 @@
         }
       }
     },
+    "%lld plants": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld plant"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld plants"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pflanze"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pflanzen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld plants live nowhere else": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld plant lives nowhere else"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld plants live nowhere else"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pflanze wächst nur hier"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pflanzen wachsen nur hier"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld recordings, up to 2 per animal.": {
       "localizations": {
         "en": {
@@ -831,6 +911,16 @@
         }
       }
     },
+    "Add plants from their page with the Tags button, or with a long press on a plant in a list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge Pflanzen auf ihrer Seite mit der Tags-Taste hinzu oder durch langes Drücken auf eine Pflanze in einer Liste."
+          }
+        }
+      }
+    },
     "Add the widget to follow your progress": {
       "localizations": {
         "de": {
@@ -958,6 +1048,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Länder"
+          }
+        }
+      }
+    },
+    "All Plants & Fungi": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Pflanzen & Pilze"
           }
         }
       }
@@ -1978,6 +2078,16 @@
         }
       }
     },
+    "Conifers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadelbäume"
+          }
+        }
+      }
+    },
     "Contents": {
       "localizations": {
         "de": {
@@ -2044,6 +2154,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiere konnten nicht geladen werden"
+          }
+        }
+      }
+    },
+    "Could Not Load Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzen konnten nicht geladen werden"
           }
         }
       }
@@ -2812,6 +2932,16 @@
         }
       }
     },
+    "Ferns": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farne"
+          }
+        }
+      }
+    },
     "Filled in with the features of %@. Animals that live in %@ are ranked by how well they match; change or remove features to widen the search.": {
       "localizations": {
         "de": {
@@ -2872,6 +3002,16 @@
         }
       }
     },
+    "Finding plants…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzen werden gesucht …"
+          }
+        }
+      }
+    },
     "Fish": {
       "localizations": {
         "de": {
@@ -2898,6 +3038,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überschwemmungsgrasland"
+          }
+        }
+      }
+    },
+    "Flowering Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blütenpflanzen"
           }
         }
       }
@@ -3198,6 +3348,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesehene Tiere ausblenden"
+          }
+        }
+      }
+    },
+    "Hide Seen Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesehene Pflanzen ausblenden"
           }
         }
       }
@@ -3582,6 +3742,16 @@
         }
       }
     },
+    "Leave the plant unidentified to finish identifying it later in your life list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst die Sichtung unbestimmt lassen und die Pflanze später in deiner Liste bestimmen."
+          }
+        }
+      }
+    },
     "Leaves, grass and other plants": {
       "localizations": {
         "de": {
@@ -3628,6 +3798,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "LepTraits 1.0 (Spannweiten von Schmetterlingen)"
+          }
+        }
+      }
+    },
+    "Lichens": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flechten"
           }
         }
       }
@@ -3722,6 +3902,16 @@
         }
       }
     },
+    "Loading plants…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzen werden geladen …"
+          }
+        }
+      }
+    },
     "Locating…": {
       "localizations": {
         "de": {
@@ -3748,6 +3938,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Standortzugriff ist ausgeschaltet. Erlaube ihn für Animal Guide in den Einstellungen."
+          }
+        }
+      }
+    },
+    "Location filters use the plants' range maps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ortsfilter nutzen die Verbreitungskarten der Pflanzen."
           }
         }
       }
@@ -3882,6 +4082,16 @@
         }
       }
     },
+    "Mark plants as seen in Explore and they will appear on your lifetime list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markiere Pflanzen unter „Entdecken“ als gesehen, dann erscheinen sie in deiner Liste."
+          }
+        }
+      }
+    },
     "Mediterranean scrub": {
       "localizations": {
         "de": {
@@ -4011,6 +4221,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weitere Aufnahmen auf iNaturalist"
+          }
+        }
+      }
+    },
+    "Mosses": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moose"
           }
         }
       }
@@ -4255,6 +4475,16 @@
         }
       }
     },
+    "No Endemic Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine endemischen Pflanzen"
+          }
+        }
+      }
+    },
     "No Matching Animals": {
       "localizations": {
         "de": {
@@ -4271,6 +4501,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Fotos an diesem Tag"
+          }
+        }
+      }
+    },
+    "No Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Pflanzen"
+          }
+        }
+      }
+    },
+    "No Plants Here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Pflanzen hier"
           }
         }
       }
@@ -4335,6 +4585,26 @@
         }
       }
     },
+    "No plants live only here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Pflanzen wachsen nur hier"
+          }
+        }
+      }
+    },
+    "No plants match the current filters.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Pflanzen entsprechen den aktuellen Filtern."
+          }
+        }
+      }
+    },
     "No tags": {
       "localizations": {
         "de": {
@@ -4391,6 +4661,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keines dieser Tiere lebt nur in %@."
+          }
+        }
+      }
+    },
+    "None of these plants live at this place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine dieser Pflanzen wächst an diesem Ort."
+          }
+        }
+      }
+    },
+    "None of these plants live only in %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine dieser Pflanzen wächst nur in %@."
           }
         }
       }
@@ -4600,6 +4890,16 @@
         }
       }
     },
+    "Only Plants Living Here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Pflanzen, die hier wachsen"
+          }
+        }
+      }
+    },
     "Only With Common Names": {
       "localizations": {
         "de": {
@@ -4646,6 +4946,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Es werden nur Tiere mit bekannten passenden Merkmalen angezeigt."
+          }
+        }
+      }
+    },
+    "Only plants living near %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Pflanzen in der Nähe von %@"
           }
         }
       }
@@ -4956,6 +5266,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plankton"
+          }
+        }
+      }
+    },
+    "Plant Characteristics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzenmerkmale"
+          }
+        }
+      }
+    },
+    "Plant Data Unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzendaten nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Plant Group": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzengruppe"
+          }
+        }
+      }
+    },
+    "Plant Groups": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzengruppen"
+          }
+        }
+      }
+    },
+    "Plant Not Found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanze nicht gefunden"
+          }
+        }
+      }
+    },
+    "Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzen"
+          }
+        }
+      }
+    },
+    "Plants & Fungi": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzen & Pilze"
           }
         }
       }
@@ -5361,6 +5741,16 @@
         }
       }
     },
+    "Removes the plant from your life list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt die Pflanze aus deiner Liste"
+          }
+        }
+      }
+    },
     "Reptiles": {
       "localizations": {
         "de": {
@@ -5581,6 +5971,26 @@
         }
       }
     },
+    "Search all plants in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Pflanzen in %@ durchsuchen"
+          }
+        }
+      }
+    },
+    "Search for a Plant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanze suchen"
+          }
+        }
+      }
+    },
     "Search for an Animal": {
       "localizations": {
         "de": {
@@ -5718,6 +6128,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tier teilen"
+          }
+        }
+      }
+    },
+    "Share Plant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanze teilen"
           }
         }
       }
@@ -5872,6 +6292,46 @@
         }
       }
     },
+    "Show %lld Plants": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld Plant"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld Plants"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pflanze zeigen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pflanzen zeigen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Show %lld Possible Matches": {
       "localizations": {
         "en": {
@@ -5992,6 +6452,26 @@
         }
       }
     },
+    "Show All Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Pflanzen zeigen"
+          }
+        }
+      }
+    },
+    "Show Animals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiere zeigen"
+          }
+        }
+      }
+    },
     "Show Fewer Sounds": {
       "localizations": {
         "de": {
@@ -6018,6 +6498,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weitere Tiere anzeigen"
+          }
+        }
+      }
+    },
+    "Show More Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr Pflanzen zeigen"
           }
         }
       }
@@ -6082,6 +6572,16 @@
         }
       }
     },
+    "Showing %lld of %lld plants.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Pflanzen."
+          }
+        }
+      }
+    },
     "Shown": {
       "localizations": {
         "de": {
@@ -6098,6 +6598,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeigt die %lld Tiere dieser Gruppe"
+          }
+        }
+      }
+    },
+    "Shows the %lld plants of this group": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die %lld Pflanzen dieser Gruppe"
           }
         }
       }
@@ -6527,6 +7037,16 @@
         }
       }
     },
+    "Tags group any plants, seen or not: plan a trip, collect favourites or keep a list for a friend.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags fassen beliebige Pflanzen zusammen, gesehen oder nicht: Plane eine Reise, sammle Lieblinge oder führe eine Liste für jemanden."
+          }
+        }
+      }
+    },
     "Taiga": {
       "localizations": {
         "de": {
@@ -6543,6 +7063,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tippe auf eine Klasse, Ordnung oder Familie, um ihre Tiere in %@ zu sehen."
+          }
+        }
+      }
+    },
+    "Tap a class, order or family to see its plants in %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf eine Klasse, Ordnung oder Familie, um ihre Pflanzen in %@ zu sehen."
           }
         }
       }
@@ -6627,6 +7157,26 @@
         }
       }
     },
+    "The plant catalog is not part of this version of the app yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pflanzenkatalog ist in dieser Version der App noch nicht enthalten."
+          }
+        }
+      }
+    },
+    "The plants stay on your life list; only the tag is removed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Pflanzen bleiben in deiner Liste, nur der Tag wird entfernt."
+          }
+        }
+      }
+    },
     "The recording stopped with an error.": {
       "localizations": {
         "de": {
@@ -6683,6 +7233,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Liste wurde mit einer neueren Version von Animal Guide exportiert."
+          }
+        }
+      }
+    },
+    "This plant is no longer in the catalog.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Pflanze ist nicht mehr im Katalog."
           }
         }
       }
@@ -7300,6 +7860,16 @@
         }
       }
     },
+    "You have seen every plant with this tag.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast jede Pflanze mit diesem Tag gesehen."
+          }
+        }
+      }
+    },
     "Young": {
       "localizations": {
         "de": {
@@ -7496,6 +8066,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "auf dem Wasser"
+          }
+        }
+      }
+    },
+    "plant seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanze gesehen"
+          }
+        }
+      }
+    },
+    "plants seen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzen gesehen"
           }
         }
       }

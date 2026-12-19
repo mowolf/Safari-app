@@ -29,6 +29,7 @@ struct UnidentifiedSightingsView: View {
 
 /// Searches names in the bundled database, including animals outside the current region.
 struct SightingAnimalPicker: View {
+    @Environment(\.kingdom) private var kingdom
     @Binding var selection: Animal?
     @Environment(AnimalLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
@@ -56,12 +57,12 @@ struct SightingAnimalPicker: View {
         .searchable(text: $searchText, prompt: "Animal name")
         .overlay {
             if search.count < 2 {
-                ContentUnavailableView("Search for an Animal", systemImage: "magnifyingglass",
+                ContentUnavailableView(kingdom.key("Search for an Animal", "Search for a Plant"), systemImage: "magnifyingglass",
                                        description: Text("Enter a common or scientific name."))
             } else if isSearching {
                 ProgressView()
             } else if searchFailed {
-                ContentUnavailableView("Could Not Load Animals", systemImage: "exclamationmark.triangle")
+                ContentUnavailableView(kingdom.key("Could Not Load Animals", "Could Not Load Plants"), systemImage: "exclamationmark.triangle")
             } else if results.isEmpty {
                 ContentUnavailableView.search(text: search)
             }

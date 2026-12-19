@@ -17,6 +17,7 @@ Usage:
   pip install -r requirements.txt
   python3 build_database.py                       # all animal groups
   python3 build_database.py --groups Mammalia,Aves,Reptilia,Amphibia
+  python3 build_database.py --kingdom plants      # Plants & Fungi catalog (PlantGuide.sqlite)
 """
 from __future__ import annotations
 
@@ -141,6 +142,49 @@ def taxon_id_from(value: str) -> int | None:
 HIGHER_RANKS = ("class", "order", "family")
 RANGE_GROUPS = {"Mammalia", "Aves", "Reptilia", "Amphibia", "Actinopterygii", "Insecta", "Arachnida"}
 
+# The two catalogs the app ships. Each has its own files, so animals and plants stay separate.
+KINGDOMS = {
+    "animals": {
+        "kingdoms": {"Animalia"},
+        "groups": ANIMAL_GROUPS,
+        "observation_taxa": [1],               # Animalia
+        "output": "AnimalGuide.sqlite", "ranges": "AnimalRanges.sqlite", "names": NAMES,
+        "domestic": "domestic_animals.tsv",
+    },
+    "plants": {
+        "kingdoms": {"Plantae", "Fungi"},
+        "groups": ["Plantae", "Fungi"],
+        "observation_taxa": [47126, 47170],    # Plantae, Fungi
+        "output": "PlantGuide.sqlite", "ranges": "PlantRanges.sqlite", "names": "PlantNames.sqlite",
+        "domestic": None,
+    },
+}
+
+CONIFER_CLASSES = {"Pinopsida", "Cycadopsida", "Ginkgoopsida", "Gnetopsida"}
+FERN_CLASSES = {"Polypodiopsida", "Lycopodiopsida"}
+MOSS_PHYLA = {"Bryophyta", "Marchantiophyta", "Anthocerotophyta"}
+# Lichen-forming fungi: iNaturalist has no lichen taxon, these classes and orders hold nearly all.
+LICHEN_CLASSES = {"Lecanoromycetes", "Lichinomycetes", "Arthoniomycetes", "Candelariomycetes",
+                  "Coniocybomycetes"}
+LICHEN_ORDERS = {"Verrucariales", "Pyrenulales"}
+
+
+def plant_group_for(taxon: dict) -> str | None:
+    """FloweringPlants, Conifers, Ferns, Mosses, Fungi or Lichens; None for algae."""
+    if taxon["kingdom"] == "Fungi":
+        if taxon["class"] in LICHEN_CLASSES or taxon["order"] in LICHEN_ORDERS:
+            return "Lichens"
+        return "Fungi"
+    if taxon["class"] in ("Magnoliopsida", "Liliopsida"):
+        return "FloweringPlants"
+    if taxon["class"] in CONIFER_CLASSES:
+        return "Conifers"
+    if taxon["class"] in FERN_CLASSES:
+        return "Ferns"
+    if taxon["phylum"] in MOSS_PHYLA:
+        return "Mosses"
+    return None
+
 
 def group_for(taxon: dict) -> str:
     """Range-map collection for a taxon without a range map, from its classification."""
@@ -151,16 +195,16 @@ def group_for(taxon: dict) -> str:
     return "OtherAnimalia"
 
 
-def load_taxa(dwca: Path, wanted: set[int]) -> tuple[dict[int, dict], dict[tuple[str, str], int]]:
-    """Returns the wanted taxa, plus the ids of all animal classes, orders and
-    families keyed by (rank, scientific name) for browsing the hierarchy."""
+def load_taxa(dwca: Path, wanted: set[int], kingdoms: set[str]) -> tuple[dict[int, dict], dict[tuple[str, str], int]]:
+    """Returns the wanted taxa, plus the ids of all classes, orders and families of
+    `kingdoms` keyed by (rank, scientific name) for browsing the hierarchy."""
     log("Reading taxa.csv")
     taxa = {}
     higher: dict[tuple[str, str], int] = {}
     with zipfile.ZipFile(dwca) as zf, zf.open("taxa.csv") as raw:
         reader = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8"))
         for row in reader:
-            if row["kingdom"] != "Animalia":
+            if row["kingdom"] not in kingdoms:
                 continue
             tid = taxon_id_from(row["id"]) or taxon_id_from(row["taxonID"])
             if row["taxonRank"] in HIGHER_RANKS:
@@ -171,6 +215,7 @@ def load_taxa(dwca: Path, wanted: set[int]) -> tuple[dict[int, dict], dict[tuple
                 "id": tid,
                 "scientific_name": row["scientificName"],
                 "rank": row["taxonRank"],
+                "kingdom": row["kingdom"],
                 "phylum": row["phylum"] or None,
                 "class": row["class"] or None,
                 "order": row["order"] or None,
@@ -310,15 +355,17 @@ def fetch_country_places(regions, cache_dir: Path) -> dict[str, int]:
     return {k: v for k, v in places.items() if isinstance(v, int)}
 
 
-def fetch_place_species_counts(place_id: int, cache_dir: Path) -> dict[int, int]:
-    """Observation count per animal species in an iNaturalist place (verifiable
-    observations, top 10,000 species, which is the API limit). Cached per place."""
-    path = cache_dir / "inat_species_counts" / f"{place_id}.json"
+def fetch_place_species_counts(place_id: int, cache_dir: Path, taxon_id: int = 1) -> dict[int, int]:
+    """Observation count per species below `taxon_id` (1 = Animalia) in an iNaturalist
+    place (verifiable observations, top 10,000 species, which is the API limit).
+    Cached per place and taxon."""
+    folder = "inat_species_counts" if taxon_id == 1 else f"inat_species_counts_{taxon_id}"
+    path = cache_dir / folder / f"{place_id}.json"
     if path.exists():
         return {int(k): v for k, v in json.loads(path.read_text()).items()}
     counts: dict[int, int] = {}
     for page in range(1, 21):
-        data = inat_get(f"observations/species_counts?place_id={place_id}&taxon_id=1"
+        data = inat_get(f"observations/species_counts?place_id={place_id}&taxon_id={taxon_id}"
                         f"&verifiable=true&per_page=500&page={page}")
         for row in data["results"]:
             counts[row["taxon"]["id"]] = row["count"]
@@ -329,14 +376,17 @@ def fetch_place_species_counts(place_id: int, cache_dir: Path) -> dict[int, int]
     return counts
 
 
-def fetch_regional_observations(regions, cache_dir: Path) -> dict[str, dict[int, int]]:
+def fetch_regional_observations(regions, cache_dir: Path, taxa: list[int]) -> dict[str, dict[int, int]]:
     """{country region id: {taxon id: observations in that country}}."""
     places = fetch_country_places(regions, cache_dir)
     result = {}
     todo = [r for r in regions if r["id"] in places]
     log(f"Fetching observation counts for {len(todo)} countries (cached per country)")
     for i, r in enumerate(todo, 1):
-        result[r["id"]] = fetch_place_species_counts(places[r["id"]], cache_dir)
+        counts: dict[int, int] = {}
+        for taxon_id in taxa:
+            counts.update(fetch_place_species_counts(places[r["id"]], cache_dir, taxon_id))
+        result[r["id"]] = counts
         if i % 25 == 0:
             log(f"  {i}/{len(todo)} countries")
     return result
@@ -802,12 +852,14 @@ def main() -> None:
     here = Path(__file__).resolve().parent
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--cache-dir", type=Path, default=here / ".cache")
-    p.add_argument("--output", type=Path, default=here.parent / "AnimalGuide" / "Resources" / "AnimalGuide.sqlite")
-    p.add_argument("--groups", default=",".join(ANIMAL_GROUPS),
-                   help=f"Comma separated range collections (default: {','.join(ANIMAL_GROUPS)})")
+    p.add_argument("--kingdom", choices=sorted(KINGDOMS), default="animals",
+                   help="Which catalog to build: animals (AnimalGuide.sqlite) or plants "
+                        "(plants and fungi, PlantGuide.sqlite)")
+    p.add_argument("--output", type=Path, help="Catalog file (default: Resources/<kingdom's file>)")
+    p.add_argument("--groups", help="Comma separated range collections (default: all of the kingdom's)")
     p.add_argument("--languages", default=DEFAULT_LANGUAGES, help="Vernacular name languages to keep")
-    p.add_argument("--domestic", type=Path, default=here / "domestic_animals.tsv",
-                   help="Domestic taxa to remove / limit to their native range")
+    p.add_argument("--domestic", type=Path,
+                   help="Domestic taxa to remove / limit to their native range (animals: domestic_animals.tsv)")
     p.add_argument("--min-country-share", type=float, default=0.02,
                    help="A taxon lives in a country if its range covers at least this share of it ...")
     p.add_argument("--min-area-km2", type=float, default=25000,
@@ -829,12 +881,17 @@ def main() -> None:
     p.add_argument("--ranks", default="species",
                    help="Taxon ranks to keep (comma separated, empty = all). Range maps also exist for genera etc.")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Worker processes")
-    p.add_argument("--ranges-output", type=Path,
-                   default=here.parent / "AnimalGuide" / "Resources" / "AnimalRanges.sqlite")
+    p.add_argument("--ranges-output", type=Path, help="Range file (default: Resources/<kingdom's file>)")
     p.add_argument("--simplify", type=float, default=0.01, help="Country polygon simplification (degrees)")
     args = p.parse_args()
 
-    groups = [g.strip() for g in args.groups.split(",") if g.strip()]
+    kingdom = KINGDOMS[args.kingdom]
+    resources = here.parent / "AnimalGuide" / "Resources"
+    args.output = args.output or resources / kingdom["output"]
+    args.ranges_output = args.ranges_output or resources / kingdom["ranges"]
+    if args.domestic is None and kingdom["domestic"]:
+        args.domestic = here / kingdom["domestic"]
+    groups = [g.strip() for g in (args.groups or ",".join(kingdom["groups"])).split(",") if g.strip()]
     languages = {l.strip().lower() for l in args.languages.split(",")} | {"en"}
     cache = args.cache_dir
 
@@ -876,7 +933,8 @@ def main() -> None:
     # Species observed in a country on iNaturalist count there too, so species
     # without a range map (too few observations for the geomodel) are included,
     # and real edge populations dropped by the spill-over rule come back.
-    regional_observations = {} if args.skip_observations else fetch_regional_observations(regions, cache)
+    regional_observations = {} if args.skip_observations else fetch_regional_observations(
+        regions, cache, kingdom["observation_taxa"])
     country_index = {r["id"]: ci for ci, r in enumerate(regions)}
     observed_pairs = {(tid, country_index[rid])
                       for rid, counts in regional_observations.items()
@@ -885,11 +943,20 @@ def main() -> None:
     log(f"Observed on iNaturalist (>= {args.min_observations} verifiable observations): "
         f"{len(new)} extra taxon/country pairs, {len({t for t, _ in new} - set(range_meta))} taxa without a range map")
     pairs = sorted(set(pairs) | observed_pairs)
-    all_taxa, higher = load_taxa(dwca, set(range_meta) | {tid for tid, _ in observed_pairs})
+    all_taxa, higher = load_taxa(dwca, set(range_meta) | {tid for tid, _ in observed_pairs}, kingdom["kingdoms"])
     taxa = {tid: t for tid, t in all_taxa.items() if not ranks or t["rank"] in ranks}
-    taxa, pairs = apply_domestic(taxa, pairs, regions, args.domestic)
-    for tid, t in taxa.items():
-        t["group"] = range_meta[tid]["group"] if tid in range_meta else group_for(t)
+    if args.domestic:
+        taxa, pairs = apply_domestic(taxa, pairs, regions, args.domestic)
+    if args.kingdom == "plants":
+        for t in taxa.values():
+            t["group"] = plant_group_for(t)
+        algae = [tid for tid, t in taxa.items() if t["group"] is None]
+        for tid in algae:
+            del taxa[tid]
+        log(f"Dropped {len(algae)} algae (no plant group)")
+    else:
+        for tid, t in taxa.items():
+            t["group"] = range_meta[tid]["group"] if tid in range_meta else group_for(t)
     log(f"Kept {len(taxa)} taxa (ranks: {', '.join(sorted(ranks)) or 'all'})")
     log("Reading vernacular names")
     vernacular = load_vernacular(dwca, set(taxa) | set(higher.values()), languages)
@@ -904,13 +971,13 @@ def main() -> None:
 
     info = {"geomodel_version": str(metadata.get("version")),
             "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "groups": ",".join(groups)}
+            "groups": ",".join(groups), "kingdom": args.kingdom}
     n_taxa, n_regions = write_database(args.output, regions, taxa, higher, vernacular, pairs,
                                        land_overlap, args.endemic_share, observations,
                                        regional_observations, languages, info)
-    move_out(args.output, companion_path(args.output, NAMES), NAMES_TABLES)
+    move_out(args.output, companion_path(args.output, kingdom["names"]), NAMES_TABLES)
     log(f"Wrote {args.output} ({args.output.stat().st_size / 1e6:.1f} MB): {n_taxa} taxa, {n_regions} regions; "
-        f"names in {NAMES}")
+        f"names in {kingdom['names']}")
     write_ranges(args.ranges_output, shapes, {tid for tid, _ in pairs if tid in taxa}, info)
     log(f"Wrote {args.ranges_output} ({args.ranges_output.stat().st_size / 1e6:.1f} MB)")
 

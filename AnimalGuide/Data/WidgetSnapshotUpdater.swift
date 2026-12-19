@@ -39,7 +39,10 @@ private struct WidgetSnapshotUpdater: ViewModifier {
     }
 
     private func update() async {
-        guard WidgetStore.directory != nil else { return }
+        // The widget shows the animal life list; while the plant side is open it keeps the
+        // last animal snapshot (the environment's library is the plant catalog then).
+        guard WidgetStore.directory != nil, library.kingdom == .animals else { return }
+        let records = records.filter { $0.group.kingdom == .animals }
         let regions = library.withoutNested(
             selectedRegionIDs.split(separator: ",").compactMap { library.regionsByID[String($0)] })
         let inRegion = await animalIDs(in: regions)

@@ -112,7 +112,7 @@ struct SettingsView: View {
 
     private var catalogSection: some View {
         Section("Catalog") {
-            LabeledContent("Animals", value: library.info["taxa"] ?? "–")
+            LabeledContent(library.kingdom.title, value: library.info["taxa"] ?? "–")
             LabeledContent("Regions", value: library.info["regions"] ?? "–")
             LabeledContent("Range map version", value: library.info["geomodel_version"] ?? "–")
             if let built = library.info["built_at"] {

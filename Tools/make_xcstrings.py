@@ -385,6 +385,44 @@ de = {
  "Eastern Europe": "Osteuropa", "Northern Europe": "Nordeuropa", "Southern Europe": "Südeuropa",
  "Western Europe": "Westeuropa", "Australia and New Zealand": "Australien und Neuseeland",
  "Melanesia": "Melanesien", "Micronesia": "Mikronesien", "Polynesia": "Polynesien",
+
+ # Plants & Fungi side
+ "Plants & Fungi": "Pflanzen & Pilze", "All Plants & Fungi": "Alle Pflanzen & Pilze",
+ "Flowering Plants": "Blütenpflanzen", "Conifers": "Nadelbäume", "Ferns": "Farne", "Mosses": "Moose",
+ "Fungi": "Pilze", "Lichens": "Flechten", "Show Animals": "Tiere zeigen", "Plants": "Pflanzen",
+ "The plant catalog is not part of this version of the app yet.":
+   "Der Pflanzenkatalog ist in dieser Version der App noch nicht enthalten.",
+ "Loading plants…": "Pflanzen werden geladen …", "Plant Data Unavailable": "Pflanzendaten nicht verfügbar",
+ "Add plants from their page with the Tags button, or with a long press on a plant in a list.":
+   "Füge Pflanzen auf ihrer Seite mit der Tags-Taste hinzu oder durch langes Drücken auf eine Pflanze in einer Liste.",
+ "Could Not Load Plants": "Pflanzen konnten nicht geladen werden", "Finding plants…": "Pflanzen werden gesucht …",
+ "Hide Seen Plants": "Gesehene Pflanzen ausblenden",
+ "Leave the plant unidentified to finish identifying it later in your life list.":
+   "Du kannst die Sichtung unbestimmt lassen und die Pflanze später in deiner Liste bestimmen.",
+ "Location filters use the plants' range maps.": "Ortsfilter nutzen die Verbreitungskarten der Pflanzen.",
+ "No Endemic Plants": "Keine endemischen Pflanzen", "No Plants Here": "Keine Pflanzen hier", "No Plants": "Keine Pflanzen",
+ "No plants live only here": "Keine Pflanzen wachsen nur hier",
+ "No plants match the current filters.": "Keine Pflanzen entsprechen den aktuellen Filtern.",
+ "None of these plants live at this place.": "Keine dieser Pflanzen wächst an diesem Ort.",
+ "None of these plants live only in %@.": "Keine dieser Pflanzen wächst nur in %@.",
+ "Only Plants Living Here": "Nur Pflanzen, die hier wachsen",
+ "Only plants living near %@": "Nur Pflanzen in der Nähe von %@",
+ "Plant Characteristics": "Pflanzenmerkmale", "Plant Group": "Pflanzengruppe", "Plant Groups": "Pflanzengruppen",
+ "Plant Not Found": "Pflanze nicht gefunden",
+ "Removes the plant from your life list": "Entfernt die Pflanze aus deiner Liste",
+ "Search all plants in %@": "Alle Pflanzen in %@ durchsuchen", "Search for a Plant": "Pflanze suchen",
+ "Share Plant": "Pflanze teilen", "Show All Plants": "Alle Pflanzen zeigen", "Show More Plants": "Mehr Pflanzen zeigen",
+ "Showing %lld of %lld plants.": "%1$lld von %2$lld Pflanzen.",
+ "Shows the %lld plants of this group": "Zeigt die %lld Pflanzen dieser Gruppe",
+ "Tags group any plants, seen or not: plan a trip, collect favourites or keep a list for a friend.":
+   "Tags fassen beliebige Pflanzen zusammen, gesehen oder nicht: Plane eine Reise, sammle Lieblinge oder führe eine Liste für jemanden.",
+ "Tap a class, order or family to see its plants in %@.": "Tippe auf eine Klasse, Ordnung oder Familie, um ihre Pflanzen in %@ zu sehen.",
+ "The plants stay on your life list; only the tag is removed.": "Die Pflanzen bleiben in deiner Liste, nur der Tag wird entfernt.",
+ "This plant is no longer in the catalog.": "Diese Pflanze ist nicht mehr im Katalog.",
+ "You have seen every plant with this tag.": "Du hast jede Pflanze mit diesem Tag gesehen.",
+ "plant seen": "Pflanze gesehen", "plants seen": "Pflanzen gesehen",
+ "Mark plants as seen in Explore and they will appear on your lifetime list.":
+   "Markiere Pflanzen unter „Entdecken“ als gesehen, dann erscheinen sie in deiner Liste.",
 }
 # key: (en one, en other, de one, de other)
 plurals = {
@@ -412,6 +450,10 @@ plurals = {
                                          "%lld Tier mit Verbreitungskarte hier", "%lld Tiere mit Verbreitungskarte hier"),
  "%lld best matches": ("%lld best match", "%lld best matches", "%lld bester Treffer", "%lld beste Treffer"),
  "%lld matches": ("%lld match", "%lld matches", "%lld Treffer", "%lld Treffer"),
+ "%lld plants": ("%lld plant", "%lld plants", "%lld Pflanze", "%lld Pflanzen"),
+ "%lld plants live nowhere else": ("%lld plant lives nowhere else", "%lld plants live nowhere else",
+                                   "%lld Pflanze wächst nur hier", "%lld Pflanzen wachsen nur hier"),
+ "Show %lld Plants": ("Show %lld Plant", "Show %lld Plants", "%lld Pflanze zeigen", "%lld Pflanzen zeigen"),
 }
 def unit(v): return {"stringUnit": {"state": "translated", "value": v}}
 strings = {k: {"localizations": {"de": unit(v)}} for k, v in de.items()}

@@ -201,7 +201,7 @@ enum SizeClass: Int, CaseIterable, Identifiable, Sendable, Comparable {
                         String(localized: "Buffalo or bigger")]
         case .insects, .arachnids:
             examples = ["< 5 mm", "5–15 mm", "1.5–4 cm", "4–8 cm", "> 8 cm"]
-        case .molluscs, .other:
+        case .molluscs, .other, .floweringPlants, .conifers, .ferns, .mosses, .fungi, .lichens:
             examples = ["< 1 cm", "1–5 cm", "5–20 cm", "20 cm – 1 m", "> 1 m"]
         case .reptiles, .amphibians, .fish:
             examples = ["< 5 cm", "5–20 cm", "20–60 cm", "60 cm – 2 m", "> 2 m"]
@@ -232,7 +232,7 @@ enum SizeClass: Int, CaseIterable, Identifiable, Sendable, Comparable {
             case .insects, .arachnids:
                 massThresholds = nil
                 lengthThresholds = [0.5, 1.5, 4, 8]
-            case .molluscs, .other:
+            case .molluscs, .other, .floweringPlants, .conifers, .ferns, .mosses, .fungi, .lichens:
                 massThresholds = nil
                 lengthThresholds = [1, 5, 20, 100]
             case .reptiles, .amphibians, .fish:

@@ -11,6 +11,7 @@ struct SightingEditorView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.kingdom) private var kingdom
     @State private var identifiedAnimal: Animal?
     @State private var didLoad = false
     @State private var hasDate = true
@@ -76,7 +77,7 @@ struct SightingEditorView: View {
                             }
                         }
                     } footer: {
-                        Text("Leave the animal unidentified to finish identifying it later in your life list.")
+                        Text(kingdom.key("Leave the animal unidentified to finish identifying it later in your life list.", "Leave the plant unidentified to finish identifying it later in your life list."))
                     }
                 }
                 Section {

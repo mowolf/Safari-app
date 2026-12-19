@@ -24,6 +24,7 @@ struct LocationFilterMenuItems: View {
 /// "Only Animals Living Here": a menu row to set the catalog's location filter (current
 /// position or a point on the map), with the lookup's progress and errors.
 struct LocationFilterRow: View {
+    @Environment(\.kingdom) private var kingdom
     @Environment(RegionCatalog.self) private var catalog
     @State private var isPickingOnMap = false
 
@@ -40,7 +41,7 @@ struct LocationFilterRow: View {
                             .lineLimit(1)
                     }
                 } label: {
-                    Label("Only Animals Living Here", systemImage: "mappin.and.ellipse")
+                    Label(kingdom.key("Only Animals Living Here", "Only Plants Living Here"), systemImage: "mappin.and.ellipse")
                 }
             }
             .foregroundStyle(.primary)
@@ -84,12 +85,13 @@ private struct LocationFilterMapSheet: ViewModifier {
 
 /// Shown below the progress while the location filter is on, looking up, or failed.
 struct LocationFilterBanner: View {
+    @Environment(\.kingdom) private var kingdom
     @Environment(RegionCatalog.self) private var catalog
 
     var body: some View {
         if let filter = catalog.locationFilter {
             HStack {
-                CompactLabel(String(localized: "Only animals living near \(filter.title)"), systemImage: "mappin.and.ellipse")
+                CompactLabel(kingdom.string("Only animals living near \(filter.title)", "Only plants living near \(filter.title)"), systemImage: "mappin.and.ellipse")
                     .font(.subheadline)
                     .foregroundStyle(.tint)
                     .lineLimit(2)
@@ -100,7 +102,7 @@ struct LocationFilterBanner: View {
             }
         } else if catalog.isUpdatingLocation {
             HStack {
-                Text("Finding animals…")
+                Text(kingdom.key("Finding animals…", "Finding plants…"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Spacer()

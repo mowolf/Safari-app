@@ -19,7 +19,10 @@ struct LifeListView: View {
 
     @Environment(AnimalLibrary.self) private var library
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \SeenAnimal.seenAt, order: .reverse) private var records: [SeenAnimal]
+    @Environment(\.kingdom) private var kingdom
+    @Query(sort: \SeenAnimal.seenAt, order: .reverse) private var allRecords: [SeenAnimal]
+    /// The life list of the side the switch shows (animals, or plants and fungi).
+    private var records: [SeenAnimal] { allRecords.filter { $0.group.kingdom == kingdom } }
     @Query(filter: #Predicate<Sighting> { $0.needsIdentification })
     private var unidentifiedSightings: [Sighting]
     @State private var searchText = ""
@@ -127,6 +130,11 @@ struct LifeListView: View {
             let ordered = taxonomy?.flatMap(\.items) ?? listSections.flatMap(\.records)
             let sequence = AnimalSequence(taxonIDs: ordered.map(\.taxonID))
             List {
+                if searchText.isEmpty {
+                    Section {
+                        KingdomPicker()
+                    }
+                }
                 if !records.isEmpty {
                     Section {
                         LifeListSummary(records: records)
@@ -156,7 +164,8 @@ struct LifeListView: View {
                     ContentUnavailableView {
                         Label("Nothing Seen Yet", systemImage: "binoculars")
                     } description: {
-                        Text("Mark animals as seen in Explore and they will appear on your lifetime list.")
+                        Text(kingdom.key("Mark animals as seen in Explore and they will appear on your lifetime list.",
+                                         "Mark plants as seen in Explore and they will appear on your lifetime list."))
                     }
                     .listRowBackground(Color.clear)
                 } else if !activeFilters.isEmpty {
@@ -195,9 +204,9 @@ struct LifeListView: View {
                 } else if !records.isEmpty && visible.isEmpty {
                     if !filters.isEmpty {
                         ContentUnavailableView {
-                            Label("No Animals", systemImage: "pawprint")
+                            Label(kingdom.key("No Animals", "No Plants"), systemImage: kingdom == .plants ? "leaf" : "pawprint")
                         } description: {
-                            Text("No animals match the current filters.")
+                            Text(kingdom.key("No animals match the current filters.", "No plants match the current filters."))
                         } actions: {
                             Button("Clear All Filters", action: clearFilters)
                         }
@@ -427,13 +436,15 @@ private extension LifeListView {
 
 private struct LifeListSummary: View {
     let records: [SeenAnimal]
+    @Environment(\.kingdom) private var kingdom
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text("\(records.count)")
                 .font(.largeTitle.bold())
                 .contentTransition(.numericText())
-            (records.count == 1 ? Text("animal seen") : Text("animals seen"))
+            (records.count == 1 ? Text(kingdom.key("animal seen", "plant seen"))
+                                : Text(kingdom.key("animals seen", "plants seen")))
                 .foregroundStyle(.secondary)
             Spacer()
             if let first = records.compactMap(\.earliestSightingDate).min() {

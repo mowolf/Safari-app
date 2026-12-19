@@ -175,6 +175,7 @@ struct ActiveFilterChip: View {
 /// group, habitat, tag, where the animals live and what to show. Changes apply at once;
 /// the bottom button shows the resulting count.
 struct AnimalFilterSheet: View {
+    @Environment(\.kingdom) private var kingdom
     var groups: (counts: [AnimalGroup: Int], selection: Binding<AnimalGroup?>)?
     var showsTraitFilters = false
     var tags: (tags: [AnimalTag], counts: [PersistentIdentifier: Int], selection: Binding<AnimalTag?>)?
@@ -214,15 +215,15 @@ struct AnimalFilterSheet: View {
                         Toggle(isOn: Bindable(catalog).endemicOnly) {
                             Label("Endemic to \(catalog.displayName)", systemImage: "star")
                             Text(catalog.endemicCount == 0
-                                 ? String(localized: "No animals live only here")
-                                 : String(localized: "\(catalog.endemicCount) animals live nowhere else"))
+                                 ? kingdom.string("No animals live only here", "No plants live only here")
+                                 : kingdom.string("\(catalog.endemicCount) animals live nowhere else", "\(catalog.endemicCount) plants live nowhere else"))
                         }
                         .disabled(catalog.endemicCount == 0 && !catalog.endemicOnly)
                     }
                 }
 
                 if let groups {
-                    Section("Animal Group") {
+                    Section(kingdom.key("Animal Group", "Plant Group")) {
                         FlowLayout(spacing: 8) {
                             ForEach(AnimalGroup.allCases.filter {
                                 groups.counts[$0, default: 0] > 0 || groups.selection.wrappedValue == $0
@@ -240,11 +241,11 @@ struct AnimalFilterSheet: View {
                     }
                 }
 
-                if showsTraitFilters, let catalog {
+                if showsTraitFilters, kingdom == .animals, let catalog { // plants have no features yet
                     if catalog.traitsLoaded {
                         TraitFilterSections(selection: Bindable(catalog).traitFilters, group: groups?.selection.wrappedValue)
                     } else {
-                        Section("Animal Characteristics") {
+                        Section(kingdom.key("Animal Characteristics", "Plant Characteristics")) {
                             ProgressView().frame(maxWidth: .infinity)
                         }
                     }
@@ -270,7 +271,7 @@ struct AnimalFilterSheet: View {
                 if hideSeen != nil || onlyNamed != nil {
                     Section("Show") {
                         if let hideSeen {
-                            Toggle("Hide Seen Animals", systemImage: "eye.slash", isOn: hideSeen)
+                            Toggle(kingdom.key("Hide Seen Animals", "Hide Seen Plants"), systemImage: "eye.slash", isOn: hideSeen)
                         }
                         if let onlyNamed {
                             Toggle("Only With Common Names", systemImage: "character.bubble", isOn: onlyNamed)
@@ -291,7 +292,7 @@ struct AnimalFilterSheet: View {
             }
             .safeAreaInset(edge: .bottom) {
                 Button { dismiss() } label: {
-                    Text("Show \(resultCount) Animals")
+                    Text(kingdom.key("Show \(resultCount) Animals", "Show \(resultCount) Plants"))
                         .font(.headline)
                         .contentTransition(.numericText())
                         .frame(maxWidth: .infinity, minHeight: 34)

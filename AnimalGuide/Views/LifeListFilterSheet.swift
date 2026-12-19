@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct LifeListFilterSheet: View {
+    @Environment(\.kingdom) private var kingdom
     @Binding var filters: LifeListFilters
     @Binding var catalog: LifeListFilterCatalog?
     @Binding var pinnedRange: LifeListRangeResult?
@@ -22,7 +23,9 @@ struct LifeListFilterSheet: View {
                 groupSection
                 if catalog != nil {
                     taxonomySection
-                    TraitFilterSections(selection: $filters.traits, group: filters.group)
+                    if kingdom == .animals { // plants have no features yet
+                        TraitFilterSections(selection: $filters.traits, group: filters.group)
+                    }
                 } else {
                     ProgressView().frame(maxWidth: .infinity)
                 }
@@ -48,7 +51,7 @@ struct LifeListFilterSheet: View {
                         if isMatchingPin {
                             ProgressView()
                         } else {
-                            Text("Show \(matches) Animals")
+                            Text(kingdom.key("Show \(matches) Animals", "Show \(matches) Plants"))
                                 .font(.headline)
                                 .contentTransition(.numericText())
                         }
@@ -111,9 +114,9 @@ struct LifeListFilterSheet: View {
                 Text(locationError)
             } else if filters.location.point != nil, pinnedRange?.point == filters.location.point,
                       pinnedRange?.taxonIDs == nil {
-                Text("Could Not Load Animals")
+                Text(kingdom.key("Could Not Load Animals", "Could Not Load Plants"))
             } else {
-                Text("Location filters use the same animal ranges as Identify.")
+                Text(kingdom.key("Location filters use the same animal ranges as Identify.", "Location filters use the plants' range maps."))
             }
         }
     }
@@ -127,7 +130,7 @@ struct LifeListFilterSheet: View {
             counts[catalog?.taxonomy(for: item.record).group ?? item.record.group, default: 0] += 1
         }
         let available = AnimalGroup.allCases.filter { counts[$0, default: 0] > 0 || filters.group == $0 }
-        return Section("Animal Group") {
+        return Section(kingdom.key("Animal Group", "Plant Group")) {
             FlowLayout(spacing: 8) {
                 ForEach(available) { group in
                     let isSelected = filters.group == group

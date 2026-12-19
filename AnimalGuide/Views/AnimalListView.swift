@@ -28,6 +28,7 @@ struct AnimalListView: View {
 
     @Environment(AnimalLibrary.self) private var library
     @Environment(RegionCatalog.self) private var catalog
+    @Environment(\.kingdom) private var kingdom
     @Environment(\.modelContext) private var modelContext
     @Environment(SeenStore.self) private var seenStore
     @Query private var tags: [AnimalTag]
@@ -170,7 +171,7 @@ struct AnimalListView: View {
             }
 
             if let sections {
-                Section {} header: { Text("\(visible.count) animals") }
+                Section {} header: { Text(kingdom.key("\(visible.count) animals", "\(visible.count) plants")) }
                 ForEach(sections, id: \.letter) { section in
                     Section(section.letter) {
                         rows(section.animals, tagsByTaxon: tagsByTaxon, sequence: sequence)
@@ -178,7 +179,7 @@ struct AnimalListView: View {
                     .sectionIndexLabel(Text(section.letter))
                 }
             } else if let taxonomy, !shown.isEmpty {
-                Section {} header: { Text("\(visible.count) animals") }
+                Section {} header: { Text(kingdom.key("\(visible.count) animals", "\(visible.count) plants")) }
                 TaxonomyListSections(sections: taxonomy, node: node) {
                     rows($0, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 }
@@ -187,7 +188,7 @@ struct AnimalListView: View {
                     rows(shown, tagsByTaxon: tagsByTaxon, sequence: sequence)
                 } header: {
                     if !animals.isEmpty {
-                        Text("\(visible.count) animals")
+                        Text(kingdom.key("\(visible.count) animals", "\(visible.count) plants"))
                     }
                 }
             }
@@ -196,12 +197,12 @@ struct AnimalListView: View {
                     Button {
                         visibleLimit += Self.pageSize
                     } label: {
-                        Label("Show More Animals", systemImage: "plus.circle")
+                        Label(kingdom.key("Show More Animals", "Show More Plants"), systemImage: "plus.circle")
                     }
                     // Scrolling to the end loads the next page by itself.
                     .onAppear { visibleLimit += Self.pageSize }
                 } footer: {
-                    Text("Showing \(shown.count) of \(visible.count) animals.")
+                    Text(kingdom.key("Showing \(shown.count) of \(visible.count) animals.", "Showing \(shown.count) of \(visible.count) plants."))
                 }
             }
         }
@@ -212,25 +213,25 @@ struct AnimalListView: View {
             } else if visible.isEmpty {
                 if catalog.locationFilter != nil && searchText.isEmpty && catalog.traitFilters.isEmpty {
                     ContentUnavailableView {
-                        Label("No Animals Here", systemImage: "mappin.slash")
+                        Label(kingdom.key("No Animals Here", "No Plants Here"), systemImage: "mappin.slash")
                     } description: {
-                        Text("None of these animals live at this place.")
+                        Text(kingdom.key("None of these animals live at this place.", "None of these plants live at this place."))
                     } actions: {
-                        Button("Show All Animals") { catalog.clearLocationFilter() }
+                        Button(kingdom.key("Show All Animals", "Show All Plants")) { catalog.clearLocationFilter() }
                     }
                 } else if catalog.endemicOnly && searchText.isEmpty && catalog.traitFilters.isEmpty {
                     ContentUnavailableView {
-                        Label("No Endemic Animals", systemImage: "star.slash")
+                        Label(kingdom.key("No Endemic Animals", "No Endemic Plants"), systemImage: "star.slash")
                     } description: {
-                        Text("None of these animals live only in \(catalog.displayName).")
+                        Text(kingdom.key("None of these animals live only in \(catalog.displayName).", "None of these plants live only in \(catalog.displayName)."))
                     } actions: {
-                        Button("Show All Animals") { catalog.endemicOnly = false }
+                        Button(kingdom.key("Show All Animals", "Show All Plants")) { catalog.endemicOnly = false }
                     }
                 } else if searchText.isEmpty {
                     ContentUnavailableView {
-                        Label("No Animals", systemImage: "pawprint")
+                        Label(kingdom.key("No Animals", "No Plants"), systemImage: kingdom == .plants ? "leaf" : "pawprint")
                     } description: {
-                        Text("No animals match the current filters.")
+                        Text(kingdom.key("No animals match the current filters.", "No plants match the current filters."))
                     } actions: {
                         Button("Clear All Filters", action: clearFilters)
                     }

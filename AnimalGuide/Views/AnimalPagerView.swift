@@ -182,7 +182,8 @@ struct SimilarBarButton: View {
     @State private var traits: AnimalTraits?
 
     var body: some View {
-        if let catalog, !catalog.animals.isEmpty {
+        // The finder works on animal features; plants have none yet.
+        if let catalog, !catalog.animals.isEmpty, library.kingdom == .animals {
             NavigationLink(value: FinderResultsDestination(criteria: FinderCriteria(similarTo: animal, traits: traits))) {
                 SimilarAnimalsSymbol()
                     .font(.title3)

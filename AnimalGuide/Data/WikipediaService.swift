@@ -39,7 +39,8 @@ actor WikipediaService {
     static let shared = WikipediaService()
 
     private let session: URLSession
-    private var database: AnimalDatabase?
+    /// The open catalogs (animals, and plants once opened); taxon ids don't overlap.
+    private var databases: [AnimalDatabase] = []
     private var memory: [Int: WikipediaArticle] = [:]
     /// Taxa known to have no article, so they are not asked for again in this session.
     private var missing: Set<Int> = []
@@ -49,8 +50,8 @@ actor WikipediaService {
         self.session = session
     }
 
-    func setDatabase(_ database: AnimalDatabase) {
-        self.database = database
+    func addDatabase(_ database: AnimalDatabase) {
+        databases.append(database)
     }
 
     /// The saved article, without going online.
@@ -97,7 +98,11 @@ actor WikipediaService {
 
     private func download(taxonID: Int, fallbackURL: URL?) async -> WikipediaArticle? {
         let language = ContentLanguage.preferred
-        guard let database, let titles = try? await database.wikipediaTitles(for: taxonID) else { return nil }
+        guard !databases.isEmpty else { return nil }
+        var titles: [String: String] = [:]
+        for database in databases where titles.isEmpty {
+            titles = (try? await database.wikipediaTitles(for: taxonID)) ?? [:]
+        }
         var candidates: [(language: String, title: String)] = []
         if let title = titles[language] { candidates.append((language, title)) }
         if language != "en", let title = titles["en"] { candidates.append(("en", title)) }
