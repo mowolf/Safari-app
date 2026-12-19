@@ -70,6 +70,9 @@ struct AnimalSoundsSection: View {
                     }
                 }
                 .frame(width: 44, height: 44)
+                .overlay {
+                    if isActive && playback.isPlaying { PlaybackProgressRing() }
+                }
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.accentColor)
@@ -113,6 +116,9 @@ struct AnimalSoundButton: View {
             }
             .frame(width: 44, height: 44)
             .glassEffect(.regular.interactive(), in: .circle)
+            .overlay {
+                if isActive && playback.isPlaying { PlaybackProgressRing() }
+            }
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -168,6 +174,12 @@ private struct ListSoundButtonContent: View {
                 }
             }
             .glassEffect(style == .card ? .regular.interactive() : .identity, in: .circle)
+            .overlay {
+                if isActive && playback.isPlaying {
+                    PlaybackProgressRing(lineWidth: style == .card ? 3 : 2,
+                                         color: style == .card ? .accentColor : .white)
+                }
+            }
             // A bigger tap target than the small thumbnail badge.
             .contentShape(.circle.inset(by: style == .card ? 0 : -8))
         }
@@ -189,6 +201,31 @@ enum AnimalSoundControl {
     }
 
     static func isPlaying(taxonID: Int) -> Bool { SoundPlayback.shared.activeTaxonID == taxonID }
+}
+
+/// A line running around a play button while its recording plays, showing how far it is.
+private struct PlaybackProgressRing: View {
+    var lineWidth: CGFloat = 3
+    var color: Color = .accentColor
+
+    private let playback = SoundPlayback.shared
+
+    var body: some View {
+        // Redrawn by the timeline, not by observing the player's time.
+        TimelineView(.animation(minimumInterval: 1 / 30)) { _ in
+            ZStack {
+                Circle()
+                    .stroke(color.opacity(0.25), lineWidth: lineWidth)
+                Circle()
+                    .trim(from: 0, to: playback.progress)
+                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .padding(lineWidth / 2)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 }
 
 /// One active recording across all animal pages, including the swipeable pager.
@@ -235,6 +272,12 @@ private final class SoundPlayback: NSObject, AVAudioPlayerDelegate {
                 failedTaxonID = taxonID
             }
         }
+    }
+
+    /// How far the playing recording is, from 0 to 1 (not observed: read by a timeline).
+    var progress: Double {
+        guard let player, player.duration > 0 else { return 0 }
+        return min(1, player.currentTime / player.duration)
     }
 
     func stop(for taxonID: Int) {
