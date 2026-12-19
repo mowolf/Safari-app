@@ -122,10 +122,14 @@ struct AnimalSoundButton: View {
                 }
             }
             .frame(width: 44, height: 44)
-            .glassEffect(.regular.interactive(), in: .circle)
+            // Part of the content, inside the glass rim: an overlay on top of the glass
+            // didn't line up with it.
             .overlay {
-                if isActive && playback.hasStarted { PlaybackProgressRing() }
+                if isActive && playback.hasStarted { PlaybackProgressRing().padding(2) }
             }
+            // Not interactive: the interactive glass stretches when touched, out of round
+            // with the ring.
+            .glassEffect(.regular, in: .circle)
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -184,13 +188,15 @@ private struct ListSoundButtonContent: View {
                     Circle().fill(isActive ? Color.accentColor : Color.black.opacity(0.55))
                 }
             }
-            .glassEffect(style == .card ? .regular.interactive() : .identity, in: .circle)
             .overlay {
                 if isActive && playback.hasStarted {
                     PlaybackProgressRing(lineWidth: style == .card ? 3 : 2,
                                          color: style == .card ? .accentColor : .white)
+                        .padding(style == .card ? 2 : 0)
                 }
             }
+            // Under the ring, and not interactive (see `AnimalSoundButton`).
+            .glassEffect(style == .card ? .regular : .identity, in: .circle)
             // A bigger tap target than the small thumbnail badge.
             .contentShape(.circle.inset(by: style == .card ? 0 : -8))
         }
