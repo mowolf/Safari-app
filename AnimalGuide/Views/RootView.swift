@@ -200,10 +200,10 @@ private struct LinkedAnimalView: View {
 /// The animal finder as its own tab, for the regions selected in Explore.
 /// A tool of the Identify tab, opened as a card.
 enum IdentifyTool: Identifiable {
-    case photo(PhotosPickerItem), features
+    case photo(PickedPhoto), features
     var id: String {
         switch self {
-        case .photo(let item): "photo-\(item.itemIdentifier ?? "")"
+        case .photo(let photo): "photo-\(photo.id)"
         case .features: "features"
         }
     }
@@ -349,21 +349,18 @@ private struct IdentifyToolSheets: ViewModifier {
     @Binding var tool: IdentifyTool?
     @Binding var isPickingPhoto: Bool
     let catalog: RegionCatalog?
-    @State private var pickedPhoto: PhotosPickerItem?
 
     func body(content: Content) -> some View {
         content
-            .photosPicker(isPresented: $isPickingPhoto, selection: $pickedPhoto, matching: .images,
-                          preferredItemEncoding: .current)
-            .onChange(of: pickedPhoto) { _, item in
-                guard let item else { return }
-                pickedPhoto = nil
-                tool = .photo(item)
+            // Only the photos of animals and plants at first; "All" and the system picker
+            // are a tap away.
+            .libraryPhotoPicker(isPresented: $isPickingPhoto) { picked in
+                if let photo = picked.first { tool = .photo(photo) }
             }
             .sheet(item: $tool) { tool in
                 switch tool {
-                case .photo(let item):
-                    PhotoIdentifyView(photo: item)
+                case .photo(let photo):
+                    PhotoIdentifyView(photo: photo)
                 case .features:
                     if let catalog {
                         NavigationStack {

@@ -164,12 +164,8 @@ struct SightingPhotosSection: View {
     /// Called once per pick with the newly added photos, to take over their date and position.
     var onPicked: @MainActor ([SightingPhotoProcessing.Processed]) -> Void = { _ in }
 
-    @State private var pickerItems: [PhotosPickerItem] = []
     @State private var isLoading = false
-    @State private var isShowingSystemPicker = false
-    @State private var isShowingDayPicker = false
-    /// "Show All Photos" in the day picker: open the system picker once it has closed.
-    @State private var showsAllAfterDayPicker = false
+    @State private var isShowingPicker = false
 
     static let maxPhotos = 10
 
@@ -187,7 +183,7 @@ struct SightingPhotosSection: View {
                 .scrollIndicators(.hidden)
             }
             Button {
-                if day != nil { isShowingDayPicker = true } else { isShowingSystemPicker = true }
+                isShowingPicker = true
             } label: {
                 Label {
                     Text(isLoading ? LocalizedStringKey("Adding Photos…") : "Add Photos")
@@ -197,24 +193,9 @@ struct SightingPhotosSection: View {
             }
             .disabled(isLoading || photos.count >= Self.maxPhotos)
             // On the button, not the section: section modifiers can apply to every row.
-            .photosPicker(isPresented: $isShowingSystemPicker, selection: $pickerItems,
-                          maxSelectionCount: remaining, matching: .images)
-            .sheet(isPresented: $isShowingDayPicker, onDismiss: {
-                if showsAllAfterDayPicker {
-                    showsAllAfterDayPicker = false
-                    isShowingSystemPicker = true
-                }
-            }) {
-                if let day {
-                    DayPhotoPicker(day: day, maxSelection: remaining,
-                                   onPick: { assets in Task { await load(assets) } },
-                                   onShowAll: { showsAllAfterDayPicker = true })
-                }
-            }
-            .onChange(of: pickerItems) { _, items in
-                guard !items.isEmpty else { return }
-                pickerItems = []
-                Task { await load(items) }
+            // Photos of animals and plants first, and of the sighting's day when it has one.
+            .libraryPhotoPicker(isPresented: $isShowingPicker, day: day, maxSelection: remaining) { picked in
+                Task { await load(picked) }
             }
         } header: {
             Text("Photos")
@@ -256,26 +237,12 @@ struct SightingPhotosSection: View {
         }
     }
 
-    private func load(_ items: [PhotosPickerItem]) async {
+    private func load(_ picked: [PickedPhoto]) async {
         isLoading = true
         defer { isLoading = false }
         var added: [SightingPhotoProcessing.Processed] = []
-        for item in items where photos.count < Self.maxPhotos {
-            guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
-            let processed = await Task.detached { SightingPhotoProcessing.process(data) }.value
-            guard let processed else { continue }
-            append(processed)
-            added.append(processed)
-        }
-        if !added.isEmpty { onPicked(added) }
-    }
-
-    private func load(_ assets: [PHAsset]) async {
-        isLoading = true
-        defer { isLoading = false }
-        var added: [SightingPhotoProcessing.Processed] = []
-        for asset in assets where photos.count < Self.maxPhotos {
-            guard let processed = await PhotoLibrary.processedPhoto(asset) else { continue }
+        for photo in picked where photos.count < Self.maxPhotos {
+            guard let processed = await photo.processed() else { continue }
             append(processed)
             added.append(processed)
         }

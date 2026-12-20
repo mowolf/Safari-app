@@ -12,11 +12,11 @@ struct PhotoIdentifyView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.showInLifeList) private var showInLifeList
 
-    @State private var pickerItem: PhotosPickerItem?
+    @State private var pickedPhoto: PickedPhoto?
 
     /// Opens with a photo already chosen (from the Identify tab).
-    init(photo: PhotosPickerItem? = nil) {
-        _pickerItem = State(initialValue: photo)
+    init(photo: PickedPhoto? = nil) {
+        _pickedPhoto = State(initialValue: photo)
     }
     @State private var isPickingPhoto = false
     @State private var photo: SightingPhotoProcessing.Processed?
@@ -72,9 +72,10 @@ struct PhotoIdentifyView: View {
                     }
                 }
             }
-            .photosPicker(isPresented: $isPickingPhoto, selection: $pickerItem, matching: .images,
-                          preferredItemEncoding: .current)
-            .task(id: pickerItem) { await loadPhoto() }
+            .libraryPhotoPicker(isPresented: $isPickingPhoto) { picked in
+                if let first = picked.first { pickedPhoto = first }
+            }
+            .task(id: pickedPhoto) { await loadPhoto() }
             .task(id: Request(photo: photo?.imageData, context: context)) { await identify() }
             .task {
                 await SpeciesClassifier.shared.prepare()
@@ -296,15 +297,12 @@ struct PhotoIdentifyView: View {
     // MARK: Loading
 
     private func loadPhoto() async {
-        guard let pickerItem else { return }
+        guard let pickedPhoto else { return }
         isLoadingPhoto = true
         defer { isLoadingPhoto = false }
-        guard let data = try? await pickerItem.loadTransferable(type: Data.self) else {
-            errorMessage = SpeciesClassifier.Failure.unreadableImage.localizedDescription
-            return
-        }
-        let processed = await Task.detached { SightingPhotoProcessing.process(data) }.value
-        guard let processed else {
+        // From the library picker, date and place come from the library (which also knows
+        // them when the file's metadata doesn't).
+        guard let processed = await pickedPhoto.processed() else {
             errorMessage = SpeciesClassifier.Failure.unreadableImage.localizedDescription
             return
         }

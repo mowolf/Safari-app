@@ -50,13 +50,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Fotos eines Tages werden angezeigt, damit du sie einer Sichtung von diesem Tag hinzufügen kannst."
+            "value" : "Deine Fotos werden angezeigt, damit du Fotos von Tieren und Pflanzen zum Bestimmen oder für eine Sichtung auswählen kannst. Welche Fotos Tiere und Pflanzen zeigen, wird auf deinem Gerät erkannt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Your photos of a day are shown so you can add them to a sighting from that day."
+            "value" : "Your photos are shown so you can pick photos of animals and plants to identify or to add to a sighting. Which photos show animals and plants is worked out on your device."
           }
         }
       }

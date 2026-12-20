@@ -1142,6 +1142,16 @@
         }
       }
     },
+    "Allow Animal Guide to read your photos in Settings to find your photos of animals and plants, or pick from all photos.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube Animal Guide in den Einstellungen, deine Fotos zu lesen, um deine Fotos von Tieren und Pflanzen zu finden, oder wähle aus allen Fotos."
+          }
+        }
+      }
+    },
     "Allow Animal Guide to read your photos in Settings to see the photos of this day, or pick from all photos.": {
       "localizations": {
         "de": {
@@ -1348,6 +1358,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiere"
+          }
+        }
+      }
+    },
+    "Animals & Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiere & Pflanzen"
+          }
+        }
+      }
+    },
+    "Animals and plants are recognized on your device. Photos where they are small or hard to make out are only shown under All.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiere und Pflanzen werden auf deinem Gerät erkannt. Fotos, auf denen sie klein oder schwer zu erkennen sind, erscheinen nur unter „Alle“."
           }
         }
       }
@@ -4122,6 +4152,16 @@
         }
       }
     },
+    "Looking for animals and plants… %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche nach Tieren und Pflanzen … %lld von %lld"
+          }
+        }
+      }
+    },
     "Male": {
       "localizations": {
         "de": {
@@ -4661,6 +4701,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine passenden Tiere"
+          }
+        }
+      }
+    },
+    "No Photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Fotos"
+          }
+        }
+      }
+    },
+    "No Photos of Animals or Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Fotos von Tieren oder Pflanzen"
           }
         }
       }
