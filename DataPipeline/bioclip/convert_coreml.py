@@ -47,6 +47,9 @@ def main() -> None:
     p.add_argument("--out", type=Path, default=Path("BioCLIP2Image.mlpackage"))
     p.add_argument("--bits", type=int, default=6, choices=[4, 6, 8, 16],
                    help="Weight palettization bits (16 = plain float16)")
+    p.add_argument("--linear", action="store_true",
+                   help="With --bits 8: per-channel linear int8 instead of k-means palettization "
+                        "(near lossless; 6-bit palettization costs ~5 points of top-1)")
     p.add_argument("--group-size", type=int, default=16,
                    help="Channels per palette (per-grouped-channel palettization, iOS 18+)")
     args = p.parse_args()
@@ -66,7 +69,14 @@ def main() -> None:
         convert_to="mlprogram",
     )
     print(f"converted in {time.time() - t:.0f}s")
-    if args.bits < 16:
+    if args.bits == 8 and args.linear:
+        config = ct.optimize.coreml.OptimizationConfig(
+            global_config=ct.optimize.coreml.OpLinearQuantizerConfig(
+                mode="linear_symmetric", dtype="int8", granularity="per_channel", weight_threshold=2048))
+        t = time.time()
+        mlmodel = ct.optimize.coreml.linear_quantize_weights(mlmodel, config)
+        print(f"quantized to int8 in {time.time() - t:.0f}s")
+    elif args.bits < 16:
         config = ct.optimize.coreml.OptimizationConfig(
             global_config=ct.optimize.coreml.OpPalettizerConfig(
                 mode="kmeans", nbits=args.bits, granularity="per_grouped_channel",

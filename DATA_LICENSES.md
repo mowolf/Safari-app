@@ -15,7 +15,7 @@ Licences can change; check again before adding in-app purchases.
 
 | Status | Sources |
 |---|---|
-| Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, Han et al. 2026, LepTraits 1.0, RESOLVE Ecoregions, COMBINE, AnAge, SquamBase, bird nest database, Co-BreeD |
+| Fine now and with in-app purchases (credit the source) | iNaturalist taxonomy and range maps, BioCLIP 2, Natural Earth, Wikidata, Wikipedia, AVONET, EltonTraits, PanTHERIA, Amniote, AmphiBIO, Meiri 2018, Dale et al. 2015, Han et al. 2026, LepTraits 1.0, RESOLVE Ecoregions, COMBINE, AnAge, SquamBase, bird nest database, Co-BreeD |
 | Fine now, **must change before in-app purchases** | FishBase (CC BY-NC), iNaturalist photos and sounds with NC licences |
 | Never shown | iNaturalist photos and sounds without a licence ("all rights reserved") |
 | Accepted | Using the iNaturalist API and its open data exports (photos still follow each photo's own licence) |
@@ -28,6 +28,8 @@ Licences can change; check again before adding in-app purchases.
 | iNaturalist taxonomy (DwC-A) | names, classification, common names | No restriction claimed: "Taxonomic information should not represent creative work and thus may not be subject to intellectual property restrictions" | Yes | `eml.xml` in the archive |
 | iNaturalist Open Range Maps | range maps, which animals live where | CC BY 4.0 | Yes, credit iNaturalist | iNaturalist range map page |
 | iNaturalist observation counts (API) | sorting by how often animals are seen | Counts of CC0/CC BY/CC BY-NC observations; numbers, not creative work | Yes | — |
+| BioCLIP 2 (Imageomics) | photo identification model (image encoder, converted to Core ML) | MIT | Yes, keep the MIT notice | huggingface.co/imageomics/bioclip-2 |
+| TreeOfLife-200M text embeddings (Imageomics) | species embeddings for photo identification | MIT (with the model) | Yes | huggingface.co/datasets/imageomics/TreeOfLife-200M |
 | Natural Earth | country borders | Public domain | Yes | naturalearthdata.com |
 | Wikidata | ids in other databases, Wikipedia titles, Red List category | CC0 | Yes | wikidata.org |
 | AVONET (Tobias et al. 2022) | bird mass, habitat, open/dense habitat, migration, lifestyle, diet | CC BY 4.0 | Yes, credit | figshare |

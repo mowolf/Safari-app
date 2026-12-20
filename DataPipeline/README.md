@@ -383,6 +383,28 @@ min_lat, max_lon, max_lat, shape)`. `shape` is raw DEFLATE (what Apple's
 the ring count (exterior first, then holes); per ring the point count followed by
 (lon, lat) deltas in `quantum` degree units, continuing across rings.
 
+## Photo identification (`bioclip/`)
+
+The Identify Photo flow runs the BioCLIP 2 image encoder (MIT, ViT-L/14) on the device
+and compares the photo with one text embedding per species. Needs a Python venv with
+`torch`, `open_clip_torch` and `coremltools` (see `docs/HANDOVER_PHOTO_ID.md`).
+
+    cd bioclip
+    # 1. Image encoder -> Core ML (int8 weights, ~305 MB), then split into app resources
+    python3 convert_coreml.py --out BioCLIP2Image.mlpackage --bits 8 --linear
+    # 2. Species embeddings: official TreeOfLife-200M vectors where the name matches,
+    #    the rest encoded here (1 template); then PCA 256 + int8 for the app
+    python3 make_embeddings.py ../../AnimalGuide/Resources/AnimalGuide.sqlite animals.npz \
+        --official txt_emb_bioclip-2.json txt_emb_bioclip-2.npy
+    python3 export_table.py animals.npz ../../AnimalGuide/Resources/AnimalEmbeddings.bin \
+        --database ../../AnimalGuide/Resources/AnimalGuide.sqlite --dims 256
+    # (same with PlantGuide.sqlite -> PlantEmbeddings.bin)
+    # 3. Accuracy on research-grade iNaturalist photos
+    python3 fetch_eval_set.py ../../AnimalGuide/Resources/AnimalGuide.sqlite eval/animals_all.json
+    python3 eval_images.py eval/animals_all.json eval/image_emb.npz --bits 16 108
+    python3 eval_accuracy.py eval/animals_all.json eval/image_emb.npz animals.npz \
+        --database ../../AnimalGuide/Resources/AnimalGuide.sqlite --places ../.cache/inat_country_places.json
+
 ## More sources worth adding
 
 - **Tobias et al. 2016** (CC BY 4.0): territoriality and social bonds of 10,328 birds.
