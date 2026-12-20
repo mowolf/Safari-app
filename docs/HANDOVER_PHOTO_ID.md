@@ -100,7 +100,10 @@ ranked against all 168,806 animal species, PyTorch on CPU:
 | + country prior | 75.6 % / 92.7 % | 70.3 % / 89.0 % | 75.6 % / 93.0 % |
 
 The nearby-observations prior and the range-map check (finer than country) are not in
-this eval; they should only help. Plants were not evaluated.
+this eval; they should only help.
+
+Plants & fungi, 65 photos of 65 random species against all 135,213: int8 visual only
+60.0 % / 78.5 %, + commonness 64.6 % / 81.5 %, + country prior 72.3 % / 86.2 %.
 
 ## What to do on the device
 
