@@ -144,6 +144,7 @@ final class AnimalLibrary {
             guard let value = last.value else { return String(localized: "Unclassified") }
             return higherTaxon(last.rank, value)?.displayName ?? value
         }
+        if node.growthForm == .trees { return String(localized: "Trees") }
         return node.group?.title ?? kingdom.string("All Animals", "All Plants & Fungi")
     }
 

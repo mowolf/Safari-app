@@ -24,6 +24,13 @@ struct Animal: Identifiable, Hashable, Sendable {
     var observationCount = 0
     /// iNaturalist observations inside the region the animal was loaded for.
     var regionObservationCount = 0
+    /// Plants: WCVP's life form ("tree", "shrub or tree", "perennial" …), nil for animals.
+    var growthForm: String? = nil
+
+    /// Plants that grow as trees, at least sometimes ("shrub or tree", "herbaceous tree").
+    var isTree: Bool {
+        growthForm?.split(separator: " ").contains("tree") ?? false
+    }
 
     var commonName: String? { localName ?? englishName }
     var displayName: String { commonName ?? scientificName }

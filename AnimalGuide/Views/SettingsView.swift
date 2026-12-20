@@ -128,6 +128,10 @@ struct SettingsView: View {
             Link("iNaturalist Taxonomy", destination: URL(string: "https://www.inaturalist.org/taxa/inaturalist-taxonomy.dwca.zip")!)
             Link("iNaturalist Open Range Maps", destination: URL(string: "https://www.inaturalist.org/pages/range_maps")!)
             Link("Natural Earth country borders", destination: URL(string: "https://www.naturalearthdata.com")!)
+            Link("Plant growth forms: World Checklist of Vascular Plants (Kew, CC BY 4.0)",
+                 destination: URL(string: "https://powo.science.kew.org")!)
+            Link("Photo identification: BioCLIP 2 (Imageomics, MIT License)",
+                 destination: URL(string: "https://huggingface.co/imageomics/bioclip-2")!)
         } header: {
             Text("Data Sources")
         } footer: {

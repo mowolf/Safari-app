@@ -22,6 +22,7 @@ The app's plant side has its own catalog, built by the same script:
 python3 build_database.py --kingdom plants          # PlantGuide.sqlite, PlantRanges.sqlite, PlantNames.sqlite
 python3 build_links.py --database ../AnimalGuide/Resources/PlantGuide.sqlite --links plant_taxon_links.csv.gz
 python3 vernacular_names.py ../AnimalGuide/Resources/PlantGuide.sqlite
+python3 plant_growth_forms.py ../AnimalGuide/Resources/PlantGuide.sqlite   # WCVP life forms -> taxon.growth_form
 ```
 
 It reads the `Plantae` and `Fungi` range collections, keeps taxa of those two kingdoms and

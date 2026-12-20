@@ -1092,6 +1092,16 @@
         }
       }
     },
+    "All Trees": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Bäume"
+          }
+        }
+      }
+    },
     "All of %@": {
       "localizations": {
         "de": {
@@ -1651,6 +1661,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prachtkleid"
+          }
+        }
+      }
+    },
+    "Broadleaf trees and conifers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laub- und Nadelbäume"
           }
         }
       }
@@ -5320,6 +5340,16 @@
         }
       }
     },
+    "Photo identification: BioCLIP 2 (Imageomics, MIT License)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotobestimmung: BioCLIP 2 (Imageomics, MIT-Lizenz)"
+          }
+        }
+      }
+    },
     "Photos": {
       "localizations": {
         "de": {
@@ -5466,6 +5496,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pflanze nicht gefunden"
+          }
+        }
+      }
+    },
+    "Plant growth forms: World Checklist of Vascular Plants (Kew, CC BY 4.0)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wuchsformen der Pflanzen: World Checklist of Vascular Plants (Kew, CC BY 4.0)"
           }
         }
       }
@@ -5627,6 +5667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lila"
+          }
+        }
+      }
+    },
+    "Quick Links": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellzugriff"
           }
         }
       }
@@ -7533,6 +7583,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "TraitCH (Spinnenmerkmale)"
+          }
+        }
+      }
+    },
+    "Trees": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bäume"
           }
         }
       }

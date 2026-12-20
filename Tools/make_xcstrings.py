@@ -408,6 +408,11 @@ de = {
  "Only Plants Living Here": "Nur Pflanzen, die hier wachsen",
  "Only plants living near %@": "Nur Pflanzen in der Nähe von %@",
  "Plant Characteristics": "Pflanzenmerkmale", "Plant Group": "Pflanzengruppe", "Plant Groups": "Pflanzengruppen",
+ "Trees": "Bäume", "All Trees": "Alle Bäume", "Broadleaf trees and conifers": "Laub- und Nadelbäume",
+ "Quick Links": "Schnellzugriff",
+ "Plant growth forms: World Checklist of Vascular Plants (Kew, CC BY 4.0)":
+     "Wuchsformen der Pflanzen: World Checklist of Vascular Plants (Kew, CC BY 4.0)",
+ "Photo identification: BioCLIP 2 (Imageomics, MIT License)": "Fotobestimmung: BioCLIP 2 (Imageomics, MIT-Lizenz)",
  "Plant Not Found": "Pflanze nicht gefunden",
  "Removes the plant from your life list": "Entfernt die Pflanze aus deiner Liste",
  "Search all plants in %@": "Alle Pflanzen in %@ durchsuchen", "Search for a Plant": "Pflanze suchen",

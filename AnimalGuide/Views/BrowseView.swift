@@ -188,20 +188,45 @@ struct BrowseView: View {
         var count: [AnimalGroup: Int] = [:]
         var seenCount: [AnimalGroup: Int] = [:]
         var firstID: [AnimalGroup: Int] = [:]
+        var trees = 0
+        var seenTrees = 0
+        var firstTree: Animal?
         for animal in animals {
             count[animal.group, default: 0] += 1
             // `animals` is ordered most observed first.
             if firstID[animal.group] == nil { firstID[animal.group] = animal.id }
-            if !seen.isEmpty && seen.contains(animal.id) { seenCount[animal.group, default: 0] += 1 }
+            let isSeen = !seen.isEmpty && seen.contains(animal.id)
+            if isSeen { seenCount[animal.group, default: 0] += 1 }
+            if animal.isTree {
+                trees += 1
+                if isSeen { seenTrees += 1 }
+                if firstTree == nil { firstTree = animal }
+            }
         }
-        return Section(kingdom.key("Animal Groups", "Plant Groups")) {
-            ForEach(AnimalGroup.allCases.filter { count[$0] != nil }) { group in
-                NavigationLink(value: BrowseNode(group: group)) {
-                    TaxonNodeRow(title: group.title,
-                                 subtitle: nil,
-                                 icon: .group(group, photoID: firstID[group]),
-                                 count: count[group, default: 0],
-                                 seenCount: seenCount[group, default: 0])
+        return Group {
+            Section(kingdom.key("Animal Groups", "Plant Groups")) {
+                ForEach(AnimalGroup.allCases.filter { count[$0] != nil }) { group in
+                    NavigationLink(value: BrowseNode(group: group)) {
+                        TaxonNodeRow(title: group.title,
+                                     subtitle: nil,
+                                     icon: .group(group, photoID: firstID[group]),
+                                     count: count[group, default: 0],
+                                     seenCount: seenCount[group, default: 0])
+                    }
+                }
+            }
+            // Growth forms cut across the groups: oaks are flowering plants, pines conifers.
+            if let firstTree {
+                Section {
+                    NavigationLink(value: BrowseNode(growthForm: .trees)) {
+                        TaxonNodeRow(title: String(localized: "All Trees"),
+                                     subtitle: String(localized: "Broadleaf trees and conifers"),
+                                     icon: .group(firstTree.group, photoID: firstTree.id),
+                                     count: trees,
+                                     seenCount: seenTrees)
+                    }
+                } header: {
+                    Text("Quick Links")
                 }
             }
         }

@@ -46,13 +46,26 @@ struct BrowseNode: Hashable, Sendable {
         let value: String?
     }
 
+    /// A list across groups by growth form, e.g. all trees (flowering plants and conifers).
+    enum GrowthForm: Hashable, Sendable {
+        case trees
+
+        func matches(_ animal: Animal) -> Bool {
+            switch self {
+            case .trees: animal.isTree
+            }
+        }
+    }
+
     var group: AnimalGroup?
+    var growthForm: GrowthForm?
     var constraints: [Constraint] = []
 
     static let root = BrowseNode()
 
     func matches(_ animal: Animal) -> Bool {
         if let group, animal.group != group { return false }
+        if let growthForm, !growthForm.matches(animal) { return false }
         return constraints.allSatisfy { $0.rank.value(of: animal) == $0.value }
     }
 
