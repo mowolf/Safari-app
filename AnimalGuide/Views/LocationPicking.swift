@@ -100,7 +100,21 @@ enum LocationLookup {
     }
 
     /// Country and town at a position, via Apple's reverse geocoder.
-    nonisolated static func place(at point: GeoPoint) async -> Place? {
+    /// Apple's reverse geocoding can hang instead of failing when it throttles (many
+    /// lookups in a row), so this gives up after `timeout`.
+    nonisolated static func place(at point: GeoPoint, timeout: Duration = .seconds(6)) async -> Place? {
+        await withCheckedContinuation { continuation in
+            let once = ResumeOnce(continuation)
+            let lookup = Task { once.resume(await reverseGeocode(point)) }
+            Task {
+                try? await Task.sleep(for: timeout)
+                lookup.cancel()
+                once.resume(nil)
+            }
+        }
+    }
+
+    private nonisolated static func reverseGeocode(_ point: GeoPoint) async -> Place? {
         let location = CLLocation(latitude: point.latitude, longitude: point.longitude)
         guard let request = MKReverseGeocodingRequest(location: location),
               let item = try? await request.mapItems.first else { return nil }
@@ -321,5 +335,23 @@ struct SightingMapPreview: View {
                 .tint(Color.seen)
         }
         .id(point) // recenter when the point changes
+    }
+}
+
+/// Resumes a continuation with the first value only (a result racing a timeout).
+private final class ResumeOnce<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Value, Never>?
+
+    init(_ continuation: CheckedContinuation<Value, Never>) {
+        self.continuation = continuation
+    }
+
+    func resume(_ value: Value) {
+        lock.lock()
+        let pending = continuation
+        continuation = nil
+        lock.unlock()
+        pending?.resume(returning: value)
     }
 }
