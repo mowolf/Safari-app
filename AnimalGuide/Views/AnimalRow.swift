@@ -189,7 +189,7 @@ struct CompactLabel: View {
 
     var body: some View {
         HStack(spacing: spacing) {
-            Image(systemName: systemImage)
+            SymbolImage(systemImage)
                 .imageScale(.small)
             title
         }

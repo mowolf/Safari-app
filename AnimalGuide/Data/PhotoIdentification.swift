@@ -13,7 +13,7 @@ import Foundation
 ///                                        observations within 50 km in the photo's month ±1
 ///
 /// The weights come from DataPipeline/bioclip/eval_accuracy.py on research-grade iNaturalist
-/// photos; see the handover notes for how to re-tune them on a device.
+/// photos; re-check them on a device with PhotoIdentificationSelfTest.
 enum PhotoIdentification {
     struct Context: Sendable, Equatable {
         var point: GeoPoint?
@@ -60,6 +60,11 @@ enum PhotoIdentification {
         // Location: range maps at the point, and the countries each species lives in.
         var inRange: [Int: Bool] = [:]
         var inCountry: [Int: Bool] = [:]
+        // Domestic animals: captive observations aren't verifiable, see the nearby prior.
+        var domestic: Set<Int> = []
+        for library in libraries {
+            domestic.formUnion((try? await library.database?.domesticTaxa()) ?? [])
+        }
         if let point = context.point {
             async let place = LocationLookup.place(at: point)
             for library in libraries {
@@ -70,10 +75,7 @@ enum PhotoIdentification {
                 for id in ids where mapped.contains(id) { inRange[id] = here.contains(id) }
                 if let country = await place?.countryCode?.uppercased() {
                     let countries = try await library.rangeCountries(for: ids)
-                    // Domestic animals aren't in the catalog: no country list, no prior.
-                    for id in ids where DomesticAnimal.named(id) == nil {
-                        inCountry[id] = countries[id]?.contains(country) ?? false
-                    }
+                    for id in ids { inCountry[id] = countries[id]?.contains(country) ?? false }
                 }
             }
         }
@@ -101,10 +103,10 @@ enum PhotoIdentification {
             if let nearby {
                 // Captive animals aren't verifiable on iNaturalist, so domestic ones get the
                 // best count among the candidates: pets and livestock live wherever people are.
-                let busiest = leading.filter { DomesticAnimal.named($0) == nil }.map { nearby[$0] ?? 0 }.max() ?? 0
+                let busiest = leading.filter { !domestic.contains($0) }.map { nearby[$0] ?? 0 }.max() ?? 0
                 scored = scored.map { item -> (VisualMatch, Float) in
                     guard leading.contains(item.0.taxonID) else { return item }
-                    let count = DomesticAnimal.named(item.0.taxonID) != nil ? busiest : nearby[item.0.taxonID] ?? 0
+                    let count = domestic.contains(item.0.taxonID) ? busiest : nearby[item.0.taxonID] ?? 0
                     return (item.0, item.1 + weights.nearby * log1p(Float(count)))
                 }.sorted { $0.1 > $1.1 }
             }
@@ -119,7 +121,7 @@ enum PhotoIdentification {
             return Result(taxonID: match.taxonID, kingdom: match.kingdom, probability: e / total,
                           cosine: match.cosine, inRange: inRange[match.taxonID],
                           inCountry: inCountry[match.taxonID],
-                          nearbyObservations: DomesticAnimal.named(match.taxonID) != nil
+                          nearbyObservations: domestic.contains(match.taxonID)
                               ? nil : nearby.map { $0[match.taxonID] ?? 0 })
         }
     }

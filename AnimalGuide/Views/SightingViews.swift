@@ -10,6 +10,9 @@ struct SightingEditorView: View {
     var suggestedCountries: [Region] = []
     /// Photo, date and place a new sighting starts with (from photo identification).
     var prefill: SightingPrefill? = nil
+    /// Called with the animal after a new sighting was saved (photo identification
+    /// then opens it in the life list).
+    var onSave: ((Animal) -> Void)? = nil
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -328,6 +331,7 @@ struct SightingEditorView: View {
                 target.notes = trimmedNotes.isEmpty ? nil : trimmedNotes
                 savePhotos(to: target)
             }
+            if sighting == nil, let selected = animal ?? identifiedAnimal { onSave?(selected) }
             dismiss()
         } catch {
             saveError = error.localizedDescription

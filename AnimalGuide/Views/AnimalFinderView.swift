@@ -57,13 +57,6 @@ struct AnimalFinderView: View {
 
         List {
             // A header rather than a clear row: rows are clipped to rounded corners, which cut off the first letter.
-            if isTab {
-                Section {
-                    IdentifyPhotoButton()
-                } footer: {
-                    Text("Or describe the animal below.")
-                }
-            }
             Section {
             } header: {
                 Group {
@@ -104,7 +97,7 @@ struct AnimalFinderView: View {
         }
         .navigationTitle(similarTo.map { String(localized: "Similar to \($0)") } ?? String(localized: "Identify an Animal"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(isTab ? .automatic : .hidden, for: .tabBar)
+        .hidesTabBar(!isTab)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Reset", systemImage: "arrow.counterclockwise") {
@@ -114,31 +107,33 @@ struct AnimalFinderView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            NavigationLink(value: FinderResultsDestination(criteria: criteria)) {
-                Group {
-                    if catalog.traitsLoaded, let tally {
-                        // The same count as the tiles: animals that match every feature.
-                        // A similar-animals search ranks all of them as one list.
-                        let matches = criteria.relatedTo != nil ? tally.total : tally.confirmed
-                        if criteria.isEmpty {
-                            Text(String(localized: "Show All \(tally.total) Animals"))
-                        } else if matches > 0 {
-                            Text(String(localized: "Show \(matches) Matches"))
+            HStack(spacing: 10) {
+                NavigationLink(value: FinderResultsDestination(criteria: criteria)) {
+                    Group {
+                        if catalog.traitsLoaded, let tally {
+                            // The same count as the tiles: animals that match every feature.
+                            // A similar-animals search ranks all of them as one list.
+                            let matches = criteria.relatedTo != nil ? tally.total : tally.confirmed
+                            if criteria.isEmpty {
+                                Text(String(localized: "Show All \(tally.total) Animals"))
+                            } else if matches > 0 {
+                                Text(String(localized: "Show \(matches) Matches"))
+                            } else {
+                                Text(String(localized: "Show \(tally.total) Possible Matches"))
+                            }
                         } else {
-                            Text(String(localized: "Show \(tally.total) Possible Matches"))
+                            ProgressView()
                         }
-                    } else {
-                        ProgressView()
                     }
+                    .font(.headline)
+                    .monospacedDigit()
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
                 }
-                .font(.headline)
-                .monospacedDigit()
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+                .buttonStyle(.glassProminent)
+                .disabled(!catalog.traitsLoaded || (tally?.total ?? 0) == 0)
             }
-            .buttonStyle(.glassProminent)
             .frame(maxWidth: 520)
-            .disabled(!catalog.traitsLoaded || (tally?.total ?? 0) == 0)
             .padding(.horizontal)
             .padding(.bottom, 8)
         }
@@ -479,7 +474,7 @@ struct AnimalFinderResultsView: View {
         }
         .onChange(of: onlyNamed) { visibleLimit = Self.pageSize }
         .onChange(of: sortOrder) { visibleLimit = Self.pageSize }
-        .toolbar(.hidden, for: .tabBar)
+        .hidesTabBar()
         .unmarkSeenConfirmation($pendingUnmark)
         .sheet(isPresented: $isShowingFilters) {
             AnimalFilterSheet(hideSeen: $hideSeen,

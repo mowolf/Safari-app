@@ -150,7 +150,7 @@ struct ActiveFilterChip: View {
     var body: some View {
         Button(action: remove) {
             HStack(spacing: 5) {
-                Image(systemName: symbol)
+                SymbolImage(symbol)
                     .imageScale(.small)
                 Text(title)
                     .lineLimit(1)

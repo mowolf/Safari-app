@@ -10,8 +10,14 @@ struct PhotoIdentifyView: View {
     @Environment(\.kingdom) private var activeKingdom
     @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.showInLifeList) private var showInLifeList
 
     @State private var pickerItem: PhotosPickerItem?
+
+    /// Opens with a photo already chosen (from the Identify tab).
+    init(photo: PhotosPickerItem? = nil) {
+        _pickerItem = State(initialValue: photo)
+    }
     @State private var isPickingPhoto = false
     @State private var photo: SightingPhotoProcessing.Processed?
     @State private var image: UIImage?
@@ -20,12 +26,13 @@ struct PhotoIdentifyView: View {
     @State private var date = Date.now
     @State private var point: GeoPoint?
     @State private var placeName: String?
-    @State private var scope: Kingdom?
     @State private var results: [PhotoIdentification.Result] = []
     @State private var animals: [Int: Animal] = [:]
     @State private var isIdentifying = false
     @State private var errorMessage: String?
     @State private var sightingAnimal: Animal?
+    /// The animal of a sighting just added, shown in the life list once the editor closes.
+    @State private var addedAnimal: Animal?
 
     private var context: PhotoIdentification.Context {
         PhotoIdentification.Context(point: point, date: hasDate ? date : nil)
@@ -34,7 +41,6 @@ struct PhotoIdentifyView: View {
     private struct Request: Equatable {
         let photo: Data?
         let context: PhotoIdentification.Context
-        let scope: Kingdom?
     }
 
     var body: some View {
@@ -48,15 +54,26 @@ struct PhotoIdentifyView: View {
             }
             .navigationTitle("Identify Photo")
             .navigationBarTitleDisplayMode(.inline)
+            // Photo and the first suggestions fit on one screen.
+            .listSectionSpacing(.compact)
+            .contentMargins(.top, 0, for: .scrollContent)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
+                }
+                if photo != nil {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Choose Another Photo", systemImage: "photo.on.rectangle") {
+                            isPickingPhoto = true
+                        }
+                        .disabled(isLoadingPhoto)
+                    }
                 }
             }
             .photosPicker(isPresented: $isPickingPhoto, selection: $pickerItem, matching: .images,
                           preferredItemEncoding: .current)
             .task(id: pickerItem) { await loadPhoto() }
-            .task(id: Request(photo: photo?.imageData, context: context, scope: scope)) { await identify() }
+            .task(id: Request(photo: photo?.imageData, context: context)) { await identify() }
             .task {
                 await SpeciesClassifier.shared.prepare()
             }
@@ -67,9 +84,9 @@ struct PhotoIdentifyView: View {
                 placeName = [place?.name, place?.countryCode.flatMap { Locale.current.localizedString(forRegionCode: $0) }]
                     .compactMap { $0 }.joined(separator: ", ")
             }
-            .sheet(item: $sightingAnimal) { animal in
+            .sheet(item: $sightingAnimal, onDismiss: showAddedSighting) { animal in
                 SightingEditorView(animal: animal, prefill: SightingPrefill(
-                    photo: photo, date: hasDate ? date : nil, point: point))
+                    photo: photo, date: hasDate ? date : nil, point: point), onSave: { addedAnimal = $0 })
                     .environment(\.kingdom, animal.group.kingdom)
                     .environment(libraries[animal.group.kingdom])
             }
@@ -83,66 +100,95 @@ struct PhotoIdentifyView: View {
         }
     }
 
+    /// After a sighting was added: close identification and open the animal in the life list.
+    private func showAddedSighting() {
+        guard let animal = addedAnimal else { return }
+        addedAnimal = nil
+        dismiss()
+        showInLifeList?(animal)
+    }
+
     // MARK: Sections
 
+    @ViewBuilder
     private var photoSection: some View {
-        Section {
-            if let image {
+        if let image {
+            Section {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: 320)
+                    .frame(maxWidth: .infinity, maxHeight: 220)
                     .clipShape(.rect(cornerRadius: 12))
-                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                    .overlay {
+                        if isLoadingPhoto { ProgressView() }
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             }
-            Button {
-                isPickingPhoto = true
-            } label: {
-                if isLoadingPhoto {
-                    ProgressView().frame(maxWidth: .infinity)
-                } else {
-                    Label(photo == nil ? "Choose Photo" : "Choose Another Photo", systemImage: "photo.on.rectangle")
+        } else {
+            Section {
+                Button {
+                    isPickingPhoto = true
+                } label: {
+                    if isLoadingPhoto {
+                        ProgressView().frame(maxWidth: .infinity)
+                    } else {
+                        Label("Choose Photo", systemImage: "photo.on.rectangle")
+                    }
                 }
-            }
-        } footer: {
-            if photo == nil {
+            } footer: {
                 Text("The photo is analyzed on your device. When and where it was taken help to tell similar species apart.")
             }
         }
     }
 
+    /// When and where, one row each: filled in from the photo where it has them.
     private var contextSection: some View {
         Section {
-            Toggle("Date Known", systemImage: "calendar", isOn: $hasDate.animation())
             if hasDate {
-                DatePicker("Taken", selection: $date, in: ...Date.now, displayedComponents: .date)
+                HStack {
+                    DatePicker(selection: $date, in: ...Date.now, displayedComponents: .date) {
+                        Label("Date", systemImage: "calendar")
+                    }
+                    removeButton("Remove Date") { hasDate = false }
+                }
+            } else {
+                Button("Add Date", systemImage: "calendar") {
+                    date = .now
+                    withAnimation { hasDate = true }
+                }
             }
-            NavigationLink {
-                MapLocationPicker(point: $point)
-            } label: {
-                LabeledContent {
-                    Text(point == nil ? String(localized: "Not Set") : (placeName ?? point!.formatted))
-                        .lineLimit(1)
+            HStack {
+                NavigationLink {
+                    MapLocationPicker(point: $point)
                 } label: {
-                    Label("Where", systemImage: "mappin.and.ellipse")
+                    LabeledContent {
+                        Text(point == nil ? String(localized: "Not Set") : (placeName ?? point!.formatted))
+                            .lineLimit(1)
+                    } label: {
+                        Label("Where", systemImage: "mappin.and.ellipse")
+                    }
+                }
+                if point != nil {
+                    removeButton("Remove Place") { point = nil }
                 }
             }
-            if point != nil {
-                Button("Remove Place", role: .destructive) { point = nil }
-            }
-            if libraries[.plants] != nil {
-                Picker("Look For", selection: $scope) {
-                    Text("Animals & Plants").tag(Kingdom?.none)
-                    ForEach(Kingdom.allCases) { Text($0.title).tag(Kingdom?.some($0)) }
-                }
-            }
-        } header: {
-            Text("When and Where")
         } footer: {
             if point == nil {
                 Text("Without a place, species from anywhere in the world are suggested.")
             }
         }
+    }
+
+    private func removeButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation { action() }
+        } label: {
+            Image(systemName: "xmark.circle.fill")
+                .foregroundStyle(.secondary)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text(title))
     }
 
     @ViewBuilder
@@ -157,8 +203,10 @@ struct PhotoIdentifyView: View {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(results) { result in
+                // Suggestions that round to 0 % are noise.
+                ForEach(results.filter { $0.probability >= 0.005 }) { result in
                     resultRow(result)
+                        .opacity(result.probability < 0.5 ? 0.6 : 1)
                 }
             }
         } header: {
@@ -176,43 +224,7 @@ struct PhotoIdentifyView: View {
         }
     }
 
-    @ViewBuilder
     private func resultRow(_ result: PhotoIdentification.Result) -> some View {
-        if let domestic = DomesticAnimal.named(result.taxonID) {
-            domesticRow(domestic, result)
-        } else {
-            speciesRow(result)
-        }
-    }
-
-    /// A domestic animal: not in the catalog, so no species page and no sighting.
-    private func domesticRow(_ domestic: DomesticAnimal, _ result: PhotoIdentification.Result) -> some View {
-        HStack(spacing: 12) {
-            TaxonPhotoView(taxonID: result.taxonID, group: domestic.group, style: .thumbnail)
-                .frame(width: 56, height: 56)
-                .clipShape(.rect(cornerRadius: 8))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(domestic.name)
-                    .font(.headline)
-                    .lineLimit(1)
-                Text(domestic.scientificName)
-                    .font(.caption)
-                    .italic()
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Text("Domestic animal · not in the guide")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 0)
-            Text(result.probability, format: .percent.precision(.fractionLength(0)))
-                .font(.subheadline.monospacedDigit().weight(.semibold))
-                .foregroundStyle(result.probability > 0.5 ? Color.accentColor : .secondary)
-        }
-    }
-
-    private func speciesRow(_ result: PhotoIdentification.Result) -> some View {
         let animal = animals[result.taxonID]
         return HStack(spacing: 12) {
             NavigationLink(value: result) {
@@ -237,9 +249,7 @@ struct PhotoIdentifyView: View {
                             .lineLimit(2)
                     }
                     Spacer(minLength: 0)
-                    Text(result.probability, format: .percent.precision(.fractionLength(0)))
-                        .font(.subheadline.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(result.probability > 0.5 ? Color.accentColor : .secondary)
+                    MatchPercent(probability: result.probability)
                 }
             }
             if let animal {
@@ -306,7 +316,8 @@ struct PhotoIdentifyView: View {
         isIdentifying = true
         defer { isIdentifying = false }
         var searched: [AnimalLibrary] = []
-        for kingdom in Kingdom.allCases where scope == nil || scope == kingdom {
+        // Only the side the switch shows: animals, or plants and fungi.
+        for kingdom in Kingdom.allCases where kingdom == activeKingdom {
             guard let library = libraries[kingdom] else { continue }
             await library.load()
             if case .ready = library.state { searched.append(library) }
@@ -317,9 +328,7 @@ struct PhotoIdentifyView: View {
             errorMessage = found.isEmpty ? String(localized: "No species found.") : nil
             var loaded: [Int: Animal] = [:]
             for result in found {
-                if DomesticAnimal.named(result.taxonID) != nil {
-                    continue
-                } else if let known = animals[result.taxonID] {
+                if let known = animals[result.taxonID] {
                     loaded[result.taxonID] = known
                 } else if let animal = try? await libraries[result.kingdom]?.animal(id: result.taxonID) {
                     loaded[result.taxonID] = animal
@@ -347,18 +356,23 @@ struct SightingPrefill {
     var point: GeoPoint?
 }
 
-/// Opens photo identification.
-struct IdentifyPhotoButton: View {
-    @State private var isPresented = false
+/// How sure a suggestion is, coloured from grey (unlikely) through yellow to green (certain).
+private struct MatchPercent: View {
+    let probability: Double
+
+    private static let gray = Color(.systemGray)
+    private static let yellow = Color(red: 0.9, green: 0.68, blue: 0)
+    private static let green = Color(red: 0.15, green: 0.7, blue: 0.3)
+
+    private var color: Color {
+        let p = min(max(probability, 0), 1)
+        return p < 0.5 ? Self.gray.mix(with: Self.yellow, by: p / 0.5)
+                       : Self.yellow.mix(with: Self.green, by: (p - 0.5) / 0.5)
+    }
 
     var body: some View {
-        Button {
-            isPresented = true
-        } label: {
-            Label("Identify Photo", systemImage: "camera.viewfinder")
-        }
-        .sheet(isPresented: $isPresented) {
-            PhotoIdentifyView()
-        }
+        Text(probability, format: .percent.precision(.fractionLength(0)))
+            .font(.subheadline.monospacedDigit().weight(.bold))
+            .foregroundStyle(color)
     }
 }

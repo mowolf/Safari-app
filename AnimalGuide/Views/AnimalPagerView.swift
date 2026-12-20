@@ -94,7 +94,7 @@ struct AnimalPagerView: View {
                 }
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .hidesTabBar()
         .sensoryFeedback(.selection, trigger: position)
         .task(id: position) {
             guard sequence.entries.indices.contains(currentIndex),

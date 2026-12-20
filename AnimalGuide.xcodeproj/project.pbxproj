@@ -127,6 +127,7 @@
 				A6000000000000000000C002 /* Sources */,
 				A6000000000000000000C001 /* Frameworks */,
 				A6000000000000000000C003 /* Resources */,
+				A6000000000000000000C005 /* Compile BioCLIP 2 Model */,
 				A6000000000000000000C004 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -223,6 +224,36 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A6000000000000000000C005 /* Compile BioCLIP 2 Model */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Tools/compile_bioclip_model.sh",
+				"$(SRCROOT)/MLModels/BioCLIP2Image/BioCLIP2Image-Manifest.json",
+				"$(SRCROOT)/MLModels/BioCLIP2Image/BioCLIP2Image-model.mlspec",
+				"$(SRCROOT)/MLModels/BioCLIP2Image/BioCLIP2Image-weight.bin000",
+				"$(SRCROOT)/MLModels/BioCLIP2Image/BioCLIP2Image-weight.bin001",
+				"$(SRCROOT)/MLModels/BioCLIP2Image/BioCLIP2Image-weight.bin002",
+				"$(SRCROOT)/MLModels/BioCLIP2Image/BioCLIP2Image-weight.bin003",
+			);
+			name = "Compile BioCLIP 2 Model";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/BioCLIP2Image.mlmodelc",
+				"$(DERIVED_FILE_DIR)/BioCLIP2Image.mlpackage",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/Tools/compile_bioclip_model.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A6000000000000000000C002 /* Sources */ = {

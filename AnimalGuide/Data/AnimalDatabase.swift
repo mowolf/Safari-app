@@ -102,6 +102,9 @@ actor AnimalDatabase {
     private let regionObservationsSQL: String
     /// `t.growth_form` in the plant catalog, NULL elsewhere.
     private let growthFormSQL: String
+    /// `t.domestic` (domestic animals, `domestic_taxa.py`), 0 in catalogs without it.
+    private let domesticSQL: String
+    private var domesticIDs: Set<Int>?
     /// Catalogs built before `build_traits.py` existed have no trait table.
     private let hasTraits: Bool
     private let hasPlumageVariants: Bool
@@ -132,6 +135,7 @@ actor AnimalDatabase {
         self.taxonObservationsSQL = taxonColumns.contains("observation_count") ? "t.observation_count" : "0"
         self.regionObservationsSQL = regionTaxonColumns.contains("observation_count") ? "rt.observation_count" : "0"
         self.growthFormSQL = taxonColumns.contains("growth_form") ? "t.growth_form" : "NULL"
+        self.domesticSQL = taxonColumns.contains("domestic") ? "t.domestic" : "0"
         let traitTableColumns = Self.columns(of: "taxon_trait", in: connection)
         self.hasTraits = !traitTableColumns.isEmpty
         self.hasPlumageVariants = !Self.columns(of: "taxon_plumage", in: connection).isEmpty
@@ -176,7 +180,7 @@ actor AnimalDatabase {
         t.id, t.scientific_name, v.name, t.common_name, t.rank, t.iconic_group,
         t.phylum, t.class, t."order", t.family, t.genus, t.region_count,
         t.endemic_country, t.endemic_subregion, t.endemic_continent, \(taxonObservationsSQL),
-        \(growthFormSQL)
+        \(growthFormSQL), \(domesticSQL)
         """
     }
 
@@ -211,7 +215,7 @@ actor AnimalDatabase {
             ORDER BY \(observationOrderSQL)COALESCE(v.name, t.common_name, t.scientific_name) COLLATE NOCASE
             """, bindings: [.text(regionID), .text(languageCode)]) { row in
             var animal = Self.animal(row)
-            animal.regionObservationCount = row.int(17)
+            animal.regionObservationCount = row.int(18)
             return animal
         }
     }
@@ -552,6 +556,14 @@ actor AnimalDatabase {
         return ids
     }
 
+    /// Domestic animals (`taxon.domestic`); empty in catalogs without the column.
+    func domesticTaxa() throws -> Set<Int> {
+        if let domesticIDs { return domesticIDs }
+        let ids = domesticSQL == "0" ? [] : Set(try query("SELECT id FROM taxon WHERE domestic = 1") { $0.int(0) })
+        domesticIDs = ids
+        return ids
+    }
+
     /// The taxon's simplified range map, or nil if the ranges file is missing.
     func range(for taxonID: Int) throws -> RangeMap? {
         guard let rangesConnection else { return nil }
@@ -584,7 +596,8 @@ actor AnimalDatabase {
             countryCount: row.int(11),
             endemicRegionIDs: [row.text(12), row.text(13), row.text(14)].compactMap { $0 },
             observationCount: row.int(15),
-            growthForm: row.text(16)
+            growthForm: row.text(16),
+            isDomestic: row.int(17) != 0
         )
     }
 

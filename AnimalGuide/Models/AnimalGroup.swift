@@ -56,6 +56,7 @@ struct KingdomPicker: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .id(ScrollTop.id) // the first row of Explore and the Life List: where re-tapping the tab scrolls to
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
     }

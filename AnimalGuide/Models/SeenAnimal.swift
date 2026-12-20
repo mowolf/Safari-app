@@ -58,6 +58,9 @@ final class SeenAnimal {
     /// The first sighting's date, or when the animal was put on the list.
     var firstSeen: Date { earliestSightingDate ?? seenAt }
 
+    /// When the animal was put on the list or last given a new sighting.
+    var lastAdded: Date { max(seenAt, allSightings.map(\.createdAt).max() ?? seenAt) }
+
     /// Short line for the life list, e.g. "🇰🇪🇹🇿 · 12 Mar 2026 · 3 sightings".
     var sightingSummary: String? {
         let sightings = allSightings

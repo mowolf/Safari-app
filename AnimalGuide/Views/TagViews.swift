@@ -15,6 +15,24 @@ struct TagChip: View {
     }
 }
 
+/// An SF Symbol, or an emoji (tags can use either as their icon).
+struct SymbolImage: View {
+    let name: String
+
+    init(_ name: String) { self.name = name }
+
+    /// SF Symbol names are plain ASCII; anything else is an emoji.
+    static func isEmoji(_ name: String) -> Bool { !name.isEmpty && !name.allSatisfy(\.isASCII) }
+
+    var body: some View {
+        if Self.isEmoji(name) {
+            Text(name)
+        } else {
+            Image(systemName: name)
+        }
+    }
+}
+
 /// The tag's symbol on a coloured rounded square, like a list icon in Reminders.
 struct TagIcon: View {
     let symbol: String
@@ -22,8 +40,8 @@ struct TagIcon: View {
     var size: CGFloat = 36
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: size * 0.45, weight: .semibold))
+        SymbolImage(symbol)
+            .font(.system(size: size * (SymbolImage.isEmoji(symbol) ? 0.6 : 0.45), weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
             .background(color.gradient, in: .rect(cornerRadius: size * 0.28))
@@ -193,6 +211,17 @@ struct TagEditorView: View {
                     .padding(.vertical, 6)
                 }
                 Section("Symbol") {
+                    HStack {
+                        Label("Emoji", systemImage: "face.smiling")
+                        Spacer()
+                        EmojiField(emoji: Binding(
+                            get: { SymbolImage.isEmoji(symbol) ? symbol : "" },
+                            set: { if !$0.isEmpty { symbol = $0 } }
+                        ))
+                        .frame(width: 44, height: 44)
+                        .background(SymbolImage.isEmoji(symbol) ? AnyShapeStyle(color.color) : AnyShapeStyle(.fill.tertiary),
+                                    in: .circle)
+                    }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
                         ForEach(TagSymbol.all, id: \.self) { option in
                             Button { symbol = option } label: {
@@ -269,11 +298,9 @@ struct TagEditorView: View {
 
 // MARK: - Life list
 
-/// Tag cards at the top of the life list.
+/// The tags at the top of the life list: one small icon each, and a + to make a new one.
 struct TagsOverview: View {
     let tags: [AnimalTag]
-    let seen: Set<Int>
-    @Environment(\.kingdom) private var kingdom
     @State private var isCreating = false
 
     var body: some View {
@@ -281,57 +308,72 @@ struct TagsOverview: View {
             HStack(spacing: 10) {
                 ForEach(tags) { tag in
                     NavigationLink(value: tag) {
-                        card(tag)
+                        TagIcon(symbol: tag.symbol, color: tag.color.color, size: 40)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(Text(tag.name))
                 }
                 Button { isCreating = true } label: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        TagIcon(symbol: "plus", color: .gray, size: 30)
-                        Spacer(minLength: 0)
-                        Text("New Tag")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    .padding(12)
-                    .frame(width: 120, height: 96, alignment: .leading)
-                    .background(.fill.quaternary, in: .rect(cornerRadius: 16))
+                    Image(systemName: "plus")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 40, height: 40)
+                        .background(.fill.tertiary, in: .rect(cornerRadius: 11))
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text("New Tag"))
             }
             .padding(.horizontal)
-            .padding(.vertical, 4)
+            .padding(.vertical, 2)
         }
         .scrollIndicators(.hidden)
         .sheet(isPresented: $isCreating) {
             TagEditorView(tag: nil)
         }
     }
+}
 
-    private func card(_ tag: AnimalTag) -> some View {
-        // Tags are shared; each side counts only its own members.
-        let ids = Set(tag.allMemberships.filter { $0.group.kingdom == kingdom }.map(\.taxonID))
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
-                TagIcon(symbol: tag.symbol, color: tag.color.color, size: 30)
-                Spacer()
-                Text("\(ids.count)")
-                    .font(.title2.bold())
-                    .monospacedDigit()
-            }
-            Spacer(minLength: 0)
-            Text(tag.name)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-            if !ids.isEmpty {
-                Text("\(ids.intersection(seen).count) seen")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+/// A text field that opens the emoji keyboard and keeps only the last emoji typed.
+struct EmojiField: UIViewRepresentable {
+    @Binding var emoji: String
+
+    final class Field: UITextField {
+        override var textInputMode: UITextInputMode? {
+            UITextInputMode.activeInputModes.first { $0.primaryLanguage == "emoji" } ?? super.textInputMode
         }
-        .padding(12)
-        .frame(width: 140, height: 96, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
-        .accessibilityElement(children: .combine)
+        override func caretRect(for position: UITextPosition) -> CGRect { .zero }
+    }
+
+    func makeUIView(context: Context) -> Field {
+        let field = Field()
+        field.textAlignment = .center
+        field.font = .systemFont(ofSize: 26)
+        field.tintColor = .clear
+        field.placeholder = "＋"
+        field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
+        field.setContentHuggingPriority(.required, for: .horizontal)
+        return field
+    }
+
+    func updateUIView(_ field: Field, context: Context) {
+        if field.text != emoji { field.text = emoji }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(emoji: $emoji) }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        let emoji: Binding<String>
+        init(emoji: Binding<String>) { self.emoji = emoji }
+
+        @objc func changed(_ field: UITextField) {
+            let picked = (field.text ?? "").last { $0.unicodeScalars.contains { $0.properties.isEmojiPresentation }
+                || $0.unicodeScalars.count > 1 && $0.unicodeScalars.first!.properties.isEmoji }
+            let value = picked.map(String.init) ?? ""
+            field.text = value
+            emoji.wrappedValue = value
+            if !value.isEmpty { field.resignFirstResponder() }
+        }
     }
 }
 
@@ -418,7 +460,11 @@ struct TagDetailView: View {
         .overlay {
             if all.isEmpty {
                 ContentUnavailableView {
-                    Label(kingdom.key("No Animals", "No Plants"), systemImage: tag.symbol)
+                    Label {
+                        Text(kingdom.key("No Animals", "No Plants"))
+                    } icon: {
+                        SymbolImage(tag.symbol)
+                    }
                 } description: {
                     Text(kingdom.key("Add animals from their page with the Tags button, or with a long press on an animal in a list.", "Add plants from their page with the Tags button, or with a long press on a plant in a list."))
                 }

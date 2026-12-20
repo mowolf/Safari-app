@@ -4,11 +4,12 @@ import SwiftData
 /// The user's single lifetime list of every animal marked as seen.
 struct LifeListView: View {
     enum SortOrder: String, SortOption {
-        case recent, name, taxonomy, country, location
+        case recent, added, name, taxonomy, country, location
         var id: String { rawValue }
         var title: String {
             switch self {
             case .recent: String(localized: "Recently Seen")
+            case .added: String(localized: "Last Added")
             case .name: String(localized: "Name")
             case .taxonomy: String(localized: "Taxonomy")
             case .country: String(localized: "Country")
@@ -20,12 +21,14 @@ struct LifeListView: View {
     @Environment(AnimalLibrary.self) private var library
     @Environment(\.modelContext) private var modelContext
     @Environment(\.kingdom) private var kingdom
+    @Environment(LifeListNavigator.self) private var navigator: LifeListNavigator?
     @Query(sort: \SeenAnimal.seenAt, order: .reverse) private var allRecords: [SeenAnimal]
     /// The life list of the side the switch shows (animals, or plants and fungi).
     private var records: [SeenAnimal] { allRecords.filter { $0.group.kingdom == kingdom } }
     @Query(filter: #Predicate<Sighting> { $0.needsIdentification })
     private var unidentifiedSightings: [Sighting]
     @State private var searchText = ""
+    @State private var path = NavigationPath()
     @State private var filters = LifeListFilters()
     @AppStorage("lifeListSort") private var sortOrder = SortOrder.recent
     @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
@@ -85,11 +88,11 @@ struct LifeListView: View {
 
     private func candidates(tagsByTaxon: [Int: [AnimalTag]]) -> [LifeListFilterItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let needle = query.isEmpty ? nil : CatalogIndex.folded(query)
-        let keys = needle == nil ? [:] : index.searchKeys
+        let words = query.isEmpty ? nil : CatalogIndex.queryWords(query)
+        let keys = words == nil ? [:] : index.searchKeys
         return records.compactMap { record in
             // The same fields as the search in Explore: names, family and order.
-            if let needle, !CatalogIndex.contains(keys[record.persistentModelID] ?? [], needle) { return nil }
+            if let words, !CatalogIndex.matches(keys[record.persistentModelID] ?? [], words, vocabulary: index.vocabulary) { return nil }
             let tags = tagsByTaxon[record.taxonID] ?? []
             return LifeListFilterItem(record: record, tagIDs: tags.isEmpty ? [] : Set(tags.map(\.persistentModelID)))
         }
@@ -103,6 +106,8 @@ struct LifeListView: View {
             return records.sorted {
                 (firstSeen[$0.persistentModelID] ?? $0.seenAt) > (firstSeen[$1.persistentModelID] ?? $1.seenAt)
             }
+        case .added:
+            return records.sorted { $0.lastAdded > $1.lastAdded }
         case .name, .taxonomy, .country, .location:
             let ranks = index.nameRanks
             return records.sorted {
@@ -111,8 +116,17 @@ struct LifeListView: View {
         }
     }
 
+    /// An animal to open from elsewhere: a sighting just added from photo identification.
+    private func openPendingAnimal() {
+        guard let pending = navigator?.pending, pending.kingdom == kingdom else { return }
+        navigator?.pending = nil
+        var path = NavigationPath()
+        path.append(pending.taxonID)
+        self.path = path
+    }
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             let _ = index.update(records: records, catalog: filterCatalog)
             let tagsByTaxon = tags.byTaxon()
             let items = candidates(tagsByTaxon: tagsByTaxon)
@@ -134,6 +148,7 @@ struct LifeListView: View {
                     Section {
                         KingdomPicker()
                     }
+                    .listSectionSpacing(8)
                 }
                 if !records.isEmpty {
                     Section {
@@ -154,8 +169,8 @@ struct LifeListView: View {
                     }
                 }
                 if searchText.isEmpty {
-                    Section("Tags") {
-                        TagsOverview(tags: sortedTags, seen: Set(records.map(\.taxonID)))
+                    Section {
+                        TagsOverview(tags: sortedTags)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                     }
@@ -215,20 +230,6 @@ struct LifeListView: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                Button {
-                    sheet = .sighting
-                } label: {
-                    Label("Add Sighting", systemImage: "plus")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                }
-                .buttonStyle(.glassProminent)
-                .frame(maxWidth: 520)
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-            }
             .alert("Remove from your life list?",
                    isPresented: Binding(get: { !pendingDeletion.isEmpty }, set: { if !$0 { pendingDeletion = [] } })) {
                 Button("Remove", role: .destructive) { delete(pendingDeletion) }
@@ -254,6 +255,7 @@ struct LifeListView: View {
             }
             #endif
             .searchable(text: $searchText, prompt: "Search your life list")
+            .scrollsToTopOnReselect(path: $path)
             .navigationTitle("Life List")
             .navigationBarTitleDisplayMode(.inline)
             .task(id: records.map(\.taxonID).sorted()) {
@@ -281,6 +283,7 @@ struct LifeListView: View {
             .onChange(of: Set(tags.map(\.persistentModelID))) { _, ids in
                 if let selected = filters.tagID, !ids.contains(selected) { filters.tagID = nil }
             }
+            .task(id: navigator?.pending) { openPendingAnimal() }
             .navigationDestination(for: Int.self) { taxonID in
                 AnimalLoaderView(taxonID: taxonID)
             }
@@ -289,9 +292,6 @@ struct LifeListView: View {
             }
             .regionDestinations() // related and similar animals from animal pages
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    IdentifyPhotoButton()
-                }
                 ToolbarItem(placement: .topBarTrailing) {
                     ListLayoutButton()
                 }
@@ -395,7 +395,7 @@ private extension LifeListView {
             return groups.keys.sorted(by: SightingLocation.precedes).map {
                 RecordSection(id: .location($0), records: groups[$0, default: []])
             }
-        case .name, .taxonomy:
+        case .added, .name, .taxonomy:
             return [RecordSection(id: .all, records: records)]
         }
     }
@@ -525,6 +525,8 @@ private final class LifeListIndex {
     private var entries: [Entry] = []
     private var hasTaxonomy = false
     private(set) var searchKeys: [PersistentIdentifier: [UInt8]] = [:]
+    /// The words of the names, for telling compounds apart (see `CatalogIndex.matches`).
+    private(set) var vocabulary: Set<[UInt8]> = []
     private(set) var nameRanks: [PersistentIdentifier: Int] = [:]
 
     func update(records: [SeenAnimal], catalog: LifeListFilterCatalog?) {
@@ -540,6 +542,7 @@ private final class LifeListIndex {
             keys[record.persistentModelID] = CatalogIndex.folded(text)
         }
         searchKeys = keys
+        vocabulary = CatalogIndex.vocabulary(keys.values)
         let byName = records.sorted {
             let comparison = $0.displayName.localizedStandardCompare($1.displayName)
             return comparison == .orderedSame ? $0.taxonID < $1.taxonID : comparison == .orderedAscending

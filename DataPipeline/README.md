@@ -72,8 +72,9 @@ no domestic list, traits or recordings for plants yet.
    "the zone just north of it". The range is rebuilt from those zones plus the
    ordinary pieces, and the repaired ranges are listed in the log.
 4. **Domestic animals.** `domestic_animals.tsv` lists domestic species (cat, dog, cattle,
-   horse, donkey, sheep, goat, camels, llama, guinea pig, ferret, silkmoth …), which are
-   removed. It also lists wild species whose range maps are inflated by domestic or pet
+   horse, chicken, domestic ducks and geese, feral pigeon …). They skip the range-map
+   step and are added at the end by `domestic_taxa.py`, flagged `taxon.domestic`, in the
+   countries where they are observed (see below). It also lists wild species whose range maps are inflated by domestic or pet
    populations (Red Junglefowl/chicken, Helmeted Guineafowl, Budgerigar, Canary …), which
    are kept only in their native regions. Edit the file to change either list.
 5. **Endemism.** A taxon is endemic to a country, subregion or continent when all the
@@ -388,7 +389,7 @@ the ring count (exterior first, then holes); per ring the point count followed b
 
 The Identify Photo flow runs the BioCLIP 2 image encoder (MIT, ViT-L/14) on the device
 and compares the photo with one text embedding per species. Needs a Python venv with
-`torch`, `open_clip_torch` and `coremltools` (see `docs/HANDOVER_PHOTO_ID.md`).
+`torch`, `open_clip_torch` and `coremltools`.
 
     cd bioclip
     # 1. Image encoder -> Core ML (int8 weights, ~305 MB), then split into app resources
@@ -421,13 +422,18 @@ dropping shapes that are broken in all of them (see the script's docstring):
 
 Run it after `build_database.py` (about 4 GB of GeoPackages per version).
 
-### Domestic animals for photo identification (`bioclip/add_domestic.py`)
+### Domestic animals (`domestic_taxa.py`)
 
-The catalog leaves domestic animals out, but Identify Photo should still name a cat.
-`add_domestic.py` appends the species in `bioclip/domestic_animals.json` to
-`AnimalEmbeddings.bin` (run it again after `export_table.py`):
+Domestic animals (cat, dog, cattle, chicken, feral pigeon … listed in
+`domestic_animals.tsv`) are in the catalog with `taxon.domestic = 1`, so lists can filter
+them. Their range maps follow people, so `build_database.py` sets them aside and calls
+`domestic_taxa.py` at the end: countries come from iNaturalist observations with captive
+ones included, there is no range map, and names and Wikipedia titles come from the
+iNaturalist API and Wikidata. It also runs on an existing catalog:
 
-    python3 add_domestic.py domestic_animals.json ../../AnimalGuide/Resources/AnimalEmbeddings.bin
+    python3 domestic_taxa.py ../AnimalGuide/Resources/AnimalGuide.sqlite
+    cd bioclip && python3 add_embeddings.py ../../AnimalGuide/Resources/AnimalGuide.sqlite \
+        ../../AnimalGuide/Resources/AnimalEmbeddings.bin --domestic
 
 ## More sources worth adding
 

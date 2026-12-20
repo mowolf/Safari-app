@@ -661,13 +661,14 @@ def load_domestic(path: Path) -> tuple[set[str], dict[str, set[str]]]:
 
 
 def apply_domestic(taxa: dict, pairs: list, regions: list, path: Path):
-    """Drop domestic taxa and limit pet/farm-inflated taxa to their native regions."""
+    """Set domestic taxa aside (domestic_taxa.py adds them back at the end, by where they
+    are observed) and limit pet/farm-inflated taxa to their native regions."""
     removed, native = load_domestic(path)
     by_name = {t["scientific_name"]: tid for tid, t in taxa.items()}
     dropped = [name for name in sorted(removed) if name in by_name]
     for name in dropped:
         del taxa[by_name[name]]
-    log(f"Removed {len(dropped)} domestic taxa: {', '.join(dropped)}")
+    log(f"Set aside {len(dropped)} domestic taxa: {', '.join(dropped)}")
     limits = {by_name[name]: allowed for name, allowed in native.items() if name in by_name}
 
     def region_ids(r):
@@ -980,6 +981,9 @@ def main() -> None:
         f"names in {kingdom['names']}")
     write_ranges(args.ranges_output, shapes, {tid for tid, _ in pairs if tid in taxa}, info)
     log(f"Wrote {args.ranges_output} ({args.ranges_output.stat().st_size / 1e6:.1f} MB)")
+    if args.domestic:
+        from domestic_taxa import add_domestic_taxa
+        add_domestic_taxa(args.output, args.domestic, cache, args.min_observations)
 
 
 if __name__ == "__main__":

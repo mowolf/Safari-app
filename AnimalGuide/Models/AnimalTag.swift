@@ -10,7 +10,7 @@ import SwiftData
 @Model
 final class AnimalTag {
     var name: String = ""
-    /// SF Symbol name, one of `TagSymbol.all`.
+    /// SF Symbol name (one of `TagSymbol.all`) or an emoji.
     var symbol: String = "tag.fill"
     /// Raw value of `TagColor`.
     var colorName: String = TagColor.blue.rawValue

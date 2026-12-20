@@ -6,12 +6,13 @@ import ImageIO
 ///
 /// Runs every JPEG in Documents/PhotoIDTest through the model and the ranking and prints the
 /// timings, memory and top suggestions to stdout (read with `xcrun devicectl device process
-/// launch --console`). File names: `<expected taxon id>_<label>[@<lat>,<lng>].jpg`; the place,
-/// when given, is used for the location and nearby priors. See docs/HANDOVER_PHOTO_ID.md.
+/// launch --console`). File names: `<expected taxon id>_<label>[@<lat>,<lng>][~<yyyy-mm-dd>].jpg`;
+/// the place and date, when given, are used for the location and nearby priors. Photos
+/// without an animal or plant start with `0_`.
 ///
 /// Options (launch arguments, read through UserDefaults): `-PhotoIDComputeUnits all|cpuOnly|
 /// cpuAndGPU|cpuAndNeuralEngine` (in `SpeciesClassifier`), `-PhotoIDNoSubjectCrop YES`,
-/// `-PhotoIDRecompile` (deletes the compiled model first, to time the first-use compile).
+/// `-PhotoIDFolder <name>` (another folder in Documents).
 enum PhotoIdentificationSelfTest {
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-PhotoIDSelfTest") }
 
@@ -24,13 +25,9 @@ enum PhotoIdentificationSelfTest {
         }
 
         log("start, memory \(memory())")
-        if ProcessInfo.processInfo.arguments.contains("-PhotoIDRecompile") {
-            await SpeciesClassifier.shared.removeCompiledModel()
-        }
-        let compiled = await SpeciesClassifier.shared.hasCompiledModel()
         var start = clock.now
         await SpeciesClassifier.shared.prepare()
-        log("prepare (\(compiled ? "load only" : "join + compile + load")) \(seconds(clock.now - start)), memory \(memory())")
+        log("model load \(seconds(clock.now - start)), memory \(memory())")
 
         for library in libraries {
             start = clock.now
@@ -38,7 +35,8 @@ enum PhotoIdentificationSelfTest {
             log("catalog \(library.kingdom) \(seconds(clock.now - start))")
         }
 
-        let folder = URL.documentsDirectory.appending(path: "PhotoIDTest", directoryHint: .isDirectory)
+        let folderName = UserDefaults.standard.string(forKey: "PhotoIDFolder") ?? "PhotoIDTest"
+        let folder = URL.documentsDirectory.appending(path: folderName, directoryHint: .isDirectory)
         let files = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
             .filter { ["jpg", "jpeg", "png", "heic"].contains($0.pathExtension.lowercased()) }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
@@ -49,7 +47,12 @@ enum PhotoIdentificationSelfTest {
             let name = file.deletingPathExtension().lastPathComponent
             let expected = Int(name.prefix { $0.isNumber })
             var point: GeoPoint?
-            if let at = name.split(separator: "@").last, name.contains("@") {
+            var date: Date?
+            let base = name.split(separator: "~").first.map(String.init) ?? name
+            if name.contains("~"), let day = name.split(separator: "~").last {
+                date = try? Date(String(day), strategy: .iso8601.year().month().day())
+            }
+            if let at = base.split(separator: "@").last, base.contains("@") {
                 let parts = at.split(separator: ",").compactMap { Double($0) }
                 if parts.count == 2 { point = GeoPoint(latitude: parts[0], longitude: parts[1]) }
             }
@@ -67,7 +70,7 @@ enum PhotoIdentificationSelfTest {
                 let matchTime = clock.now - start
                 start = clock.now
                 let results = try await PhotoIdentification.identify(
-                    image, context: .init(point: point, date: nil), libraries: libraries, limit: 5)
+                    image, context: .init(point: point, date: date), libraries: libraries, limit: 5)
                 let totalTime = clock.now - start
 
                 let ids = results.map(\.taxonID)
@@ -80,7 +83,7 @@ enum PhotoIdentificationSelfTest {
                 var lines: [String] = []
                 for result in results {
                     let animal = try? await libraries.first { $0.kingdom == result.kingdom }?.animal(id: result.taxonID)
-                    let name = animal?.displayName ?? DomesticAnimal.named(result.taxonID).map { "\($0.name) [domestic]" }
+                    let name = animal.map { $0.isDomestic ? "\($0.displayName) [domestic]" : $0.displayName }
                     let mark = result.taxonID == expected ? "*" : " "
                     lines.append(String(format: "   %@ %3.0f%%  cos %.3f  %@ (%d)%@%@", mark, result.probability * 100,
                                         result.cosine, name ?? "?", result.taxonID,

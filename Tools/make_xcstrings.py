@@ -433,8 +433,7 @@ de = {
  "Identify Photo": "Foto bestimmen", "Choose Photo": "Foto auswählen", "Choose Another Photo": "Anderes Foto auswählen",
  "The photo is analyzed on your device. When and where it was taken help to tell similar species apart.":
    "Das Foto wird auf deinem Gerät analysiert. Wann und wo es aufgenommen wurde, hilft, ähnliche Arten zu unterscheiden.",
- "Date Known": "Datum bekannt", "Taken": "Aufgenommen", "Not Set": "Nicht festgelegt", "Remove Place": "Ort entfernen",
- "Look For": "Suchen nach", "Animals & Plants": "Tiere & Pflanzen", "When and Where": "Wann und wo",
+ "Taken": "Aufgenommen", "Not Set": "Nicht festgelegt", "Remove Place": "Ort entfernen", "Remove Date": "Datum entfernen", "Add Date": "Datum hinzufügen",
  "Without a place, species from anywhere in the world are suggested.":
    "Ohne Ort werden Arten aus der ganzen Welt vorgeschlagen.",
  "Analyzing…": "Wird analysiert …", "Suggestions": "Vorschläge",
@@ -444,13 +443,9 @@ de = {
  "Not known from this country": "Aus diesem Land nicht bekannt",
  "%lld observations nearby at this time of year": "%lld Beobachtungen in der Nähe zu dieser Jahreszeit",
  "%lld observations nearby": "%lld Beobachtungen in der Nähe", "No species found.": "Keine Art gefunden.",
- "Domestic animal · not in the guide": "Haustier · nicht im Guide",
- "Domestic Cat": "Hauskatze", "Domestic Dog": "Haushund", "Domestic Cattle": "Hausrind", "Zebu": "Zebu",
- "Domestic Yak": "Hausyak", "Gayal": "Gayal", "Domestic Water Buffalo": "Hauswasserbüffel",
- "Domestic Horse": "Hauspferd", "Donkey": "Hausesel", "Domestic Sheep": "Hausschaf", "Domestic Goat": "Hausziege",
- "Domestic Pig": "Hausschwein", "Dromedary": "Dromedar", "Bactrian Camel": "Trampeltier", "Llama": "Lama",
- "Guinea Pig": "Meerschweinchen", "Ferret": "Frettchen", "Domestic Silkmoth": "Seidenspinner",
- "Or describe the animal below.": "Oder beschreibe das Tier unten.",
+ "Domestic Animal": "Haustier",
+ "Last Added": "Zuletzt hinzugefügt", "Add to My List": "Zu meiner Liste hinzufügen", "Filter by Features": "Nach Merkmalen filtern",
+ "Emoji": "Emoji",
  "The identification model is not part of this version of the app.":
    "Das Bestimmungsmodell ist in dieser Version der App nicht enthalten.",
  "The species list for identification is missing.": "Die Artenliste für die Bestimmung fehlt.",

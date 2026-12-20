@@ -1,16 +1,20 @@
 # Domestic animals and species whose range maps are inflated by domestic or pet
-# populations. Used by build_database.py.
+# populations. Used by build_database.py and domestic_taxa.py.
 #
-# Format: <scientific name> TAB <native regions>
-#   - No regions: the taxon is domestic and is removed from the catalog.
+# Format: <scientific name, as in iNaturalist> TAB <native regions>
+#   - No regions: a domestic animal. build_database.py leaves it out of the range-map
+#     step (its range map follows people), then domestic_taxa.py adds it to the catalog
+#     flagged `taxon.domestic = 1`, in the countries with iNaturalist observations
+#     (captive ones included). Varieties are allowed (most chickens on iNaturalist are
+#     Gallus gallus domesticus, not the species).
 #   - Regions (comma separated region ids, e.g. country:AU, subregion:eastern-asia,
-#     continent:africa): the taxon is kept only in countries inside these regions.
+#     continent:africa): a wild species, kept only in countries inside these regions.
 
-# --- Domestic animals (removed) ---
+# --- Domestic animals (in the catalog, flagged domestic) ---
 Felis catus
 Canis familiaris
 Bos taurus
-Bos indicus
+Bos taurus indicus
 Bos grunniens
 Bos frontalis
 Bubalus bubalis
@@ -18,14 +22,22 @@ Equus caballus
 Equus asinus
 Ovis aries
 Capra hircus
-Sus domesticus
+Sus scrofa domesticus
 Camelus dromedarius
 Camelus bactrianus
 Lama glama
-Vicugna pacos
+Lama pacos
 Cavia porcellus
 Mustela furo
+Oryctolagus cuniculus domesticus
 Bombyx mori
+Gallus gallus domesticus
+Meleagris gallopavo domesticus
+Anas platyrhynchos domesticus
+Cairina moschata domestica
+Anser anser domesticus
+Anser cygnoides domesticus
+Columba livia domestica
 
 # --- Wild species, limited to their native range ---
 # Red Junglefowl: the wild ancestor of the chicken; its range map follows chickens worldwide.

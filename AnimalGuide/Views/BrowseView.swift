@@ -11,77 +11,64 @@ struct BrowseView: View {
     @Environment(AnimalLibrary.self) private var library
     @Environment(RegionCatalog.self) private var catalog
     @Environment(\.kingdom) private var kingdom
-    @Environment(\.modelContext) private var modelContext
     @Environment(SeenStore.self) private var seenStore
-    @Query private var tags: [AnimalTag]
-    @State private var searchText = ""
-    @State private var pendingUnmark: Animal?
     @State private var isShowingFilters = false
     /// Set by the filter sheet's region row; the picker opens once the sheet is gone.
     @State private var changesRegionAfterFilters = false
-    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
-    @AppStorage("browseSearchSort") private var sortOrder = AnimalListView.SortOrder.mostObserved
-
-    private static let searchLimit = 150
 
     private var isRoot: Bool { node == .root }
     private var title: String { isRoot ? catalog.displayName : library.title(for: node) }
-    private var displayedSort: AnimalListView.SortOrder {
-        sortOrder == .taxonomy && !node.supportsTaxonomySort ? .scientificName : sortOrder
-    }
 
     var body: some View {
         let animals = catalog.animals(in: node)
-        let query = searchText.trimmingCharacters(in: .whitespaces)
 
         List {
-            if query.isEmpty {
-                if isRoot {
-                    Section {
-                        KingdomPicker()
-                    }
-                }
-                // Read only here: search results read the life list per row (`SeenReader`).
-                let seen = seenStore.ids
-                let filters = ActiveFilter.region(catalog)
+            if isRoot {
                 Section {
-                    if !animals.isEmpty {
-                        RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
-                                           total: animals.count,
-                                           label: isRoot ? String(localized: "seen here") : String(localized: "seen"))
-                        NavigationLink(value: SpeciesList(node: node)) {
-                            Label("All \(animals.count) species", systemImage: "list.bullet")
-                        }
-                    }
-                    // The location filter itself shows as a chip; this is for looking it up.
-                    if catalog.isUpdatingLocation || catalog.locationError != nil {
-                        LocationFilterBanner()
+                    KingdomPicker()
+                }
+                .listSectionSpacing(8)
+            }
+            // Read only here: search results read the life list per row (`SeenReader`).
+            let seen = seenStore.ids
+            let filters = ActiveFilter.region(catalog)
+            Section {
+                if !animals.isEmpty {
+                    RegionProgressView(seen: animals.lazy.filter { seen.contains($0.id) }.count,
+                                       total: animals.count,
+                                       label: isRoot ? String(localized: "seen here") : String(localized: "seen"))
+                    NavigationLink(value: SpeciesList(node: node)) {
+                        Label("All \(animals.count) species", systemImage: "list.bullet")
                     }
                 }
-                // The chips sit close to the card above and the section below.
-                .listSectionSpacing(filters.isEmpty ? .default : .custom(4))
-                if !filters.isEmpty {
-                    Section {
-                        ActiveFiltersRow(filters: filters, clearAll: clearFilters)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                    }
-                    .listSectionSpacing(.custom(4))
+                // The location filter itself shows as a chip; this is for looking it up.
+                if catalog.isUpdatingLocation || catalog.locationError != nil {
+                    LocationFilterBanner()
                 }
-                if isRoot {
-                    groupsSection(animals: animals, seen: seen)
-                } else if let level = catalog.nextLevel(for: node) {
-                    levelSection(level, seen: seen)
+            }
+            // The chips sit close to the card above and the section below.
+            .listSectionSpacing(filters.isEmpty ? .default : .custom(4))
+            if !filters.isEmpty {
+                Section {
+                    ActiveFiltersRow(filters: filters, clearAll: clearFilters)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
-            } else {
-                searchResults(query: query, animals: animals, tagsByTaxon: tags.byTaxon())
+                .listSectionSpacing(.custom(4))
+            }
+            if isRoot {
+                groupsSection(animals: animals, seen: seen)
+            } else if let level = catalog.nextLevel(for: node) {
+                levelSection(level, seen: seen)
             }
         }
         .overlay {
             if catalog.isLoading || catalog.isLoadingTraitFilters {
                 ProgressView()
-            } else if animals.isEmpty && !catalog.traitFilters.isEmpty && query.isEmpty {
+            } else if animals.isEmpty && !catalog.searchQuery.isEmpty {
+                ContentUnavailableView.search(text: catalog.searchQuery)
+            } else if animals.isEmpty && !catalog.traitFilters.isEmpty {
                 ContentUnavailableView {
                     Label(kingdom.key("No Animals", "No Plants"), systemImage: kingdom == .plants ? "leaf" : "pawprint")
                 } description: {
@@ -89,7 +76,7 @@ struct BrowseView: View {
                 } actions: {
                     Button("Clear All Filters", action: clearFilters)
                 }
-            } else if animals.isEmpty && catalog.locationFilter != nil && query.isEmpty {
+            } else if animals.isEmpty && catalog.locationFilter != nil {
                 ContentUnavailableView {
                     Label(kingdom.key("No Animals Here", "No Plants Here"), systemImage: "mappin.slash")
                 } description: {
@@ -97,7 +84,7 @@ struct BrowseView: View {
                 } actions: {
                     Button(kingdom.key("Show All Animals", "Show All Plants")) { catalog.clearLocationFilter() }
                 }
-            } else if animals.isEmpty && catalog.endemicOnly && query.isEmpty {
+            } else if animals.isEmpty && catalog.endemicOnly {
                 ContentUnavailableView {
                     Label(kingdom.key("No Endemic Animals", "No Endemic Plants"), systemImage: "star.slash")
                 } description: {
@@ -113,11 +100,19 @@ struct BrowseView: View {
         .task(id: catalog.traitFilters.isEmpty) {
             if !catalog.traitFilters.isEmpty { await catalog.loadTraits() }
         }
-        .unmarkSeenConfirmation($pendingUnmark)
-        .searchable(text: $searchText,
+        // Search is a filter like the others: the view stays, its counts and lists narrow down.
+        .searchable(text: Bindable(catalog).searchText,
                     prompt: isRoot ? Text(kingdom.key("Search all animals in \(title)", "Search all plants in \(title)")) : Text("Search \(title)"))
+        // The title and buttons stay while searching, so filters can be changed too.
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
         .navigationTitle(title)
         .regionTitleMenu(changeRegion)
+        .task(id: catalog.searchText) {
+            // The view stays and narrows down to what is typed.
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            withAnimation { catalog.applySearchText() }
+        }
         .toolbar {
             if changeRegion != nil {
                 ToolbarItem(placement: .topBarLeading) {
@@ -126,17 +121,6 @@ struct BrowseView: View {
                 ToolbarSpacer(.fixed, placement: .topBarLeading)
                 ToolbarItem(placement: .topBarLeading) {
                     OfflineButton()
-                }
-            }
-            if !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ListLayoutButton()
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    SortMenu(selection: Binding(get: { displayedSort }, set: { sortOrder = $0 }),
-                             options: AnimalListView.SortOrder.allCases.filter {
-                                 $0 != .taxonomy || node.supportsTaxonomySort
-                             })
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -246,118 +230,6 @@ struct BrowseView: View {
                 }
             }
         }
-    }
-
-    // MARK: Search
-
-    private struct GroupMatch: Identifiable {
-        let rank: TaxonRank
-        let value: String
-        let taxon: HigherTaxon?
-        let group: AnimalGroup
-        let count: Int
-        /// Most observed animal of the group in the selected regions, shown as its photo.
-        let representativeID: Int
-        var id: String { HigherTaxon.key(rank, value) }
-    }
-
-    @ViewBuilder
-    private func searchResults(query: String, animals: [Animal],
-                               tagsByTaxon: [Int: [AnimalTag]]) -> some View {
-        let groups = matchingGroups(query: query)
-        // Sorted once by the catalog (cached); filtering keeps the order.
-        let matches = catalog.animals(in: node, sortedBy: displayedSort.catalogOrder)
-            .filter(catalog.searchMatcher(query))
-        let shown = Array(matches.prefix(Self.searchLimit))
-        let taxonomy = displayedSort == .taxonomy
-            ? TaxonomySection.sections(shown, taxonomy: AnimalTaxonomy.init) : nil
-        let sequence = AnimalSequence(taxonomy?.flatMap(\.items) ?? shown)
-
-        if !groups.isEmpty {
-            Section("Groups") {
-                ForEach(groups.prefix(20)) { match in
-                    NavigationLink(value: searchNode(for: match)) {
-                        TaxonNodeRow(title: match.taxon?.displayName ?? match.value,
-                                     subtitle: match.taxon?.commonName != nil ? match.value : nil,
-                                     icon: .taxon(match.representativeID, match.group),
-                                     count: match.count,
-                                     seenCount: nil)
-                    }
-                }
-            }
-        }
-        if let taxonomy, !shown.isEmpty {
-            TaxonomyListSections(sections: taxonomy, node: node) {
-                searchRows($0, tagsByTaxon: tagsByTaxon, sequence: sequence)
-            }
-            if matches.count > Self.searchLimit {
-                Section {} footer: {
-                    Text("Showing \(Self.searchLimit) of \(matches.count) matches. Refine your search to see more.")
-                }
-            }
-        } else {
-            Section {
-                searchRows(shown, tagsByTaxon: tagsByTaxon, sequence: sequence)
-            } header: {
-                if !matches.isEmpty { Text(kingdom.key("Animals", "Plants")) }
-            } footer: {
-                if matches.count > Self.searchLimit {
-                    Text("Showing \(Self.searchLimit) of \(matches.count) matches. Refine your search to see more.")
-                }
-            }
-        }
-        if groups.isEmpty && matches.isEmpty {
-            ContentUnavailableView.search(text: query)
-                .listRowBackground(Color.clear)
-        }
-    }
-
-    private func searchRows(_ animals: [Animal], tagsByTaxon: [Int: [AnimalTag]],
-                            sequence: AnimalSequence) -> some View {
-        ForEach(animals) { animal in
-            let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
-            let page = AnimalPage(sequence: sequence, taxonID: animal.id)
-            SeenReader(taxonID: animal.id) { isSeen in
-                if layout == .cards {
-                    AnimalCard(animal: animal,
-                               isSeen: isSeen,
-                               showsGroup: node.group == nil,
-                               isEndemic: catalog.isEndemic(animal),
-                               tags: tagsByTaxon[animal.id] ?? [])
-                        .animalCardRow(value: page)
-                        .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
-                } else {
-                    NavigationLink(value: page) {
-                        AnimalRow(animal: animal,
-                                  isSeen: isSeen,
-                                  showsGroup: node.group == nil,
-                                  isEndemic: catalog.isEndemic(animal),
-                                  tags: tagsByTaxon[animal.id] ?? [],
-                                  onToggleSeen: toggle)
-                    }
-                    .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
-                }
-            }
-        }
-    }
-
-    /// Classes, orders and families inside the node whose common or scientific name matches.
-    private func matchingGroups(query: String) -> [GroupMatch] {
-        let needle = CatalogIndex.folded(query)
-        return catalog.taxonCounts(in: node)
-            .filter { CatalogIndex.contains($0.searchKey, needle) }
-            .sorted { $0.count > $1.count }
-            .prefix(20)
-            .map { entry in
-                GroupMatch(rank: entry.rank, value: entry.value, taxon: library.higherTaxon(entry.rank, entry.value),
-                           group: entry.group, count: entry.count, representativeID: entry.representativeID)
-            }
-    }
-
-    private func searchNode(for match: GroupMatch) -> BrowseNode {
-        var base = node
-        if base.group == nil { base.group = match.group }
-        return base.child(rank: match.rank, value: match.value)
     }
 }
 

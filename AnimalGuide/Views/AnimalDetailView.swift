@@ -113,7 +113,7 @@ struct AnimalDetailView: View {
                 }
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .hidesTabBar()
         .fullScreenCover(isPresented: $isShowingPhoto) {
             if let media {
                 TaxonPhotoViewer(media: media, group: animal.group, taxonID: animal.id,
@@ -293,6 +293,10 @@ struct AnimalDetailView: View {
                let region = library.regionsByID[regionID] {
                 EndemicBadge(text: String(localized: "Endemic to \(region.displayName)"),
                              font: .subheadline.weight(.semibold))
+                    .padding(.top, 4)
+            }
+            if animal.isDomestic {
+                DomesticBadge()
                     .padding(.top, 4)
             }
         }

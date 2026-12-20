@@ -60,11 +60,42 @@ struct SpeciesList: Hashable {
 
 private struct RegionExploreView: View {
     let changeRegion: () -> Void
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             BrowseView(node: .root, changeRegion: changeRegion)
                 .regionDestinations()
+                .scrollsToTopOnReselect(path: $path)
+        }
+    }
+}
+
+extension View {
+    /// Tapping the shown tab again goes back to its start screen, or from there to the top.
+    func scrollsToTopOnReselect(path: Binding<NavigationPath>) -> some View {
+        modifier(ScrollsToTopOnReselect(path: path))
+    }
+}
+
+/// Marks the top of a tab's start screen (its first row) for `scrollsToTopOnReselect`.
+enum ScrollTop {
+    static let id = "scrollTop"
+}
+
+private struct ScrollsToTopOnReselect: ViewModifier {
+    @Binding var path: NavigationPath
+    @Environment(\.tabReselections) private var reselections
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content.onChange(of: reselections) {
+                if path.isEmpty {
+                    withAnimation { proxy.scrollTo(ScrollTop.id, anchor: .top) }
+                } else {
+                    path = NavigationPath()
+                }
+            }
         }
     }
 }

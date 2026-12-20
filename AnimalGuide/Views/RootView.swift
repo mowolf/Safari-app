@@ -1,12 +1,15 @@
+import PhotosUI
 import SwiftUI
 
 extension EnvironmentValues {
     /// Switches to the Life List tab.
     @Entry var showLifeList: (@MainActor () -> Void)?
+    /// Counts taps on the tab that is already shown: back to its start, then to the top.
+    @Entry var tabReselections = 0
 }
 
 struct RootView: View {
-    private enum TabID: Hashable { case explore, identify, lifeList }
+    enum TabID: Hashable { case explore, lifeList }
 
     /// The animal catalog, opened at launch.
     @Environment(AnimalLibrary.self) private var animalLibrary
@@ -26,6 +29,24 @@ struct RootView: View {
     /// One per kingdom, so switching back is instant.
     @State private var catalogs: [Kingdom: RegionCatalog] = [:]
     @State private var seenStore = SeenStore()
+    @State private var lifeListNavigator = LifeListNavigator()
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var identifyTool: IdentifyTool?
+    @State private var isPickingIdentifyPhoto = false
+    @State private var isAddingSighting = false
+    @State private var tabBarVisibility = TabBarVisibility()
+    @State private var reselections: [TabID: Int] = [:]
+    /// The device's bottom safe area (home indicator), to set the bar as low as it is wide.
+    @State private var bottomSafeArea: CGFloat = 0
+
+    /// Plants have no features to filter by yet.
+    private var featureFilter: (() -> Void)? {
+        kingdom == .animals ? { chooseIdentifyFeatures() } : nil
+    }
+
+    private func chooseIdentifyFeatures() {
+        if catalog == nil { selectedTab = .explore } else { identifyTool = .features }
+    }
 
     private var library: AnimalLibrary { kingdom == .plants ? plantLibrary : animalLibrary }
     private var catalog: RegionCatalog? { catalogs[kingdom] }
@@ -53,20 +74,41 @@ struct RootView: View {
                         ExploreView()
                             .environment(\.showLifeList, { selectedTab = .lifeList })
                             .id(kingdom) // fresh navigation per catalog
+                            .environment(\.tabReselections, reselections[.explore, default: 0])
+                            .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
                     }
-                    // Identifying needs the animal features; plants get it once they have theirs.
-                    Tab("Identify", systemImage: "sparkle.magnifyingglass", value: TabID.identify) {
-                        IdentifyTab(chooseRegion: { selectedTab = .explore })
-                    }
-                    .hidden(kingdom == .plants)
                     Tab("Life List", systemImage: "checklist", value: TabID.lifeList) {
                         LifeListView()
                             .id(kingdom)
+                            .environment(\.tabReselections, reselections[.lifeList, default: 0])
+                            .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
                     }
                 }
                 // A sidebar on iPad and Mac (switchable to tabs), the tab bar on iPhone.
                 .tabViewStyle(.sidebarAdaptable)
-                .tabBarMinimizeBehavior(.onScrollDown)
+                // iPhone: our own glass bar (tabs on the left, Identify and Add on the right)
+                // instead of the system tab bar. iPad keeps its sidebar and gets the two buttons.
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if !tabBarVisibility.isHidden {
+                        AppBottomBar(selection: $selectedTab, showsTabs: sizeClass == .compact,
+                                     filter: featureFilter,
+                                     identify: { isPickingIdentifyPhoto = true },
+                                     add: { isAddingSighting = true },
+                                     reselect: { reselections[$0, default: 0] += 1 })
+                            // As far from the bottom edge as from the sides (the system tab bar
+                            // sits over the home indicator too).
+                            .offset(y: max(0, bottomSafeArea - AppBottomBar.margin))
+                            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomSafeArea = $0 }
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(.snappy, value: tabBarVisibility.isHidden)
+                .environment(tabBarVisibility)
+                .modifier(IdentifyToolSheets(tool: $identifyTool, isPickingPhoto: $isPickingIdentifyPhoto,
+                                             catalog: catalog))
+                .sheet(isPresented: $isAddingSighting) {
+                    SightingEditorView()
+                }
                 .sheet(item: $presentedAnimalLink, onDismiss: openPendingAnimal) { link in
                     LinkedAnimalView(link: link)
                 }
@@ -74,9 +116,6 @@ struct RootView: View {
                 .environment(catalog)
                 .providesSeenStore(seenStore)
                 .task(id: CatalogKey(regions: selectedRegionIDs, kingdom: kingdom)) { await updateCatalog() }
-                .onChange(of: kingdom) { _, new in
-                    if new == .plants && selectedTab == .identify { selectedTab = .explore }
-                }
                 .updatesWidgetSnapshot()
                 .maintainsTags()
                 .showsOnboardingOnFirstLaunch()
@@ -84,10 +123,10 @@ struct RootView: View {
                 .task {
                     await ScreenshotMode.seed(modelContext, library: library)
                     selectedTab = switch ScreenshotMode.tab {
-                    case "identify": .identify
                     case "lifeList": .lifeList
                     default: .explore
                     }
+                    if ScreenshotMode.finder != nil && catalog != nil { identifyTool = .features }
                 }
                 #endif
             }
@@ -98,6 +137,12 @@ struct RootView: View {
         .environment(library)
         .environment(\.kingdom, kingdom)
         .environment(\.catalogLibraries, [.animals: animalLibrary, .plants: plantLibrary])
+        .environment(lifeListNavigator)
+        .environment(\.showInLifeList, { animal in
+            kingdom = animal.group.kingdom
+            selectedTab = .lifeList
+            lifeListNavigator.pending = .init(taxonID: animal.id, kingdom: animal.group.kingdom)
+        })
         .task(id: kingdom) { await library.load() }
         .task {
             guard PhotoIdentificationSelfTest.isRequested else { return }
@@ -153,36 +198,200 @@ private struct LinkedAnimalView: View {
 }
 
 /// The animal finder as its own tab, for the regions selected in Explore.
-private struct IdentifyTab: View {
-    let chooseRegion: () -> Void
-    @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
-
-    var body: some View {
-        NavigationStack {
-            if let catalog {
-                #if SCREENSHOTS
-                AnimalFinderView(initialCriteria: ScreenshotMode.finder == nil ? nil : ScreenshotMode.finderCriteria, isTab: true)
-                    .regionDestinations()
-                    .navigationDestination(isPresented: .constant(ScreenshotMode.finder == "results")) {
-                        AnimalFinderResultsView(criteria: ScreenshotMode.finderCriteria)
-                    }
-                    .id(ObjectIdentifier(catalog))
-                #else
-                AnimalFinderView(isTab: true)
-                    .regionDestinations()
-                    .id(ObjectIdentifier(catalog)) // fresh finder per selection
-                #endif
-            } else {
-                ContentUnavailableView {
-                    Label("Where are you exploring?", systemImage: "map")
-                } description: {
-                    Text("Choose a country or region to see the animals that live there.")
-                } actions: {
-                    Button("Choose Region", action: chooseRegion)
-                        .buttonStyle(.glassProminent)
-                }
-                .navigationTitle("Identify an Animal")
-            }
+/// A tool of the Identify tab, opened as a card.
+enum IdentifyTool: Identifiable {
+    case photo(PhotosPickerItem), features
+    var id: String {
+        switch self {
+        case .photo(let item): "photo-\(item.itemIdentifier ?? "")"
+        case .features: "features"
         }
     }
 }
+
+/// Which screens hide the bottom bar (animal pages, finder results): each registers while shown.
+@Observable final class TabBarVisibility {
+    var hiders: Set<UUID> = []
+    var isHidden: Bool { !hiders.isEmpty }
+}
+
+private struct HidesTabBar: ViewModifier {
+    let isActive: Bool
+    @Environment(TabBarVisibility.self) private var visibility: TabBarVisibility?
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar(isActive ? .hidden : .automatic, for: .tabBar)
+            .onAppear { if isActive { visibility?.hiders.insert(id) } }
+            .onDisappear { visibility?.hiders.remove(id) }
+    }
+}
+
+extension View {
+    /// Hides the tab bar (and the app's own bottom bar) while this screen is shown.
+    func hidesTabBar(_ isActive: Bool = true) -> some View {
+        modifier(HidesTabBar(isActive: isActive))
+    }
+}
+
+/// The bottom bar on iPhone: Explore and Life List (icons) on the left; filter by features,
+/// identify a photo and add to the list on the right, all Liquid Glass. On iPad only the
+/// buttons (the sidebar has the tabs).
+private struct AppBottomBar: View {
+    @Binding var selection: RootView.TabID
+    let showsTabs: Bool
+    let filter: (() -> Void)?
+    let identify: () -> Void
+    let add: () -> Void
+    let reselect: (RootView.TabID) -> Void
+
+    static let height: CGFloat = 58
+    static let margin: CGFloat = 20
+
+    var body: some View {
+        GlassEffectContainer(spacing: 10) {
+            HStack(spacing: 10) {
+                if showsTabs {
+                    HStack(spacing: 0) {
+                        tab(.explore, title: "Explore", symbol: "binoculars")
+                        tab(.lifeList, title: "Life List", symbol: "checklist")
+                    }
+                    .padding(4)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                }
+                Spacer(minLength: 0)
+                // One glass capsule for the actions: find by features, identify a photo, add.
+                HStack(spacing: 0) {
+                    if let filter {
+                        actionButton(label: "Filter by Features", action: filter) {
+                            PawSearchIcon()
+                        }
+                        .transition(.scale.combined(with: .opacity))
+                    }
+                    actionButton(label: "Identify Photo", action: identify) {
+                        Image(systemName: "camera.viewfinder")
+                    }
+                    actionButton(label: "Add to My List", action: add) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: Self.height - 8, height: Self.height - 8)
+                            .background(Color.accentColor.gradient, in: .circle)
+                    }
+                }
+                .padding(4)
+                .glassEffect(.regular.interactive(), in: .capsule)
+            }
+        }
+        .padding(.horizontal, Self.margin)
+        .sensoryFeedback(.selection, trigger: selection)
+        .animation(.bouncy, value: filter == nil)
+    }
+
+    private func actionButton(label: LocalizedStringKey, action: @escaping () -> Void,
+                              @ViewBuilder icon: () -> some View) -> some View {
+        Button(action: action) {
+            icon()
+                .font(.system(size: 21, weight: .semibold))
+                .frame(width: 56, height: Self.height - 8)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
+    }
+
+    private func tab(_ id: RootView.TabID, title: LocalizedStringKey, symbol: String) -> some View {
+        let isSelected = selection == id
+        return Button {
+            if isSelected { reselect(id) } else { selection = id }
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(isSelected ? Color.accentColor : .primary)
+                .frame(width: 62, height: Self.height - 8)
+            .background {
+                if isSelected { Capsule().fill(.fill.tertiary) }
+            }
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// A paw print with a magnifying glass: finding an animal by its features. The glass is cut
+/// out of the paw, so it reads on any background.
+private struct PawSearchIcon: View {
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            Image(systemName: "pawprint.fill")
+                .font(.system(size: 17, weight: .semibold))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .mask {
+                    Rectangle()
+                        .overlay(alignment: .bottomTrailing) {
+                            Circle().frame(width: 19, height: 19).offset(x: 2, y: 2)
+                                .blendMode(.destinationOut)
+                        }
+                        .compositingGroup()
+                }
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15, weight: .bold))
+        }
+        .frame(width: 27, height: 27)
+    }
+}
+
+/// Picks a photo from the library, then opens the photo or features card.
+private struct IdentifyToolSheets: ViewModifier {
+    @Binding var tool: IdentifyTool?
+    @Binding var isPickingPhoto: Bool
+    let catalog: RegionCatalog?
+    @State private var pickedPhoto: PhotosPickerItem?
+
+    func body(content: Content) -> some View {
+        content
+            .photosPicker(isPresented: $isPickingPhoto, selection: $pickedPhoto, matching: .images,
+                          preferredItemEncoding: .current)
+            .onChange(of: pickedPhoto) { _, item in
+                guard let item else { return }
+                pickedPhoto = nil
+                tool = .photo(item)
+            }
+            .sheet(item: $tool) { tool in
+                switch tool {
+                case .photo(let item):
+                    PhotoIdentifyView(photo: item)
+                case .features:
+                    if let catalog {
+                        NavigationStack {
+                            finder
+                                .toolbar {
+                                    ToolbarItem(placement: .cancellationAction) {
+                                        Button("Close", systemImage: "xmark") { self.tool = nil }
+                                    }
+                                }
+                        }
+                        .environment(catalog)
+                    }
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var finder: some View {
+        #if SCREENSHOTS
+        AnimalFinderView(initialCriteria: ScreenshotMode.finderCriteria, isTab: true)
+            .regionDestinations()
+            .navigationDestination(isPresented: .constant(ScreenshotMode.finder == "results")) {
+                AnimalFinderResultsView(criteria: ScreenshotMode.finderCriteria)
+            }
+        #else
+        AnimalFinderView(isTab: true)
+            .regionDestinations()
+        #endif
+    }
+}
+

@@ -21,6 +21,22 @@ final class RegionCatalog {
         didSet { clearCaches() }
     }
     var isLoadingTraitFilters: Bool { !traitFilters.isEmpty && !traitsLoaded }
+    /// What is typed into Explore's search field; applied as `searchQuery` once typing pauses.
+    var searchText = ""
+    /// A filter like the others: only animals whose names or taxonomy contain it (trimmed).
+    private(set) var searchQuery = "" {
+        didSet { clearCaches() }
+    }
+
+    func applySearchText() {
+        let query = searchText.trimmingCharacters(in: .whitespaces)
+        if query != searchQuery { searchQuery = query }
+    }
+
+    func clearSearch() {
+        searchText = ""
+        searchQuery = ""
+    }
     /// Traits of the animals, loaded on first use by the animal finder or the habitat chips.
     private(set) var traits: [Int: AnimalTraits] = [:]
     private(set) var traitsLoaded = false
@@ -55,6 +71,7 @@ final class RegionCatalog {
     @ObservationIgnored private var preparedNameRanks: [Int: Int]?
     @ObservationIgnored private var preparedScientificRanks: [Int: Int]?
     @ObservationIgnored private var preparedSearchKeys: [Int: [UInt8]]?
+    @ObservationIgnored private var preparedVocabulary: Set<[UInt8]>?
     @ObservationIgnored private var indexTask: Task<Void, Never>?
     /// Animals per group in the whole selection, ignoring the browse filters.
     private(set) var groupCounts: [AnimalGroup: Int] = [:]
@@ -122,12 +139,14 @@ final class RegionCatalog {
     func animals(in node: BrowseNode, applyingTraits: Bool = true) -> [Animal] {
         let atLocation = locationFilter?.taxonIDs
         let matchTraits = applyingTraits && !traitFilters.isEmpty && traitsLoaded
-        if node == .root && !endemicOnly && atLocation == nil && !matchTraits { return animals }
+        if node == .root && !endemicOnly && atLocation == nil && !matchTraits && searchQuery.isEmpty { return animals }
         let key = cacheKey(node, applyingTraits: applyingTraits)
         if let cached = nodeCache[key] { return cached }
+        let matchesSearch = searchQuery.isEmpty ? nil : searchMatcher(searchQuery)
         let result = animals.filter {
             node.matches($0) && (!endemicOnly || isEndemic($0)) && (atLocation?.contains($0.id) ?? true)
                 && (!matchTraits || traitFilters.matches(group: $0.group, traits: traits[$0.id]))
+                && (matchesSearch?($0) ?? true)
         }
         storeInCache(&nodeCache, key, result)
         return result
@@ -185,10 +204,11 @@ final class RegionCatalog {
     /// names and taxonomy, ignoring case and accents. Prepared once per query.
     func searchMatcher(_ query: String) -> (Animal) -> Bool {
         let keys = searchKeys
-        let needle = CatalogIndex.folded(query)
+        let vocabulary = searchVocabulary
+        let words = CatalogIndex.queryWords(query)
         return { animal in
             guard let key = keys[animal.id] else { return false }
-            return CatalogIndex.contains(key, needle)
+            return CatalogIndex.matches(key, words, vocabulary: vocabulary)
         }
     }
 
@@ -277,12 +297,20 @@ final class RegionCatalog {
         return keys
     }
 
+    private var searchVocabulary: Set<[UInt8]> {
+        if let preparedVocabulary { return preparedVocabulary }
+        let words = CatalogIndex.vocabulary(searchKeys.values)
+        preparedVocabulary = words
+        return words
+    }
+
     /// Builds the index parts in the background, the quick ones first.
     private func prepareIndex() {
         indexTask?.cancel()
         preparedNameRanks = nil
         preparedScientificRanks = nil
         preparedSearchKeys = nil
+        preparedVocabulary = nil
         let animals = animals
         let variants = nameVariants
         indexTask = Task {
@@ -291,6 +319,9 @@ final class RegionCatalog {
             }.value
             guard !Task.isCancelled else { return }
             if preparedSearchKeys == nil { preparedSearchKeys = keys }
+            let vocabulary = await Task.detached(priority: .utility) { CatalogIndex.vocabulary(keys.values) }.value
+            guard !Task.isCancelled else { return }
+            if preparedVocabulary == nil { preparedVocabulary = vocabulary }
             let scientific = await Task.detached(priority: .utility) { CatalogIndex.scientificRanks(animals) }.value
             guard !Task.isCancelled else { return }
             if preparedScientificRanks == nil { preparedScientificRanks = scientific }
@@ -409,6 +440,77 @@ enum CatalogIndex {
     /// Text without case, accents or width differences, as UTF-8.
     static func folded(_ text: String) -> [UInt8] {
         Array(text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil).utf8)
+    }
+
+    /// The folded words of a search query.
+    static func queryWords(_ query: String) -> [[UInt8]] {
+        query.split(whereSeparator: { $0.isWhitespace }).map { folded(String($0)) }.filter { !$0.isEmpty }
+    }
+
+    /// Every word of the search keys: the names that compounds are made of.
+    static func vocabulary<Keys: Sequence>(_ keys: Keys) -> Set<[UInt8]> where Keys.Element == [UInt8] {
+        var words = Set<[UInt8]>()
+        for key in keys {
+            var start = 0
+            for index in 0...key.count where index == key.count || !isWordByte(key[index]) {
+                if index - start >= 3 { words.insert(Array(key[start..<index])) }
+                start = index + 1
+            }
+        }
+        return words
+    }
+
+    /// Whether every query word matches a word of `haystack`: at the start of a word
+    /// ("Esel" finds "Eselspinguin"), or as the last part of a compound ("Esel" finds
+    /// "Wildesel" and "Tibetwildesel"). A compound ends in the longest name it ends with, so
+    /// "Kaukasusziesel" is a Ziesel and no Esel; without a known name, its first part needs
+    /// three letters ("Ziesel" is no Esel either).
+    static func matches(_ haystack: [UInt8], _ words: [[UInt8]], vocabulary: Set<[UInt8]>) -> Bool {
+        words.allSatisfy { matchesWord(haystack, $0, vocabulary: vocabulary) }
+    }
+
+    /// Letters and digits; bytes of non-ASCII characters (ß, ø …) count as letters.
+    private static func isWordByte(_ byte: UInt8) -> Bool {
+        byte >= 0x80 || (byte >= 0x30 && byte <= 0x39) || (byte >= 0x61 && byte <= 0x7A) || (byte >= 0x41 && byte <= 0x5A)
+    }
+
+    private static func matchesWord(_ hay: [UInt8], _ needle: [UInt8], vocabulary: Set<[UInt8]>) -> Bool {
+        guard !needle.isEmpty else { return true }
+        guard needle.count <= hay.count else { return false }
+        let last = hay.count - needle.count
+        var wordStart = 0
+        var start = 0
+        while start <= last {
+            if start > 0 && !isWordByte(hay[start - 1]) { wordStart = start }
+            if hay[start] == needle[0] {
+                var offset = 1
+                while offset < needle.count && hay[start + offset] == needle[offset] { offset += 1 }
+                if offset == needle.count {
+                    if start == wordStart { return true }
+                    let end = start + needle.count
+                    if (end == hay.count || !isWordByte(hay[end])) && needle.count >= 3
+                        && compoundEnds(in: Array(hay[wordStart..<end]), needle, vocabulary: vocabulary) {
+                        return true
+                    }
+                }
+            }
+            start += 1
+        }
+        return false
+    }
+
+    /// Whether `word` (which ends with `needle`) is a compound whose last part is `needle`.
+    private static func compoundEnds(in word: [UInt8], _ needle: [UInt8], vocabulary: Set<[UInt8]>) -> Bool {
+        // The longest known name the word ends with, with at least three letters before it.
+        var length = word.count - 3
+        while length >= needle.count {
+            let tail = Array(word[(word.count - length)...])
+            if vocabulary.contains(tail) {
+                return tail.starts(with: needle) || compoundEnds(in: tail, needle, vocabulary: vocabulary)
+            }
+            length -= 1
+        }
+        return word.count - needle.count >= 3
     }
 
     /// Whether `needle` occurs in `haystack` (both `folded`).

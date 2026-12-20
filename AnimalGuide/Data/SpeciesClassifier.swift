@@ -12,9 +12,8 @@ import Vision
 /// a species' visual score is the cosine between the photo and its text embedding. Scores
 /// are then weighted by where and when the photo was taken (see `PhotoIdentification`).
 ///
-/// The model ships in the bundle as parts (`BioCLIP2Image-*`), because GitHub refuses files
-/// over 100 MB. The first use joins them into an `.mlpackage`, compiles it and keeps the
-/// compiled model in Application Support.
+/// The model is stored in parts (`MLModels/BioCLIP2Image`), because GitHub refuses files over
+/// 100 MB; a build phase joins and compiles them into the bundle as `BioCLIP2Image.mlmodelc`.
 actor SpeciesClassifier {
     static let shared = SpeciesClassifier()
 
@@ -38,13 +37,14 @@ actor SpeciesClassifier {
 
     // MARK: Model
 
-    /// Bump when the bundled model changes, so the compiled copy is rebuilt.
-    private static let modelVersion = "bioclip-2-v1"
     private static let modelName = "BioCLIP2Image"
 
     private func loadedModel() async throws -> MLModel {
         if let model { return model }
-        let compiled = try await Self.compiledModelURL()
+        Self.removeOldCompiledCopy()
+        guard let url = Bundle.main.url(forResource: Self.modelName, withExtension: "mlmodelc") else {
+            throw Failure.modelMissing
+        }
         let configuration = MLModelConfiguration()
         configuration.computeUnits = switch UserDefaults.standard.string(forKey: "PhotoIDComputeUnits") {
         case "cpuOnly": .cpuOnly
@@ -52,78 +52,21 @@ actor SpeciesClassifier {
         case "cpuAndNeuralEngine": .cpuAndNeuralEngine
         default: .all
         }
-        let model = try MLModel(contentsOf: compiled, configuration: configuration)
+        let model = try MLModel(contentsOf: url, configuration: configuration)
         self.model = model
         return model
     }
 
-    /// Joins the bundled parts into an `.mlpackage` and compiles it, once per model version.
-    private static var modelsFolder: URL {
-        get throws {
-            try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                        appropriateFor: nil, create: true)
-                .appending(path: "Models", directoryHint: .isDirectory)
-        }
+    /// Earlier versions compiled the model on the phone into Application Support/Models
+    /// (~300 MB); the app now ships it compiled (Tools/compile_bioclip_model.sh).
+    private static func removeOldCompiledCopy() {
+        guard let support = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                         appropriateFor: nil, create: false) else { return }
+        try? FileManager.default.removeItem(at: support.appending(path: "Models", directoryHint: .isDirectory))
     }
 
-    private static var compiledURL: URL {
-        get throws { try modelsFolder.appending(path: "\(modelName)-\(modelVersion).mlmodelc", directoryHint: .isDirectory) }
-    }
-
-    /// Whether the model was already compiled (for the device self-test's timings).
-    func hasCompiledModel() -> Bool {
-        (try? FileManager.default.fileExists(atPath: Self.compiledURL.path(percentEncoded: false))) ?? false
-    }
-
-    /// Deletes the compiled model, so the next use joins and compiles it again (self-test).
-    func removeCompiledModel() {
-        model = nil
-        if let folder = try? Self.modelsFolder { try? FileManager.default.removeItem(at: folder) }
-    }
-
-    private static func compiledModelURL() async throws -> URL {
-        let fileManager = FileManager.default
-        let folder = try modelsFolder
-        let compiled = try compiledURL
-        if fileManager.fileExists(atPath: compiled.path(percentEncoded: false)) { return compiled }
-        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-
-        guard let manifest = Bundle.main.url(forResource: "\(modelName)-Manifest", withExtension: "json"),
-              let spec = Bundle.main.url(forResource: "\(modelName)-model", withExtension: "mlspec") else {
-            throw Failure.modelMissing
-        }
-        let parts = (0..<100).compactMap {
-            Bundle.main.url(forResource: "\(modelName)-weight", withExtension: String(format: "bin%03d", $0))
-        }
-        guard !parts.isEmpty else { throw Failure.modelMissing }
-
-        let package = fileManager.temporaryDirectory.appending(path: "\(modelName).mlpackage", directoryHint: .isDirectory)
-        try? fileManager.removeItem(at: package)
-        let data = package.appending(path: "Data/com.apple.CoreML", directoryHint: .isDirectory)
-        try fileManager.createDirectory(at: data.appending(path: "weights", directoryHint: .isDirectory),
-                                        withIntermediateDirectories: true)
-        try fileManager.copyItem(at: manifest, to: package.appending(path: "Manifest.json"))
-        try fileManager.copyItem(at: spec, to: data.appending(path: "model.mlmodel"))
-        let weights = data.appending(path: "weights/weight.bin")
-        fileManager.createFile(atPath: weights.path(percentEncoded: false), contents: nil)
-        let handle = try FileHandle(forWritingTo: weights)
-        for part in parts {
-            try handle.write(contentsOf: try Data(contentsOf: part, options: .mappedIfSafe))
-        }
-        try handle.close()
-        defer { try? fileManager.removeItem(at: package) }
-
-        let temporary = try await MLModel.compileModel(at: package)
-        // Older compiled versions are no longer needed.
-        for old in (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        where old.lastPathComponent.hasPrefix(modelName) {
-            try? fileManager.removeItem(at: old)
-        }
-        try fileManager.moveItem(at: temporary, to: compiled)
-        return compiled
-    }
-
-    /// Compiles the model ahead of time (a few seconds on first use), e.g. when the flow opens.
+    /// Loads the model ahead of time (the first load on a device takes a few seconds while
+    /// Core ML prepares it for the Neural Engine), e.g. when the flow opens.
     func prepare() async {
         _ = try? await loadedModel()
     }
