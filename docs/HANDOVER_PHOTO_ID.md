@@ -182,24 +182,36 @@ elephant, lion), with the observation's place, no date. Both catalogs searched.
 Not yet checked (need the UI): EXIF date/place (step 4), airplane mode (step 5), the
 **+** prefill and saving (step 6).
 
-### Problems found
+### Problems found, and fixed (same day)
 
-- **Domestic animals are missing.** `build_database.py` drops domestic taxa
-  (`domestic_animals.tsv`), so *Felis catus* has no embedding. All three cat photos came
-  out as white-tailed deer, bobcat or coyote. Needs a decision: add the domestic species
-  to the embedding table only (as "domestic cat — not in the guide"), or show nothing when
-  the best match is poor.
-- **Broken range maps for near-global species.** The house sparrow's range shape has no
-  polygon over Europe, Asia or North America (its biggest pieces are Australia, Greenland,
-  Indonesia), so the ranking marks it "outside range" in Vienna and Philadelphia and
-  subtracts log(0.3). The honey bee and fly agaric look the same, and the species
-  pages draw the same wrong maps. Rough count: ~900 animal and ~950 plant ranges whose
-  bounds span ±180° cover far less area than their country list suggests. The country
-  list (`region_taxon`) is fine. Suspect: `repair_polar` in `build_database.py` choosing
-  the wrong zones. Fix in the pipeline and rebuild `AnimalRanges.sqlite` /
-  `PlantRanges.sqlite`.
-- Look-alikes as expected: dandelion vs sow-thistles, pedunculate vs sessile oak, house
-  sparrow vs brambling (Russia, partly the range bug).
+- **Domestic animals were missing.** `build_database.py` drops domestic taxa
+  (`domestic_animals.tsv`), so *Felis catus* had no embedding and all three cat photos
+  came out as white-tailed deer, bobcat or coyote. Now 18 domestic species (cat, dog,
+  cattle, zebu, horse, donkey, sheep, goat, pig, camels, llama, guinea pig, ferret,
+  silkmoth, ...) are appended to `AnimalEmbeddings.bin` only
+  (`DataPipeline/bioclip/add_domestic.py` + `domestic_animals.json`; names in
+  `AnimalGuide/Data/DomesticAnimal.swift`, keep both in sync). They stay out of the
+  catalog: the result row says "Domestic animal · not in the guide", with no species page
+  and no **+**. No location prior; online they get the best nearby count of the
+  candidates (captive animals aren't verifiable on iNaturalist, so their own count is ~0).
+- **Broken range maps.** Not our encoder: iNaturalist's geomodel GeoPackages lose the
+  piece of near-global ranges that crosses the antimeridian (Eurasia + North America),
+  leaving only southern and island pieces. Which species are hit changes per version:
+  the house sparrow is broken in 2.35 (what the app had) and fine in 2.36; the fly agaric
+  the other way round; the common cuckoo, golden chanterelle, white wagtail are broken in
+  2.34-2.36. `DataPipeline/update_ranges.py` rebuilds the range files from several
+  versions: shapes that reach ±180° are scored against the catalog's per-country
+  observation counts and taken from the best version, or dropped when every version is
+  broken (the app then uses the country list, as for species without a map). Result:
+  animals 66,901 maps (2.36 except 126 from 2.35/2.34; 115 dropped, e.g. cuckoo, white
+  wagtail, skylark, polar bear); plants 49,794 (301 from older versions; 231 dropped,
+  e.g. chanterelle, harebell, cuckooflower). The animal country lists are still from
+  2.35 + observations, the shapes now mostly 2.36.
+- Look-alikes as expected: dandelion vs sow-thistles, pedunculate vs sessile oak.
+
+After the fixes (46 photos: the 39 above plus cattle, horses and two cuckoos): ranked
+top-1 40/46, top-5 44/46. On the original 39: top-1 35/39 (was 31), top-5 38/39 (was 35);
+all three cats right.
 
 ## Known risks
 

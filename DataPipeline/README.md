@@ -406,6 +406,29 @@ and compares the photo with one text embedding per species. Needs a Python venv 
     python3 eval_accuracy.py eval/animals_all.json eval/image_emb.npz animals.npz \
         --database ../../AnimalGuide/Resources/AnimalGuide.sqlite --places ../.cache/inat_country_places.json
 
+### Range maps from several geomodel versions (`update_ranges.py`)
+
+Every geomodel version loses the antimeridian-crossing piece of some near-global ranges
+(house sparrow in 2.35, fly agaric in 2.36, ...). `update_ranges.py` rebuilds
+`AnimalRanges.sqlite` / `PlantRanges.sqlite` in place from several versions, picking per
+species the version whose shape matches the catalog's per-country observations, and
+dropping shapes that are broken in all of them (see the script's docstring):
+
+    python3 update_ranges.py animals ../AnimalGuide/Resources/AnimalGuide.sqlite \
+        ../AnimalGuide/Resources/AnimalRanges.sqlite --versions 2.36 2.35 2.34 --cache .cache/ranges
+    python3 update_ranges.py plants ../AnimalGuide/Resources/PlantGuide.sqlite \
+        ../AnimalGuide/Resources/PlantRanges.sqlite --versions 2.36 2.35 2.34 --cache .cache/ranges
+
+Run it after `build_database.py` (about 4 GB of GeoPackages per version).
+
+### Domestic animals for photo identification (`bioclip/add_domestic.py`)
+
+The catalog leaves domestic animals out, but Identify Photo should still name a cat.
+`add_domestic.py` appends the species in `bioclip/domestic_animals.json` to
+`AnimalEmbeddings.bin` (run it again after `export_table.py`):
+
+    python3 add_domestic.py domestic_animals.json ../../AnimalGuide/Resources/AnimalEmbeddings.bin
+
 ## More sources worth adding
 
 - **Tobias et al. 2016** (CC BY 4.0): territoriality and social bonds of 10,328 birds.

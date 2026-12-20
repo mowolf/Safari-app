@@ -80,9 +80,10 @@ enum PhotoIdentificationSelfTest {
                 var lines: [String] = []
                 for result in results {
                     let animal = try? await libraries.first { $0.kingdom == result.kingdom }?.animal(id: result.taxonID)
+                    let name = animal?.displayName ?? DomesticAnimal.named(result.taxonID).map { "\($0.name) [domestic]" }
                     let mark = result.taxonID == expected ? "*" : " "
                     lines.append(String(format: "   %@ %3.0f%%  cos %.3f  %@ (%d)%@%@", mark, result.probability * 100,
-                                        result.cosine, animal?.displayName ?? "?", result.taxonID,
+                                        result.cosine, name ?? "?", result.taxonID,
                                         result.inRange.map { $0 ? " in range" : " outside range" } ?? "",
                                         result.nearbyObservations.map { " nearby \($0)" } ?? ""))
                 }

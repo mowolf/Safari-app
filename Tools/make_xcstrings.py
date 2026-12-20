@@ -444,6 +444,12 @@ de = {
  "Not known from this country": "Aus diesem Land nicht bekannt",
  "%lld observations nearby at this time of year": "%lld Beobachtungen in der Nähe zu dieser Jahreszeit",
  "%lld observations nearby": "%lld Beobachtungen in der Nähe", "No species found.": "Keine Art gefunden.",
+ "Domestic animal · not in the guide": "Haustier · nicht im Guide",
+ "Domestic Cat": "Hauskatze", "Domestic Dog": "Haushund", "Domestic Cattle": "Hausrind", "Zebu": "Zebu",
+ "Domestic Yak": "Hausyak", "Gayal": "Gayal", "Domestic Water Buffalo": "Hauswasserbüffel",
+ "Domestic Horse": "Hauspferd", "Donkey": "Hausesel", "Domestic Sheep": "Hausschaf", "Domestic Goat": "Hausziege",
+ "Domestic Pig": "Hausschwein", "Dromedary": "Dromedar", "Bactrian Camel": "Trampeltier", "Llama": "Lama",
+ "Guinea Pig": "Meerschweinchen", "Ferret": "Frettchen", "Domestic Silkmoth": "Seidenspinner",
  "Or describe the animal below.": "Oder beschreibe das Tier unten.",
  "The identification model is not part of this version of the app.":
    "Das Bestimmungsmodell ist in dieser Version der App nicht enthalten.",

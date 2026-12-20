@@ -70,7 +70,10 @@ enum PhotoIdentification {
                 for id in ids where mapped.contains(id) { inRange[id] = here.contains(id) }
                 if let country = await place?.countryCode?.uppercased() {
                     let countries = try await library.rangeCountries(for: ids)
-                    for id in ids { inCountry[id] = countries[id]?.contains(country) ?? false }
+                    // Domestic animals aren't in the catalog: no country list, no prior.
+                    for id in ids where DomesticAnimal.named(id) == nil {
+                        inCountry[id] = countries[id]?.contains(country) ?? false
+                    }
                 }
             }
         }
@@ -96,9 +99,13 @@ enum PhotoIdentification {
             let leading = scored.prefix(60).map { $0.0.taxonID }
             nearby = await NearbyObservations.counts(for: leading, near: point, around: context.date)
             if let nearby {
+                // Captive animals aren't verifiable on iNaturalist, so domestic ones get the
+                // best count among the candidates: pets and livestock live wherever people are.
+                let busiest = leading.filter { DomesticAnimal.named($0) == nil }.map { nearby[$0] ?? 0 }.max() ?? 0
                 scored = scored.map { item -> (VisualMatch, Float) in
                     guard leading.contains(item.0.taxonID) else { return item }
-                    return (item.0, item.1 + weights.nearby * log1p(Float(nearby[item.0.taxonID] ?? 0)))
+                    let count = DomesticAnimal.named(item.0.taxonID) != nil ? busiest : nearby[item.0.taxonID] ?? 0
+                    return (item.0, item.1 + weights.nearby * log1p(Float(count)))
                 }.sorted { $0.1 > $1.1 }
             }
         }
@@ -112,7 +119,8 @@ enum PhotoIdentification {
             return Result(taxonID: match.taxonID, kingdom: match.kingdom, probability: e / total,
                           cosine: match.cosine, inRange: inRange[match.taxonID],
                           inCountry: inCountry[match.taxonID],
-                          nearbyObservations: nearby.map { $0[match.taxonID] ?? 0 })
+                          nearbyObservations: DomesticAnimal.named(match.taxonID) != nil
+                              ? nil : nearby.map { $0[match.taxonID] ?? 0 })
         }
     }
 }

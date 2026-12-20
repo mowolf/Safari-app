@@ -176,7 +176,43 @@ struct PhotoIdentifyView: View {
         }
     }
 
+    @ViewBuilder
     private func resultRow(_ result: PhotoIdentification.Result) -> some View {
+        if let domestic = DomesticAnimal.named(result.taxonID) {
+            domesticRow(domestic, result)
+        } else {
+            speciesRow(result)
+        }
+    }
+
+    /// A domestic animal: not in the catalog, so no species page and no sighting.
+    private func domesticRow(_ domestic: DomesticAnimal, _ result: PhotoIdentification.Result) -> some View {
+        HStack(spacing: 12) {
+            TaxonPhotoView(taxonID: result.taxonID, group: domestic.group, style: .thumbnail)
+                .frame(width: 56, height: 56)
+                .clipShape(.rect(cornerRadius: 8))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(domestic.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                Text(domestic.scientificName)
+                    .font(.caption)
+                    .italic()
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Text("Domestic animal · not in the guide")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            Text(result.probability, format: .percent.precision(.fractionLength(0)))
+                .font(.subheadline.monospacedDigit().weight(.semibold))
+                .foregroundStyle(result.probability > 0.5 ? Color.accentColor : .secondary)
+        }
+    }
+
+    private func speciesRow(_ result: PhotoIdentification.Result) -> some View {
         let animal = animals[result.taxonID]
         return HStack(spacing: 12) {
             NavigationLink(value: result) {
@@ -281,7 +317,9 @@ struct PhotoIdentifyView: View {
             errorMessage = found.isEmpty ? String(localized: "No species found.") : nil
             var loaded: [Int: Animal] = [:]
             for result in found {
-                if let known = animals[result.taxonID] {
+                if DomesticAnimal.named(result.taxonID) != nil {
+                    continue
+                } else if let known = animals[result.taxonID] {
                     loaded[result.taxonID] = known
                 } else if let animal = try? await libraries[result.kingdom]?.animal(id: result.taxonID) {
                     loaded[result.taxonID] = animal

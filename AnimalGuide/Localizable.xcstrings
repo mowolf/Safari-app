@@ -1505,6 +1505,16 @@
       },
       "extractionState": "manual"
     },
+    "Bactrian Camel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trampeltier"
+          }
+        }
+      }
+    },
     "Bands or Bars": {
       "localizations": {
         "de": {
@@ -2538,12 +2548,132 @@
         }
       }
     },
+    "Domestic Cat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauskatze"
+          }
+        }
+      }
+    },
+    "Domestic Cattle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hausrind"
+          }
+        }
+      }
+    },
+    "Domestic Dog": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haushund"
+          }
+        }
+      }
+    },
+    "Domestic Goat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hausziege"
+          }
+        }
+      }
+    },
+    "Domestic Horse": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauspferd"
+          }
+        }
+      }
+    },
+    "Domestic Pig": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hausschwein"
+          }
+        }
+      }
+    },
+    "Domestic Sheep": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hausschaf"
+          }
+        }
+      }
+    },
+    "Domestic Silkmoth": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seidenspinner"
+          }
+        }
+      }
+    },
+    "Domestic Water Buffalo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauswasserbüffel"
+          }
+        }
+      }
+    },
+    "Domestic Yak": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hausyak"
+          }
+        }
+      }
+    },
+    "Domestic animal · not in the guide": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haustier · nicht im Guide"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Fertig"
+          }
+        }
+      }
+    },
+    "Donkey": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hausesel"
           }
         }
       }
@@ -2644,6 +2774,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ wird geladen …"
+          }
+        }
+      }
+    },
+    "Dromedary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dromedar"
           }
         }
       }
@@ -3032,6 +3172,16 @@
         }
       }
     },
+    "Ferret": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frettchen"
+          }
+        }
+      }
+    },
     "Filled in with the features of %@. Animals that live in %@ are ranked by how well they match; change or remove features to widen the search.": {
       "localizations": {
         "de": {
@@ -3242,6 +3392,16 @@
         }
       }
     },
+    "Gayal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gayal"
+          }
+        }
+      }
+    },
     "Genus": {
       "localizations": {
         "de": {
@@ -3348,6 +3508,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gruppen von etwa %@ Tieren"
+          }
+        }
+      }
+    },
+    "Guinea Pig": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meerschweinchen"
           }
         }
       }
@@ -4008,6 +4178,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lebt hier"
+          }
+        }
+      }
+    },
+    "Llama": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lama"
           }
         }
       }
@@ -8236,6 +8416,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Liste wird über iCloud abgeglichen"
+          }
+        }
+      }
+    },
+    "Zebu": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zebu"
           }
         }
       }

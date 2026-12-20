@@ -1,0 +1,290 @@
+[
+ {
+  "id": 118552,
+  "name": "Felis catus",
+  "en": "Domestic Cat",
+  "de": "Hauskatze",
+  "obs": 207086,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Carnivora",
+   "Felidae",
+   "Felis",
+   "catus"
+  ]
+ },
+ {
+  "id": 47144,
+  "name": "Canis familiaris",
+  "en": "Domestic Dog",
+  "de": "Haushund",
+  "obs": 164587,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Carnivora",
+   "Canidae",
+   "Canis",
+   "familiaris"
+  ]
+ },
+ {
+  "id": 74113,
+  "name": "Bos taurus",
+  "en": "Domestic Cattle",
+  "de": "Hausrind",
+  "obs": 61222,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Artiodactyla",
+   "Bovidae",
+   "Bos",
+   "taurus"
+  ]
+ },
+ {
+  "id": 889089,
+  "name": "Bos grunniens",
+  "en": "Domestic Yak",
+  "de": "Hausyak",
+  "obs": 1590,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Artiodactyla",
+   "Bovidae",
+   "Bos",
+   "grunniens"
+  ]
+ },
+ {
+  "id": 889027,
+  "name": "Bos frontalis",
+  "en": "Gayal",
+  "de": "Gayal",
+  "obs": 133,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Artiodactyla",
+   "Bovidae",
+   "Bos",
+   "frontalis"
+  ]
+ },
+ {
+  "id": 81925,
+  "name": "Bubalus bubalis",
+  "en": "Domestic Water Buffalo",
+  "de": "Wasserbüffel",
+  "obs": 7459,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Artiodactyla",
+   "Bovidae",
+   "Bubalus",
+   "bubalis"
+  ]
+ },
+ {
+  "id": 209233,
+  "name": "Equus caballus",
+  "en": "Domestic Horse",
+  "de": "Hauspferd",
+  "obs": 50883,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Perissodactyla",
+   "Equidae",
+   "Equus",
+   "caballus"
+  ]
+ },
+ {
+  "id": 148030,
+  "name": "Equus asinus",
+  "en": "Donkey",
+  "de": "Hausesel",
+  "obs": 16851,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Perissodactyla",
+   "Equidae",
+   "Equus",
+   "asinus"
+  ]
+ },
+ {
+  "id": 121578,
+  "name": "Ovis aries",
+  "en": "Domestic Sheep",
+  "de": "Hausschaf",
+  "obs": 29192,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Artiodactyla",
+   "Bovidae",
+   "Ovis",
+   "aries"
+  ]
+ },
+ {
+  "id": 123070,
+  "name": "Capra hircus",
+  "en": "Domestic Goat",
+  "de": "Hausziege",
+  "obs": 32472,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Artiodactyla",
+   "Bovidae",
+   "Capra",
+   "hircus"
+  ]
+ },
+ {
+  "id": 81542,
+  "name": "Camelus dromedarius",
+  "en": "Dromedary Camel",
+  "de": "Dromedar",
+  "obs": 5382,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Artiodactyla",
+   "Camelidae",
+   "Camelus",
+   "dromedarius"
+  ]
+ },
+ {
+  "id": 524409,
+  "name": "Camelus bactrianus",
+  "en": "Domestic Bactrian Camel",
+  "de": "Baktrisches Kamel",
+  "obs": 1853,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Artiodactyla",
+   "Camelidae",
+   "Camelus",
+   "bactrianus"
+  ]
+ },
+ {
+  "id": 121026,
+  "name": "Lama glama",
+  "en": "Llama",
+  "de": "Lama",
+  "obs": 7000,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Artiodactyla",
+   "Camelidae",
+   "Lama",
+   "glama"
+  ]
+ },
+ {
+  "id": 119405,
+  "name": "Cavia porcellus",
+  "en": "Domestic Guinea Pig",
+  "de": "Hausmeerschweinchen",
+  "obs": 5949,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Rodentia",
+   "Caviidae",
+   "Cavia",
+   "porcellus"
+  ]
+ },
+ {
+  "id": 399272,
+  "name": "Mustela furo",
+  "en": "Domestic Ferret",
+  "de": "Frettchen",
+  "obs": 1167,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Carnivora",
+   "Mustelidae",
+   "Mustela",
+   "furo"
+  ]
+ },
+ {
+  "id": 143506,
+  "name": "Bombyx mori",
+  "en": "Domesticated Silkmoth",
+  "de": "Maulbeer-Seidenspinner",
+  "obs": 820,
+  "tax": [
+   "Animalia",
+   "Arthropoda",
+   "Insecta",
+   "Lepidoptera",
+   "Bombycidae",
+   "Bombyx",
+   "mori"
+  ]
+ },
+ {
+  "id": 1645911,
+  "name": "Bos taurus indicus",
+  "en": "Indicine Cattle",
+  "de": "Zebu",
+  "obs": 3052,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Artiodactyla",
+   "Bovidae",
+   "Bos",
+   "taurus indicus"
+  ]
+ },
+ {
+  "id": 324492,
+  "name": "Sus scrofa domesticus",
+  "en": "Domestic Pig",
+  "de": "Hausschwein",
+  "obs": 10449,
+  "tax": [
+   "Animalia",
+   "Chordata",
+   "Mammalia",
+   "Artiodactyla",
+   "Suidae",
+   "Sus",
+   "scrofa domesticus"
+  ]
+ }
+]
