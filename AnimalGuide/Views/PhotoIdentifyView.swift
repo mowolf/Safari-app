@@ -330,8 +330,8 @@ struct PhotoIdentifyView: View {
         isIdentifying = true
         defer { isIdentifying = false }
         var searched: [AnimalLibrary] = []
-        // Only the side the switch shows: animals, or plants and fungi.
-        for kingdom in Kingdom.allCases where kingdom == activeKingdom {
+        // Animals and plants alike, whichever side the switch shows: a photo can show either.
+        for kingdom in Kingdom.allCases {
             guard let library = libraries[kingdom] else { continue }
             await library.load()
             if case .ready = library.state { searched.append(library) }
