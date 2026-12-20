@@ -106,6 +106,8 @@ struct BrowseView: View {
         // The title and buttons stay while searching, so filters can be changed too.
         .searchPresentationToolbarBehavior(.avoidHidingContent)
         .navigationTitle(title)
+        // A small title in the bar, like the life list's.
+        .navigationBarTitleDisplayMode(.inline)
         .regionTitleMenu(changeRegion)
         .task(id: catalog.searchText) {
             // The view stays and narrows down to what is typed.
@@ -117,10 +119,6 @@ struct BrowseView: View {
             if changeRegion != nil {
                 ToolbarItem(placement: .topBarLeading) {
                     SettingsButton()
-                }
-                ToolbarSpacer(.fixed, placement: .topBarLeading)
-                ToolbarItem(placement: .topBarLeading) {
-                    OfflineButton()
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {

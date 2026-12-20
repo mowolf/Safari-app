@@ -1,34 +1,26 @@
 import SwiftUI
 
-/// Sheet from the offline button on the region overview: saves media for the selected
-/// region's animals and leads to other regions and storage settings.
+/// Settings page for offline downloads: saves media for the region selected in Explore
+/// and leads to other regions and storage settings.
 ///
 /// The sheet filters its own copy of the region, starting from the overview's endemic and
 /// location filters, so choosing what to download leaves Explore as it is.
 struct OfflinePackView: View {
     @Environment(RegionCatalog.self) private var catalog
     @Environment(AnimalLibrary.self) private var library
-    @Environment(\.dismiss) private var dismiss
     @State private var packCatalog: RegionCatalog?
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if let packCatalog {
-                    OfflinePackForm(showsSavedMedia: true)
-                        .environment(packCatalog)
-                } else {
-                    ProgressView()
-                }
-            }
-            .navigationTitle("Offline Downloads")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
-                }
+        Group {
+            if let packCatalog {
+                OfflinePackForm(showsSavedMedia: true)
+                    .environment(packCatalog)
+            } else {
+                ProgressView()
             }
         }
+        .navigationTitle("Offline Downloads")
+        .navigationBarTitleDisplayMode(.inline)
         .task {
             guard packCatalog == nil else { return }
             let copy = RegionCatalog(regions: catalog.regions)
@@ -339,28 +331,32 @@ struct OfflineDownloadProgress: View {
     }
 }
 
-/// Toolbar button on the region overview that opens the download sheet. Shows the
-/// progress of a running download in place of its icon.
-struct OfflineButton: View {
+/// Settings row that opens the downloads: the selected region's form, or the region list
+/// when none is selected. Shows the progress of a running download.
+struct OfflineDownloadsRow: View {
+    @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
     @Environment(OfflineDownloader.self) private var downloader
-    @State private var isShowingSheet = false
 
     var body: some View {
-        Button { isShowingSheet = true } label: {
-            if downloader.isRunning {
-                ProgressView(value: downloader.fraction)
-                    .progressViewStyle(.circular)
-                    .tint(.accentColor)
+        NavigationLink {
+            if catalog != nil {
+                OfflinePackView()
             } else {
-                Image(systemName: "arrow.down.circle")
+                OfflineRegionListView()
+            }
+        } label: {
+            LabeledContent {
+                if downloader.isRunning {
+                    ProgressView(value: downloader.fraction)
+                        .progressViewStyle(.circular)
+                        .tint(.accentColor)
+                }
+            } label: {
+                Label("Offline Downloads", systemImage: "arrow.down.circle")
             }
         }
-        .accessibilityLabel("Offline Downloads")
         .accessibilityValue(downloader.isRunning
                             ? Text("\(downloader.completed) of \(downloader.total) animals") : Text(""))
-        .sheet(isPresented: $isShowingSheet) {
-            OfflinePackView()
-        }
     }
 }
 

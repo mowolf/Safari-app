@@ -44,11 +44,7 @@ struct SettingsView: View {
                     Button("Show Introduction", systemImage: "sparkles") { isShowingIntroduction = true }
                 }
                 Section {
-                    NavigationLink {
-                        OfflineRegionListView()
-                    } label: {
-                        Label("Offline Downloads", systemImage: "arrow.down.circle")
-                    }
+                    OfflineDownloadsRow()
                 }
                 lifeListSection
                 catalogSection
