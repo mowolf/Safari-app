@@ -46,19 +46,45 @@ actor SpeciesClassifier {
         if let model { return model }
         let compiled = try await Self.compiledModelURL()
         let configuration = MLModelConfiguration()
-        configuration.computeUnits = .all
+        configuration.computeUnits = switch UserDefaults.standard.string(forKey: "PhotoIDComputeUnits") {
+        case "cpuOnly": .cpuOnly
+        case "cpuAndGPU": .cpuAndGPU
+        case "cpuAndNeuralEngine": .cpuAndNeuralEngine
+        default: .all
+        }
         let model = try MLModel(contentsOf: compiled, configuration: configuration)
         self.model = model
         return model
     }
 
     /// Joins the bundled parts into an `.mlpackage` and compiles it, once per model version.
+    private static var modelsFolder: URL {
+        get throws {
+            try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                        appropriateFor: nil, create: true)
+                .appending(path: "Models", directoryHint: .isDirectory)
+        }
+    }
+
+    private static var compiledURL: URL {
+        get throws { try modelsFolder.appending(path: "\(modelName)-\(modelVersion).mlmodelc", directoryHint: .isDirectory) }
+    }
+
+    /// Whether the model was already compiled (for the device self-test's timings).
+    func hasCompiledModel() -> Bool {
+        (try? FileManager.default.fileExists(atPath: Self.compiledURL.path(percentEncoded: false))) ?? false
+    }
+
+    /// Deletes the compiled model, so the next use joins and compiles it again (self-test).
+    func removeCompiledModel() {
+        model = nil
+        if let folder = try? Self.modelsFolder { try? FileManager.default.removeItem(at: folder) }
+    }
+
     private static func compiledModelURL() async throws -> URL {
         let fileManager = FileManager.default
-        let folder = try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                         appropriateFor: nil, create: true)
-            .appending(path: "Models", directoryHint: .isDirectory)
-        let compiled = folder.appending(path: "\(modelName)-\(modelVersion).mlmodelc", directoryHint: .isDirectory)
+        let folder = try modelsFolder
+        let compiled = try compiledURL
         if fileManager.fileExists(atPath: compiled.path(percentEncoded: false)) { return compiled }
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
 
@@ -112,7 +138,7 @@ actor SpeciesClassifier {
             throw Failure.modelMissing
         }
         var crops = [image]
-        if let subject = Self.subjectCrop(of: image) { crops.append(subject) }
+        if !UserDefaults.standard.bool(forKey: "PhotoIDNoSubjectCrop"), let subject = Self.subjectCrop(of: image) { crops.append(subject) }
         var sum = [Float](repeating: 0, count: 768)
         for crop in crops {
             let value = try MLFeatureValue(cgImage: crop, constraint: constraint, options: [

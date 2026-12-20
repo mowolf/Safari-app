@@ -99,6 +99,10 @@ struct RootView: View {
         .environment(\.kingdom, kingdom)
         .environment(\.catalogLibraries, [.animals: animalLibrary, .plants: plantLibrary])
         .task(id: kingdom) { await library.load() }
+        .task {
+            guard PhotoIdentificationSelfTest.isRequested else { return }
+            await PhotoIdentificationSelfTest.run(libraries: [animalLibrary, plantLibrary])
+        }
     }
 
     private struct CatalogKey: Equatable {

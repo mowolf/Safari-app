@@ -138,6 +138,69 @@ Do these in order and write the numbers into this file.
    on demand (Background Assets / On-Demand Resources), or try 6-bit with a smaller
    `--group-size` (8 or 4) and re-measure with `eval_images.py`.
 
+## Device results (2026-12-20, iPhone 17 Pro, iOS 27.2.1, Release build)
+
+Measured with the self-test (`PhotoIdentificationSelfTest.swift`): launch argument
+`-PhotoIDSelfTest` runs every JPEG in the app's Documents/PhotoIDTest through the model and
+the ranking and prints timings, memory and the top 5 to stdout. File names
+`<taxon id>_<label>@<lat>,<lng>.jpg`. To repeat:
+
+    xcrun devicectl device copy to --device <udid> --domain-type appDataContainer \
+        --domain-identifier com.mowolf.AnimalGuide --source photos --destination Documents/PhotoIDTest
+    xcrun devicectl device process launch --device <udid> --console --terminate-existing \
+        com.mowolf.AnimalGuide -- -PhotoIDSelfTest [-PhotoIDRecompile] \
+        [-PhotoIDComputeUnits cpuAndGPU] [-PhotoIDNoSubjectCrop YES]
+
+Test set: 39 research-grade iNaturalist photos of 14 well-known species (sparrow, mallard,
+cat, red fox, robin, honey bee, monarch, red squirrel, dandelion, oak, fly agaric, daisy,
+elephant, lion), with the observation's place, no date. Both catalogs searched.
+
+1. **Compile:** works. Join + compile + load on first use 7.2 s, memory peak ~470 MB.
+   After a fresh install the first load also specializes for the Neural Engine (~6–7 s);
+   later launches load in 0.1 s. Compiled model in Application Support: another ~300 MB.
+2. **Correctness:** the Core ML model is right (no channel/scale problem). Ranked top-1
+   31/39, top-5 35/39; visual only top-1 27/39, top-5 31/39. Identical on every compute
+   unit, so int8 on the ANE matches CPU.
+3. **Speed and memory** (`computeUnits = .all`, runs on the ANE):
+
+   | | load | embedding (median / max) | footprint after 39 photos |
+   |---|---|---|---|
+   | `.all` | 0.1 s | 0.15 s / 0.19 s (0.085 s without subject crop) | 560 MB |
+   | `.cpuAndNeuralEngine` | 6.2 s (first) | 0.16 s / 0.23 s | 560 MB |
+   | `.cpuAndGPU` | 1.0 s | 0.19 s / 2.3 s | 290 MB |
+   | `.cpuOnly` | 1.2 s | 0.25 s / 0.35 s | 250 MB |
+
+   Scoring all species of both catalogs (`visualMatches`): 0.06–0.10 s. Whole
+   `identify` incl. range lookups and the iNaturalist request: 0.5–1.0 s (cat photos up
+   to 1.7 s). No memory warnings; 2.8 GB still available. Kept `.all`.
+4. **Subject crop:** helps a little (top-1 31 vs 30, visual top-5 31 vs 30 without it),
+   costs a second pass on about half the photos. Kept.
+5. **App size:** the .app is 704 MB (zipped 494 MB): model 290 MB, AnimalGuide.sqlite
+   90 MB, PlantGuide.sqlite 60 MB, range DBs 98 MB, embeddings 79 MB. Plus ~300 MB for the
+   compiled model on first use.
+
+Not yet checked (need the UI): EXIF date/place (step 4), airplane mode (step 5), the
+**+** prefill and saving (step 6).
+
+### Problems found
+
+- **Domestic animals are missing.** `build_database.py` drops domestic taxa
+  (`domestic_animals.tsv`), so *Felis catus* has no embedding. All three cat photos came
+  out as white-tailed deer, bobcat or coyote. Needs a decision: add the domestic species
+  to the embedding table only (as "domestic cat — not in the guide"), or show nothing when
+  the best match is poor.
+- **Broken range maps for near-global species.** The house sparrow's range shape has no
+  polygon over Europe, Asia or North America (its biggest pieces are Australia, Greenland,
+  Indonesia), so the ranking marks it "outside range" in Vienna and Philadelphia and
+  subtracts log(0.3). The honey bee and fly agaric look the same, and the species
+  pages draw the same wrong maps. Rough count: ~900 animal and ~950 plant ranges whose
+  bounds span ±180° cover far less area than their country list suggests. The country
+  list (`region_taxon`) is fine. Suspect: `repair_polar` in `build_database.py` choosing
+  the wrong zones. Fix in the pipeline and rebuild `AnimalRanges.sqlite` /
+  `PlantRanges.sqlite`.
+- Look-alikes as expected: dandelion vs sow-thistles, pedunculate vs sessile oak, house
+  sparrow vs brambling (Russia, partly the range bug).
+
 ## Known risks
 
 - First-launch compile time and its memory peak on older phones.
