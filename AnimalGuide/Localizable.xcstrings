@@ -4625,6 +4625,16 @@
         }
       }
     },
+    "No Clear Match": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein eindeutiger Treffer"
+          }
+        }
+      }
+    },
     "No Endemic Animals": {
       "localizations": {
         "de": {
@@ -6722,6 +6732,16 @@
         }
       }
     },
+    "Show Guesses Anyway": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschläge trotzdem zeigen"
+          }
+        }
+      }
+    },
     "Show Introduction": {
       "localizations": {
         "de": {
@@ -7453,6 +7473,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Foto wird auf deinem Gerät analysiert. Wann und wo es aufgenommen wurde, hilft, ähnliche Arten zu unterscheiden."
+          }
+        }
+      }
+    },
+    "The photo may not show an animal or plant, or it is too small or blurry to tell.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Foto zeigt vielleicht kein Tier und keine Pflanze, oder es ist zu klein oder unscharf."
           }
         }
       }

@@ -43,6 +43,7 @@ enum PhotoIdentificationSelfTest {
         log("\(files.count) photos in \(folder.path(percentEncoded: false))")
 
         var top1 = 0, top5 = 0, visualTop1 = 0, visualTop5 = 0
+        var negatives = 0, negativesHidden = 0, hidden = 0, hiddenRight = 0
         for file in files {
             let name = file.deletingPathExtension().lastPathComponent
             let expected = Int(name.prefix { $0.isNumber })
@@ -90,6 +91,9 @@ enum PhotoIdentificationSelfTest {
                                         result.inRange.map { $0 ? " in range" : " outside range" } ?? "",
                                         result.nearbyObservations.map { " nearby \($0)" } ?? ""))
                 }
+                let clear = PhotoIdentification.isClearMatch(results)
+                if expected == nil { negatives += 1; if !clear { negativesHidden += 1 } }
+                else if !clear { hidden += 1; if ids.first == expected { hiddenRight += 1 } }
                 let visualRank = visual.firstIndex { $0.taxonID == expected }.map { "\($0 + 1)" } ?? ">5"
                 log("\(name): embed \(seconds(embedTime)), match \(seconds(matchTime)), identify \(seconds(totalTime)), visual rank \(visualRank), memory \(memory())\n" + lines.joined(separator: "\n"))
             } catch {
@@ -98,6 +102,7 @@ enum PhotoIdentificationSelfTest {
         }
         let n = files.count
         log("done: ranked top-1 \(top1)/\(n), top-5 \(top5)/\(n); visual only top-1 \(visualTop1)/\(n), top-5 \(visualTop5)/\(n); memory \(memory())")
+        log("no clear match: \(negativesHidden)/\(negatives) photos without an animal or plant, \(hidden) others (\(hiddenRight) of them right)")
     }
 
     /// Physical footprint (what jetsam counts) and what is still available.

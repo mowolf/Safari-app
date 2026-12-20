@@ -30,6 +30,8 @@ struct PhotoIdentifyView: View {
     @State private var animals: [Int: Animal] = [:]
     @State private var isIdentifying = false
     @State private var errorMessage: String?
+    /// Shows the suggestions although none of them is a clear match.
+    @State private var showsUnclearGuesses = false
     @State private var sightingAnimal: Animal?
     /// The animal of a sighting just added, shown in the life list once the editor closes.
     @State private var addedAnimal: Animal?
@@ -202,6 +204,17 @@ struct PhotoIdentifyView: View {
             } else if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.secondary)
+            } else if !results.isEmpty && !PhotoIdentification.isClearMatch(results) && !showsUnclearGuesses {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("No Clear Match", systemImage: "questionmark.circle")
+                        .font(.headline)
+                    Text("The photo may not show an animal or plant, or it is too small or blurry to tell.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Button("Show Guesses Anyway") {
+                    withAnimation { showsUnclearGuesses = true }
+                }
             } else {
                 // Suggestions that round to 0 % are noise.
                 ForEach(results.filter { $0.probability >= 0.005 }) { result in
@@ -310,6 +323,7 @@ struct PhotoIdentifyView: View {
 
     private func identify() async {
         guard let photo, let cgImage = UIImage(data: photo.imageData)?.cgImage else { return }
+        showsUnclearGuesses = false
         // Let quick edits of the date or place settle before analyzing again.
         try? await Task.sleep(for: .milliseconds(250))
         guard !Task.isCancelled else { return }

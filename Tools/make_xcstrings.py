@@ -444,6 +444,9 @@ de = {
  "%lld observations nearby at this time of year": "%lld Beobachtungen in der Nähe zu dieser Jahreszeit",
  "%lld observations nearby": "%lld Beobachtungen in der Nähe", "No species found.": "Keine Art gefunden.",
  "Domestic Animal": "Haustier",
+ "No Clear Match": "Kein eindeutiger Treffer",
+ "The photo may not show an animal or plant, or it is too small or blurry to tell.": "Das Foto zeigt vielleicht kein Tier und keine Pflanze, oder es ist zu klein oder unscharf.",
+ "Show Guesses Anyway": "Vorschläge trotzdem zeigen",
  "Last Added": "Zuletzt hinzugefügt", "Add to My List": "Zu meiner Liste hinzufügen", "Filter by Features": "Nach Merkmalen filtern",
  "Emoji": "Emoji",
  "The identification model is not part of this version of the app.":

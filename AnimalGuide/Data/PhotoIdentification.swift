@@ -45,6 +45,19 @@ enum PhotoIdentification {
 
     @MainActor static var weights = Weights()
 
+    /// Whether the suggestions are worth showing as such. Photos without an animal or plant
+    /// (a car, a landscape, a blurry shot) still get a ranked list; they show up as a weak
+    /// best cosine *and* a flat list. Measured on a device (iNaturalist photos vs. other
+    /// photos): this hides most non-animal photos and none of the right answers.
+    static func isClearMatch(_ results: [Result]) -> Bool {
+        guard let top = results.first else { return false }
+        let bestCosine = results.map(\.cosine).max() ?? 0
+        return bestCosine >= clearCosine || top.probability >= clearProbability
+    }
+
+    static let clearCosine: Float = 0.79
+    static let clearProbability = 0.3
+
     /// Identifies the species in a photo. `libraries` are the catalogs to search (animals,
     /// plants); each must be loaded. Returns the best `limit` species, best first.
     @MainActor
