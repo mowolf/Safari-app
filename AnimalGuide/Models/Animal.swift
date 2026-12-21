@@ -26,6 +26,8 @@ struct Animal: Identifiable, Hashable, Sendable {
     var regionObservationCount = 0
     /// Plants: WCVP's life form ("tree", "shrub or tree", "perennial" …), nil for animals.
     var growthForm: String? = nil
+    /// Plants: native to or introduced in the region it was loaded for (WCVP); nil when unknown.
+    var nativeStatus: NativeStatus? = nil
     /// A domestic animal (cat, cattle, chicken …), listed where people keep it.
     var isDomestic = false
 

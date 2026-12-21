@@ -79,6 +79,7 @@ struct AnimalListView: View {
             if node.group == nil { catalog.listGroupFilter = nil }
             catalog.traitFilters = BrowseTraitFilters()
             catalog.endemicOnly = false
+            catalog.hideIntroduced = false
             if catalog.locationFilter != nil { catalog.clearLocationFilter() }
             hideSeen = false
             onlyNamed = false

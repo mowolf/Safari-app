@@ -153,11 +153,14 @@ struct BrowseView: View {
 
     // MARK: Filters
 
-    private var isFiltering: Bool { catalog.endemicOnly || catalog.locationFilter != nil || !catalog.traitFilters.isEmpty }
+    private var isFiltering: Bool {
+        catalog.endemicOnly || catalog.hideIntroduced || catalog.locationFilter != nil || !catalog.traitFilters.isEmpty
+    }
 
     private func clearFilters() {
         withAnimation {
             catalog.endemicOnly = false
+            catalog.hideIntroduced = false
             catalog.traitFilters = BrowseTraitFilters()
             if catalog.locationFilter != nil { catalog.clearLocationFilter() }
         }

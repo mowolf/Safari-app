@@ -1,0 +1,370 @@
+l3_code,l3_name,iso_codes
+ABT,"Alberta",CA
+AFG,"Afghanistan",AF
+AGE,"Argentina Northeast",AR
+AGS,"Argentina South",AR
+AGW,"Argentina Northwest",AR
+ALA,"Alabama",US
+ALB,"Albania",AL
+ALD,"Aldabra",SC
+ALG,"Algeria",DZ
+ALT,"Altay",RU
+ALU,"Aleutian Is.",US
+AMU,"Amur",RU
+AND,"Andaman Is.",IN MM
+ANG,"Angola",AO
+ANT,"Antarctica",AQ
+ARI,"Arizona",US
+ARK,"Arkansas",US
+ARU,"Aruba",AW
+ASC,"Ascension",SH
+ASK,"Alaska",US
+ASP,"Amsterdam-St.Paul Is.",TF
+ASS,"Assam",IN
+ATP,"Antipodean Is.",NZ
+AUT,"Austria",AT LI
+AZO,"Azores",PT
+BAH,"Bahamas",BS
+BAL,"Baleares",ES
+BAN,"Bangladesh",BD
+BEN,"Benin",BJ
+BER,"Bermuda",BM
+BGM,"Belgium",BE LU
+BIS,"Bismarck Archipelago",PG
+BKN,"Burkina",BF
+BLR,"Belarus",BY
+BLT,"Baltic States",EE RU LV LT
+BLZ,"Belize",BZ
+BOL,"Bolivia",BO
+BOR,"Borneo",BN ID MY
+BOT,"Botswana",BW
+BOU,"Bouvet I.",
+BRC,"British Columbia",CA
+BRY,"Buryatiya",RU
+BUL,"Bulgaria",BG
+BUR,"Burundi",BI
+BZC,"Brazil West-Central",BR
+BZE,"Brazil Northeast",BR
+BZL,"Brazil Southeast",BR
+BZN,"Brazil North",BR
+BZS,"Brazil South",BR
+CAB,"Cabinda",AO
+CAF,"Central African Republic",CF
+CAL,"California",US
+CAY,"Cayman Is.",KY
+CBD,"Cambodia",KH
+CGS,"Chagos Archipelago",IO
+CHA,"Chad",TD
+CHC,"China South-Central",CN
+CHH,"Hainan",CN
+CHI,"Inner Mongolia",CN
+CHM,"Manchuria",CN
+CHN,"China North-Central",CN
+CHQ,"Qinghai",CN
+CHS,"China Southeast",CN HK TW MO
+CHT,"Tibet",CN
+CHX,"Xinjiang",CN
+CKI,"Cocos (Keeling) Is.",
+CLC,"Chile Central",CL
+CLM,"Colombia",CO
+CLN,"Chile North",CL
+CLS,"Chile South",CL
+CMN,"Cameroon",CM
+CNT,"Connecticut",US
+CNY,"Canary Is.",ES
+COL,"Colorado",US
+COM,"Comoros",KM
+CON,"Congo",CG
+COO,"Cook Is.",CK
+COR,"Corse",FR
+COS,"Costa Rica",CR
+CPI,"Central American Pacific Is.",PF CR CO
+CPP,"Cape Provinces",ZA
+CPV,"Caprivi Strip",NA
+CRL,"Caroline Is.",FM PW
+CRZ,"Crozet Is.",TF
+CTA,"Chita",RU
+CTM,"Chatham Is.",NZ
+CUB,"Cuba",CU
+CVI,"Cape Verde",CV
+CYP,"Cyprus",CY
+CZE,"Czechoslovakia",CZ SK
+DEL,"Delaware",US
+DEN,"Denmark",DK
+DJI,"Djibouti",DJ
+DOM,"Dominican Republic",DO
+DSV,"Desventurados Is.",CL
+EAI,"East Aegean Is.",GR
+EAS,"Easter Is.",CL
+ECU,"Ecuador",EC
+EGY,"Egypt",EG
+EHM,"East Himalaya",IN BT
+ELS,"El Salvador",SV
+EQG,"Equatorial Guinea",GQ
+ERI,"Eritrea",ER
+ETH,"Ethiopia",ET
+FAL,"Falkland Is.",FK
+FIJ,"Fiji",FJ
+FIN,"Finland",FI AX
+FLA,"Florida",US
+FOR,"Føroyar",FO
+FRA,"France",GG JE FR MC
+FRG,"French Guiana",
+GAB,"Gabon",GA
+GAL,"Galápagos",EC
+GAM,"Gambia, The",GM
+GEO,"Georgia",US
+GER,"Germany",DE
+GGI,"Gulf of Guinea Is.",GQ ST
+GHA,"Ghana",GH
+GIL,"Gilbert Is.",KI
+GNB,"Guinea-Bissau",GW
+GNL,"Greenland",GL
+GRB,"Great Britain",GB IM
+GRC,"Greece",GR
+GST,"Gulf States",BH QA AE
+GUA,"Guatemala",GT
+GUI,"Guinea",GN
+GUY,"Guyana",GY
+HAI,"Haiti",HT PR
+HAW,"Hawaii",US UM
+HBI,"Howland-Baker Is.",UM
+HMD,"Heard-McDonald Is.",HM
+HON,"Honduras",HN
+HUN,"Hungary",HU
+ICE,"Iceland",IS
+IDA,"Idaho",US
+ILL,"Illinois",US
+IND,"India",IN
+INI,"Indiana",US
+IOW,"Iowa",US
+IRE,"Ireland",IE GB
+IRK,"Irkutsk",RU
+IRN,"Iran",IR
+IRQ,"Iraq",IQ
+ITA,"Italy",IT SM VA
+IVO,"Ivory Coast",CI
+JAM,"Jamaica",JM
+JAP,"Japan",JP
+JAW,"Jawa",ID
+JNF,"Juan Fernández Is.",CL
+KAM,"Kamchatka",RU
+KAN,"Kansas",US
+KAZ,"Kazakhstan",KZ
+KEG,"Kerguelen",TF
+KEN,"Kenya",KE
+KER,"Kermadec Is.",NZ
+KGZ,"Kirgizistan",KG
+KHA,"Khabarovsk",RU
+KOR,"Korea",KP KR
+KRA,"Krasnoyarsk",RU
+KRI,"Kriti",GR
+KRY,"Krym",UA
+KTY,"Kentucky",US
+KUR,"Kuril Is.",RU
+KUW,"Kuwait",KW
+KZN,"Kazan-retto",JP
+LAB,"Labrador",CA
+LAO,"Laos",LA
+LBR,"Liberia",LR
+LBS,"Lebanon-Syria",LB SY
+LBY,"Libya",LY
+LDV,"Laccadive Is.",IN
+LEE,"Leeward Is.",AG AI VG MS SX BQ KN MF BL VI
+LES,"Lesotho",LS
+LIN,"Line Is.",KI UM
+LOU,"Louisiana",US
+LSI,"Lesser Sunda Is.",ID TL
+MAG,"Magadan",RU
+MAI,"Maine",US
+MAN,"Manitoba",CA
+MAQ,"Macquarie Is.",AU
+MAS,"Massachusetts",US
+MAU,"Mauritius",MU
+MCI,"Mozambique Channel Is.",
+MCS,"Marcus I.",JP
+MDG,"Madagascar",MG
+MDR,"Madeira",PT
+MDV,"Maldives",MV
+MIC,"Michigan",US
+MIN,"Minnesota",US
+MLI,"Mali",ML
+MLW,"Malawi",MW
+MLY,"Malaya",MY SG
+MNT,"Montana",US
+MOL,"Maluku",ID
+MON,"Mongolia",MN
+MOR,"Morocco",MA ES
+MOZ,"Mozambique",MZ
+MPE,"Marion-Prince Edward Is.",ZA
+MRN,"Marianas",GU MP
+MRQ,"Marquesas",PF
+MRS,"Marshall Is.",MH
+MRY,"Maryland",US
+MSI,"Mississippi",US
+MSO,"Missouri",US
+MTN,"Mauritania",MR
+MXC,"Mexico Central",MX
+MXE,"Mexico Northeast",MX
+MXG,"Mexico Gulf",MX
+MXI,"Mexican Pacific Is.",MX
+MXN,"Mexico Northwest",MX
+MXS,"Mexico Southwest",MX
+MXT,"Mexico Southeast",MX
+MYA,"Myanmar",MM
+NAM,"Namibia",NA
+NAT,"KwaZulu-Natal",ZA
+NBR,"New Brunswick",CA
+NCA,"North Carolina",US
+NCB,"Nicobar Is.",IN
+NCS,"North Caucasus",RU
+NDA,"North Dakota",US
+NEB,"Nebraska",US
+NEP,"Nepal",NP
+NET,"Netherlands",NL
+NEV,"Nevada",US
+NFK,"Norfolk Is.",AU NF
+NFL,"Newfoundland",CA PM
+NGA,"Nigeria",NG
+NGR,"Niger",NE
+NIC,"Nicaragua",NI
+NLA,"Netherlands Antilles",BQ CW
+NNS,"Nansei-shoto",JP
+NOR,"Norway",NO
+NRU,"Nauru",NR
+NSC,"Nova Scotia",CA
+NSW,"New South Wales",AU
+NTA,"Northern Territory",AU
+NUE,"Niue",NU
+NUN,"Nunavut",CA
+NWC,"New Caledonia",NC
+NWG,"New Guinea",ID PG
+NWH,"New Hampshire",US
+NWJ,"New Jersey",US
+NWM,"New Mexico",US
+NWT,"Northwest Territories",CA
+NWY,"New York",US
+NZN,"New Zealand North",NZ
+NZS,"New Zealand South",NZ
+OFS,"Free State",ZA
+OGA,"Ogasawara-shoto",JP
+OHI,"Ohio",US
+OKL,"Oklahoma",US
+OMA,"Oman",OM
+ONT,"Ontario",CA
+ORE,"Oregon",US
+PAK,"Pakistan",PK
+PAL,"Palestine",IL PS JO
+PAN,"Panamá",PA
+PAR,"Paraguay",PY
+PEI,"Prince Edward I.",CA
+PEN,"Pennsylvania",US
+PER,"Peru",PE
+PHI,"Philippines",PH
+PHX,"Phoenix Is.",KI
+PIT,"Pitcairn Is.",PN
+POL,"Poland",PL
+POR,"Portugal",PT
+PRM,"Primorye",RU
+PUE,"Puerto Rico",PR
+QLD,"Queensland",AU
+QUE,"Québec",CA
+REU,"Réunion",
+RHO,"Rhode I.",US
+ROD,"Rodrigues",MU
+ROM,"Romania",RO
+RUC,"Central European Russia",RU
+RUE,"East European Russia",RU
+RUN,"North European Russia",RU
+RUS,"South European Russia",RU
+RUW,"Northwest European Russia",RU
+RWA,"Rwanda",RW
+SAK,"Sakhalin",RU
+SAM,"Samoa",AS WS
+SAR,"Sardegna",IT
+SAS,"Saskatchewan",CA
+SAU,"Saudi Arabia",SA
+SCA,"South Carolina",US
+SCI,"Society Is.",PF
+SCS,"South China Sea",
+SCZ,"Santa Cruz Is.",SB
+SDA,"South Dakota",US
+SEL,"Selvagens",PT
+SEN,"Senegal",SN
+SEY,"Seychelles",SC
+SGE,"South Georgia",GS
+SIC,"Sicilia",MT IT
+SIE,"Sierra Leone",SL
+SIN,"Sinai",EG
+SOA,"South Australia",AU
+SOC,"Socotra",YE
+SOL,"Solomon Is.",PG SB
+SOM,"Somalia",SO
+SPA,"Spain",AD GI ES
+SRL,"Sri Lanka",LK
+SSA,"South Sandwich Is.",GS
+STH,"St.Helena",SH
+SUD,"Sudan",SD SS
+SUL,"Sulawesi",ID
+SUM,"Sumatera",ID
+SUR,"Suriname",SR
+SVA,"Svalbard",
+SWC,"Southwest Caribbean",CO HN NI
+SWE,"Sweden",SE
+SWI,"Switzerland",CH
+SWZ,"Swaziland",SZ
+TAI,"Taiwan",TW
+TAN,"Tanzania",TZ
+TAS,"Tasmania",AU
+TCI,"Turks-Caicos Is.",TC
+TCS,"Transcaucasus",GE AM AZ
+TDC,"Tristan da Cunha",SH
+TEN,"Tennessee",US
+TEX,"Texas",US
+THA,"Thailand",TH
+TKM,"Turkmenistan",TM
+TOG,"Togo",TG
+TOK,"Tokelau-Manihiki",CK AS
+TON,"Tonga",TO
+TRT,"Trinidad-Tobago",TT
+TUA,"Tuamotu",PF
+TUB,"Tubuai Is.",PF
+TUE,"Turkey-in-Europe",TR
+TUN,"Tunisia",TN
+TUR,"Turkey",TR
+TUV,"Tuvalu",TV
+TVA,"Tuva",RU
+TVL,"Northern Provinces",ZA
+TZK,"Tadzhikistan",TJ
+UGA,"Uganda",UG
+UKR,"Ukraine",MD UA
+URU,"Uruguay",UY
+UTA,"Utah",US
+UZB,"Uzbekistan",UZ
+VAN,"Vanuatu",VU
+VEN,"Venezuela",VE
+VER,"Vermont",US
+VIC,"Victoria",AU
+VIE,"Vietnam",VN
+VNA,"Venezuelan Antilles",VE
+VRG,"Virginia",US
+WAK,"Wake I.",UM
+WAL,"Wallis-Futuna Is.",WF
+WAS,"Washington",US
+WAU,"Western Australia",AU
+WDC,"District of Columbia",US
+WHM,"West Himalaya",IN
+WIN,"Windward Is.",BB DM GD LC VC
+WIS,"Wisconsin",US
+WSA,"Western Sahara",EH
+WSB,"West Siberia",RU
+WVA,"West Virginia",US
+WYO,"Wyoming",US
+XMS,"Christmas I.",
+YAK,"Yakutskiya",RU
+YEM,"Yemen",YE
+YUG,"Yugoslavia",BA HR XK MK ME RS SI
+YUK,"Yukon",CA
+ZAI,"Zaire",CD
+ZAM,"Zambia",ZM
+ZIM,"Zimbabwe",ZW

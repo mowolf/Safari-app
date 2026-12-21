@@ -73,6 +73,10 @@ private struct Row {
         sqlite3_column_double(statement, column)
     }
 
+    func optionalInt(_ column: Int32) -> Int? {
+        sqlite3_column_type(statement, column) == SQLITE_NULL ? nil : Int(sqlite3_column_int64(statement, column))
+    }
+
     func optionalDouble(_ column: Int32) -> Double? {
         sqlite3_column_type(statement, column) == SQLITE_NULL ? nil : sqlite3_column_double(statement, column)
     }
@@ -102,6 +106,10 @@ actor AnimalDatabase {
     private let regionObservationsSQL: String
     /// `t.growth_form` in the plant catalog, NULL elsewhere.
     private let growthFormSQL: String
+    /// `rt.introduced` (plants: native 0 / introduced 1, `plant_native_status.py`), NULL elsewhere.
+    private let introducedSQL: String
+    /// Seasons, mushroom features and uses of plants (`plant_trait`); only in the plant catalog.
+    private let hasPlantTraits: Bool
     /// `t.domestic` (domestic animals, `domestic_taxa.py`), 0 in catalogs without it.
     private let domesticSQL: String
     private var domesticIDs: Set<Int>?
@@ -136,6 +144,8 @@ actor AnimalDatabase {
         self.regionObservationsSQL = regionTaxonColumns.contains("observation_count") ? "rt.observation_count" : "0"
         self.growthFormSQL = taxonColumns.contains("growth_form") ? "t.growth_form" : "NULL"
         self.domesticSQL = taxonColumns.contains("domestic") ? "t.domestic" : "0"
+        self.introducedSQL = regionTaxonColumns.contains("introduced") ? "rt.introduced" : "NULL"
+        self.hasPlantTraits = !Self.columns(of: "plant_trait", in: connection).isEmpty
         let traitTableColumns = Self.columns(of: "taxon_trait", in: connection)
         self.hasTraits = !traitTableColumns.isEmpty
         self.hasPlumageVariants = !Self.columns(of: "taxon_plumage", in: connection).isEmpty
@@ -206,7 +216,7 @@ actor AnimalDatabase {
     func animals(in regionID: String) throws -> [Animal] {
         if regionID == Region.worldID { return try allAnimals() }
         return try query("""
-            SELECT \(animalColumns), \(regionObservationsSQL)
+            SELECT \(animalColumns), \(regionObservationsSQL), \(introducedSQL)
             FROM region r
             JOIN region_taxon rt ON rt.region_key = r.key
             JOIN taxon t ON t.id = rt.taxon_id
@@ -216,6 +226,7 @@ actor AnimalDatabase {
             """, bindings: [.text(regionID), .text(languageCode)]) { row in
             var animal = Self.animal(row)
             animal.regionObservationCount = row.int(18)
+            animal.nativeStatus = row.optionalInt(19).flatMap(NativeStatus.init(rawValue:))
             return animal
         }
     }
@@ -375,6 +386,47 @@ actor AnimalDatabase {
             }.compactMap { $0 }
         }
         return traits
+    }
+
+    /// Seasons, mushroom features and uses of a plant or fungus (nil for animals and plants
+    /// without any).
+    func plantTraits(for taxonID: Int) throws -> PlantTraits? {
+        guard hasPlantTraits else { return nil }
+        return try query("""
+            SELECT flowering, fruiting, season_hemisphere, hymenium, cap, attachment, stipe, spore_print,
+                   ecology, edibility, uses, sources
+            FROM plant_trait WHERE taxon_id = ?1
+            """, bindings: [.int(taxonID)]) { row in
+            PlantTraits(
+                flowering: PlantTraits.months(row.text(0)),
+                fruiting: PlantTraits.months(row.text(1)),
+                southernHemisphere: row.text(2) == "S",
+                hymenium: AnimalTraits.list(row.text(3)),
+                capShapes: AnimalTraits.list(row.text(4)),
+                attachment: AnimalTraits.list(row.text(5)),
+                stipe: AnimalTraits.list(row.text(6)),
+                sporePrint: AnimalTraits.list(row.text(7)),
+                ecology: AnimalTraits.list(row.text(8)),
+                edibility: AnimalTraits.list(row.text(9)),
+                uses: AnimalTraits.list(row.text(10)),
+                sources: row.text(11)?.split(separator: ",").map(String.init) ?? []
+            )
+        }.first
+    }
+
+    /// Where a plant is native or introduced, by region id ("country:DE": .native); empty
+    /// for catalogs without the WCVP status and for taxa without a record.
+    func nativeStatuses(for taxonID: Int) throws -> [String: NativeStatus] {
+        guard introducedSQL != "NULL" else { return [:] }
+        let rows = try query("""
+            SELECT r.id, rt.introduced FROM region_taxon rt JOIN region r ON r.key = rt.region_key
+            WHERE rt.taxon_id = ?1 AND rt.introduced IS NOT NULL
+            """, bindings: [.int(taxonID)]) { row in
+            (row.string(0), row.optionalInt(1).flatMap(NativeStatus.init(rawValue:)))
+        }
+        var result: [String: NativeStatus] = [:]
+        for (id, status) in rows { if let status { result[id] = status } }
+        return result
     }
 
     /// The first recording the licence policy allows for every animal that has one, for the

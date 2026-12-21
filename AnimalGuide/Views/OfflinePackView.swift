@@ -26,6 +26,7 @@ struct OfflinePackView: View {
             let copy = RegionCatalog(regions: catalog.regions)
             await copy.load(using: library)
             copy.endemicOnly = catalog.endemicOnly
+            copy.hideIntroduced = catalog.hideIntroduced
             copy.traitFilters = catalog.traitFilters
             if let point = catalog.locationFilter?.point { copy.filter(at: point) }
             packCatalog = copy
@@ -179,6 +180,7 @@ struct OfflinePackForm: View {
         withAnimation {
             catalog.listGroupFilter = nil
             catalog.endemicOnly = false
+            catalog.hideIntroduced = false
             catalog.traitFilters = BrowseTraitFilters()
             if catalog.locationFilter != nil { catalog.clearLocationFilter() }
         }

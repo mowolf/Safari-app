@@ -18,6 +18,9 @@ struct AnimalDetailView: View {
     @State private var countries: [Region] = []
     @State private var range: RangeMap?
     @State private var traits: AnimalTraits?
+    /// Plants and fungi: seasons, mushroom features, uses, and where it is native.
+    @State private var plantTraits: PlantTraits?
+    @State private var nativeStatuses: [String: NativeStatus] = [:]
     /// Recordings from the bundled catalog; the section only appears for animals that have some.
     @State private var sounds: TaxonSounds?
     @State private var soundsTaxonID: Int?
@@ -61,6 +64,9 @@ struct AnimalDetailView: View {
                         .screenshotScrollTarget("facts")
                     if let traits, !traits.isEmpty {
                         AnimalTraitsSection(animal: animal, traits: traits)
+                    }
+                    if PlantTraitsSection.hasContent(traits: plantTraits, statuses: nativeStatuses) {
+                        PlantTraitsSection(animal: animal, traits: plantTraits, statuses: nativeStatuses)
                     }
                     AnimalTagsRow(animal: animal)
                     sightingsCard
@@ -138,6 +144,8 @@ struct AnimalDetailView: View {
             let loadedCountries = (try? await library.countries(for: animal)) ?? []
             let loadedRange = try? await library.range(for: animal)
             let loadedTraits = try? await library.traits(for: animal)
+            let loadedPlantTraits = try? await library.plantTraits(for: animal)
+            let loadedStatuses = (try? await library.nativeStatuses(for: animal)) ?? [:]
             let loadedSounds = try? await library.sounds(for: animal)
             let loadedNames = (try? await library.names(for: animal)) ?? [:]
             let loadedVariants = (try? await library.nameVariants(for: animal)) ?? [:]
@@ -147,6 +155,8 @@ struct AnimalDetailView: View {
             countries = loadedCountries
             range = loadedRange
             traits = loadedTraits
+            plantTraits = loadedPlantTraits
+            nativeStatuses = loadedStatuses
             sounds = loadedSounds
             soundsTaxonID = animal.id
             names = loadedNames
@@ -449,6 +459,12 @@ struct AnimalDetailView: View {
             .font(.subheadline)
             if let traits, !traits.isEmpty {
                 Text(AnimalTraitsSection.sourceNote(for: traits))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+            }
+            if let note = PlantTraitsSection.sourceNote(traits: plantTraits, hasNativeStatus: !nativeStatuses.isEmpty) {
+                Text(note)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.top, 4)

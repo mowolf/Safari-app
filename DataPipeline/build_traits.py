@@ -38,6 +38,7 @@ import numpy as np
 from aquatic_biomes import apply_aquatic_biomes
 from bird_lifestyle import apply_bird_lifestyle
 from bird_plumage import apply_plumage
+from land_sea import apply_land_sea
 from leptraits import apply_wingspans
 from supplemental_traits import apply_supplemental_traits
 
@@ -1244,6 +1245,9 @@ def main() -> None:
     log(f"  AVONET primary lifestyle first: {apply_bird_lifestyle(con):,} birds")
     ranges_con = sqlite3.connect(args.ranges)
     log(f"  Biomes of fully aquatic animals: {dict(apply_aquatic_biomes(con, ranges=ranges_con))}")
+    # Land animals' maps to land plus a coastal band, sea animals' maps off the land.
+    land_sea = apply_land_sea(con, ranges_con, raster, here / ".cache" / "ne_10m_admin_0_countries.zip", args.jobs)
+    log(f"  Land and sea ranges: {dict(land_sea)}")
     ranges_con.execute("VACUUM")
     ranges_con.close()
     con.execute("DROP TABLE IF EXISTS taxon_note")

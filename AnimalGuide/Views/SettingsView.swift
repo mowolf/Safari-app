@@ -126,6 +126,13 @@ struct SettingsView: View {
             Link("Natural Earth country borders", destination: URL(string: "https://www.naturalearthdata.com")!)
             Link("Plant growth forms: World Checklist of Vascular Plants (Kew, CC BY 4.0)",
                  destination: URL(string: "https://powo.science.kew.org")!)
+            Link("Native and introduced plants: WCVP distributions (Kew, CC BY 4.0)",
+                 destination: URL(string: "https://doi.org/10.1038/s41597-021-00997-6")!)
+            Link("Mushroom features: Wikipedia mycomorphbox (CC BY-SA 4.0)",
+                 destination: URL(string: "https://en.wikipedia.org/wiki/Template:Mycomorphbox")!)
+            Link("Flowering and mushroom seasons: iNaturalist observations",
+                 destination: URL(string: "https://www.inaturalist.org/observations")!)
+            Link("Plant uses: Wikidata (CC0)", destination: URL(string: "https://www.wikidata.org")!)
             Link("Photo identification: BioCLIP 2 (Imageomics, MIT License)",
                  destination: URL(string: "https://huggingface.co/imageomics/bioclip-2")!)
         } header: {

@@ -14,6 +14,10 @@ final class RegionCatalog {
     /// Show only animals endemic to (one of) the selected regions (applies to every level).
     var endemicOnly = false
     private(set) var endemicCount = 0
+    /// Plants: hide those brought to the selected regions by people (WCVP's introduced
+    /// records; plants without a record stay).
+    var hideIntroduced = false
+    private(set) var introducedCount = 0
     /// Group and habitat chosen in the species lists; kept while the regions stay selected,
     /// so a list opened again (or returned to) shows the same animals.
     var listGroupFilter: AnimalGroup?
@@ -57,6 +61,7 @@ final class RegionCatalog {
     private struct CacheKey: Hashable {
         let node: BrowseNode
         let endemicOnly: Bool
+        var hideIntroduced = false
         let applyingTraits: Bool
         var order: AnimalOrder = .observations
     }
@@ -108,6 +113,7 @@ final class RegionCatalog {
                 for animal in try await library.animals(in: region) {
                     if var existing = merged[animal.id] {
                         existing.regionObservationCount += animal.regionObservationCount
+                        existing.nativeStatus = NativeStatus.merged(existing.nativeStatus, animal.nativeStatus)
                         merged[animal.id] = existing
                     } else {
                         merged[animal.id] = animal
@@ -125,6 +131,7 @@ final class RegionCatalog {
                 return $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
             }
             endemicCount = animals.lazy.filter { self.isEndemic($0) }.count
+            introducedCount = animals.lazy.filter { $0.nativeStatus == .introduced }.count
             groupCounts = animals.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
             nameVariants = await library.searchableNameVariants()
             clearCaches()
@@ -139,12 +146,13 @@ final class RegionCatalog {
     func animals(in node: BrowseNode, applyingTraits: Bool = true) -> [Animal] {
         let atLocation = locationFilter?.taxonIDs
         let matchTraits = applyingTraits && !traitFilters.isEmpty && traitsLoaded
-        if node == .root && !endemicOnly && atLocation == nil && !matchTraits && searchQuery.isEmpty { return animals }
+        if node == .root && !endemicOnly && !hideIntroduced && atLocation == nil && !matchTraits && searchQuery.isEmpty { return animals }
         let key = cacheKey(node, applyingTraits: applyingTraits)
         if let cached = nodeCache[key] { return cached }
         let matchesSearch = searchQuery.isEmpty ? nil : searchMatcher(searchQuery)
         let result = animals.filter {
             node.matches($0) && (!endemicOnly || isEndemic($0)) && (atLocation?.contains($0.id) ?? true)
+                && (!hideIntroduced || $0.nativeStatus != .introduced)
                 && (!matchTraits || traitFilters.matches(group: $0.group, traits: traits[$0.id]))
                 && (matchesSearch?($0) ?? true)
         }
@@ -260,7 +268,7 @@ final class RegionCatalog {
     }
 
     private func cacheKey(_ node: BrowseNode, applyingTraits: Bool) -> CacheKey {
-        CacheKey(node: node, endemicOnly: endemicOnly,
+        CacheKey(node: node, endemicOnly: endemicOnly, hideIntroduced: hideIntroduced,
                  applyingTraits: applyingTraits && !traitFilters.isEmpty && traitsLoaded)
     }
 

@@ -99,6 +99,14 @@ final class AnimalLibrary {
         try await database?.traits(for: animal.id)
     }
 
+    func plantTraits(for animal: Animal) async throws -> PlantTraits? {
+        try await database?.plantTraits(for: animal.id)
+    }
+
+    func nativeStatuses(for animal: Animal) async throws -> [String: NativeStatus] {
+        try await database?.nativeStatuses(for: animal.id) ?? [:]
+    }
+
     /// The animal's common names in every language the catalog has, by language code.
     func names(for animal: Animal) async throws -> [String: String] {
         try await database?.names(for: animal.id) ?? [:]
