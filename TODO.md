@@ -51,10 +51,6 @@ sighting notes and photos, photo identification, domestic animals.
 
 ## Code
 
-- **Review notes (Dec 2026), not fixed yet.**
-  - Explore's search results ignore *Hide Seen* and *Only With Common Names*, which the
-    species lists and finder results apply.
-
 - **Native Mac app.** The Mac currently runs the iPad app. A Mac Catalyst build would get a real Mac
   window, menus and alternate icons, but needs its own archive and upload in the TestFlight workflow.
 

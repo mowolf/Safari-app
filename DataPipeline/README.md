@@ -452,7 +452,7 @@ to the Natural Earth land (the country polygons; the big lakes are inside them) 
 mangroves and islets too small for the 1:10m coastline stay in). Marine and coastal taxa
 stay as they are: groups other than mammals, birds, reptiles, amphibians, insects and
 arachnids (except land snails, millipedes, centipedes, springtails and earthworms), taxa
-with a sea, coast or reef habitat, and marine groups such as whales, seals, sea turtles,
+with a sea or reef habitat (shore animals with only a "coast" habitat are clipped: the strip keeps the shore), and marine groups such as whales, seals, sea turtles,
 sea snakes, seabirds, waders and waterfowl, and seagrasses (`MARINE_TAXA`). For animals the
 Antarctic continent is cut as well: ranges closed through the South Pole covered it.
 Clipped shapes keep small islands, and their coastlines are simplified by less than the
@@ -467,6 +467,19 @@ change. Run it after `update_ranges.py` and before the biomes are measured:
 
 The country lists (`region_taxon`) are not recomputed: they came from the unclipped shapes
 and observations, and clipping only removes sea.
+
+### Antarctica (`antarctica_taxa.py`)
+
+Antarctica has no iNaturalist place, so the per-country observation step never covered it,
+and the range maps alone had listed Arctic seabirds, seals and house flies there (shapes
+closed through a pole). `antarctica_taxa.py` makes the Antarctica rows of `region_taxon`
+(country AQ, its subregion and continent) the species with at least 3 verifiable
+iNaturalist observations south of 60° S, for animals 92 species: penguins, Antarctic seals
+and whales, petrels and albatrosses, krill and the shallow-water sea floor. Run it after
+`build_database.py` / `domestic_taxa.py`:
+
+    python3 antarctica_taxa.py ../AnimalGuide/Resources/AnimalGuide.sqlite
+    python3 antarctica_taxa.py ../AnimalGuide/Resources/PlantGuide.sqlite
 
 ### Domestic animals (`domestic_taxa.py`)
 

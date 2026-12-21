@@ -20,7 +20,9 @@ Not clipped (conservative: when unsure, the shape stays as it is):
 - every group not listed in LAND_GROUPS (fish, most molluscs, crustaceans, corals …); of
   those only land snails, millipedes, centipedes, springtails, velvet worms and earthworms
   are clipped;
-- taxa whose habitats (taxon_trait.habitats) include sea, coast or reef;
+- taxa whose habitats (taxon_trait.habitats) include sea or reef (shore animals with a
+  "coast" habitat, such as the stable fly or flying foxes, are clipped: the strip keeps
+  their shore);
 - marine groups in MARINE_TAXA (whales, seals, sea otters, polar bear, sirenians, sea
   turtles, sea snakes, marine iguana, saltwater crocodile, seabirds, shorebirds, ducks and
   geese, grebes, loons, sea skaters, marine mites; seagrasses for plants);
@@ -72,7 +74,7 @@ LAND_TAXA = {
     ("class", "Udeonychophora"), ("class", "Onychophora"),   # velvet worms
     ("order", "Crassiclitellata"),      # earthworms
 }
-MARINE_HABITATS = {"sea", "coast", "reef"}
+MARINE_HABITATS = {"sea", "reef"}
 MARINE_TAXA = {
     # Mammals
     ("family", "Balaenidae"), ("family", "Balaenopteridae"), ("family", "Eschrichtiidae"),
@@ -193,7 +195,7 @@ def land_taxa(kingdom: str, catalog: sqlite3.Connection) -> tuple[set[int], Coun
         elif ranks & MARINE_TAXA:
             skipped["marine group"] += 1
         elif set((habitats.get(tid) or "").split(",")) & MARINE_HABITATS:
-            skipped["sea, coast or reef habitat"] += 1
+            skipped["sea or reef habitat"] += 1
         else:
             keep.add(tid)
     return keep, skipped
