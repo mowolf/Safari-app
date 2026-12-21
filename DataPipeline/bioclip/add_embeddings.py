@@ -11,6 +11,13 @@ TreeOfLife embedding):
     python3 add_embeddings.py ../../AnimalGuide/Resources/AnimalGuide.sqlite \
         ../../AnimalGuide/Resources/AnimalEmbeddings.bin --domestic
     python3 add_embeddings.py <catalog> <table> --ids 118552 47144
+
+After a catalog rebuild (new iNaturalist ids from splits and renames), --sync encodes
+every catalog taxon the table lacks, drops rows of taxa no longer in the catalog and
+takes the observation counts from the catalog:
+
+    python3 add_embeddings.py ../../AnimalGuide/Resources/PlantGuide.sqlite \
+        ../../AnimalGuide/Resources/PlantEmbeddings.bin --sync
 """
 import argparse, sqlite3, struct, sys
 from pathlib import Path
@@ -18,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import catalog_taxa, encode_texts, load_model, prompt_name, TEMPLATES
+from common import catalog_taxa, encode_texts, kingdom_for_group, load_model, prompt_name, TEMPLATES
 from export_table import write
 
 
@@ -43,19 +50,32 @@ def main():
     which = p.add_mutually_exclusive_group(required=True)
     which.add_argument("--domestic", action="store_true", help="every taxon with taxon.domestic = 1")
     which.add_argument("--ids", type=int, nargs="+")
+    which.add_argument("--sync", action="store_true",
+                       help="add the catalog taxa the table lacks and drop rows of taxa not in the catalog")
     a = p.parse_args()
 
+    proj, old_ids, obs, scales, q = read_table(a.table)
+    # As in make_embeddings.py: the prompt names the kingdom (plants, fungi, lichens too).
+    catalog = catalog_taxa(a.catalog, kingdom_for_group)
     ids = set(a.ids or [])
     if a.domestic:
         ids = {tid for (tid,) in sqlite3.connect(a.catalog).execute("SELECT id FROM taxon WHERE domestic = 1")}
-    taxa = [t for t in catalog_taxa(a.catalog) if t[0] in ids]
+    if a.sync:
+        catalog_ids = {t[0] for t in catalog}
+        present = np.isin(old_ids, list(catalog_ids))
+        print(f"dropping {(~present).sum()} rows of taxa not in {a.catalog.name}")
+        old_ids, obs, scales, q = old_ids[present], obs[present], scales[present], q[present]
+        counts = {t[0]: t[4] or 0 for t in catalog}
+        obs = np.array([min(counts[int(t)], 2**32 - 1) for t in old_ids], np.uint32)
+        ids = catalog_ids - set(old_ids.tolist())
+    taxa = [t for t in catalog if t[0] in ids]
     missing = ids - {t[0] for t in taxa}
     if missing:
         raise SystemExit(f"not in {a.catalog.name}: {sorted(missing)}")
+    print(f"encoding {len(taxa)} taxa")
     model, tokenizer = load_model()
     emb = encode_texts(model, tokenizer, [prompt_name(tax, common) for _, tax, common, _, _ in taxa], TEMPLATES)
 
-    proj, old_ids, obs, scales, q = read_table(a.table)
     rows = emb @ proj if proj is not None else emb
     rows /= np.linalg.norm(rows, axis=1, keepdims=True)
     new_scales = np.abs(rows).max(axis=1) / 127.0

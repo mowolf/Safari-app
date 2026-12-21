@@ -141,6 +141,9 @@ def add_domestic_taxa(catalog: Path, domestic: Path, cache: Path, min_observatio
     db = sqlite3.connect(catalog)
     if "domestic" not in {row[1] for row in db.execute("PRAGMA table_info(taxon)")}:
         db.execute(SCHEMA_COLUMN)
+    # A fresh build_database.py catalog has no taxon_wiki yet (build_links.py creates it).
+    db.execute("CREATE TABLE IF NOT EXISTS taxon_wiki (taxon_id INTEGER NOT NULL, language TEXT NOT NULL, "
+               "title TEXT NOT NULL, PRIMARY KEY (taxon_id, language)) WITHOUT ROWID")
     regions = [dict(zip(("key", "id", "name", "label_lat", "label_lon", "continent", "subregion"), row))
                for row in db.execute("SELECT key, id, name, label_lat, label_lon, continent, subregion "
                                      "FROM region WHERE kind = 'country'")]
@@ -197,6 +200,9 @@ def add_domestic_taxa(catalog: Path, domestic: Path, cache: Path, min_observatio
 
     # Names in every language, and the other names as variants.
     names_db = sqlite3.connect(companion_path(catalog, "AnimalNames.sqlite"))
+    # ... nor vernacular_variant (vernacular_names.py creates it).
+    names_db.execute("CREATE TABLE IF NOT EXISTS vernacular_variant (taxon_id INTEGER NOT NULL, language TEXT NOT NULL, "
+                     "position INTEGER NOT NULL, name TEXT NOT NULL, PRIMARY KEY (taxon_id, language, position)) WITHOUT ROWID")
     names_db.execute(f"DELETE FROM vernacular_name WHERE taxon_id IN ({marks})", ids)
     names_db.execute(f"DELETE FROM vernacular_variant WHERE taxon_id IN ({marks})", ids)
     preferred, variants = [], []

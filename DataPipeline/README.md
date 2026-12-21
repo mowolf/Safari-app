@@ -429,11 +429,22 @@ Domestic animals (cat, dog, cattle, chicken, feral pigeon … listed in
 them. Their range maps follow people, so `build_database.py` sets them aside and calls
 `domestic_taxa.py` at the end: countries come from iNaturalist observations with captive
 ones included, there is no range map, and names and Wikipedia titles come from the
-iNaturalist API and Wikidata. It also runs on an existing catalog:
+iNaturalist API and Wikidata. `build_links.py` and `vernacular_names.py` rebuild the
+Wikipedia titles and name variants, and `update_ranges.py` writes maps for every taxon,
+so after a full rebuild run it once more at the end (after those three). It also runs on
+an existing catalog:
 
     python3 domestic_taxa.py ../AnimalGuide/Resources/AnimalGuide.sqlite
     cd bioclip && python3 add_embeddings.py ../../AnimalGuide/Resources/AnimalGuide.sqlite \
         ../../AnimalGuide/Resources/AnimalEmbeddings.bin --domestic
+
+After a full rebuild, bring the photo-ID embedding tables in line with the new catalogs
+(new ids from taxonomy splits and renames get encoded, removed ones are dropped):
+
+    cd bioclip && python3 add_embeddings.py ../../AnimalGuide/Resources/AnimalGuide.sqlite \
+        ../../AnimalGuide/Resources/AnimalEmbeddings.bin --sync
+    python3 add_embeddings.py ../../AnimalGuide/Resources/PlantGuide.sqlite \
+        ../../AnimalGuide/Resources/PlantEmbeddings.bin --sync
 
 ## More sources worth adding
 
