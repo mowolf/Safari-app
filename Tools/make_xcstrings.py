@@ -460,6 +460,49 @@ de = {
    "Das Bestimmungsmodell ist in dieser Version der App nicht enthalten.",
  "The species list for identification is missing.": "Die Artenliste für die Bestimmung fehlt.",
  "The photo could not be read.": "Das Foto konnte nicht gelesen werden.",
+
+ # Plant and fungus traits (PlantTraits.swift, PlantTraitsSection.swift)
+ "Origin": "Herkunft", "Native to %@": "Heimisch in %@", "Introduced in %@": "Eingeführt in %@",
+ "Hide Introduced Plants": "Eingeführte Pflanzen ausblenden",
+ "Without introduced plants": "Ohne eingeführte Pflanzen",
+ "Plant facts: %@.": "Pflanzenangaben: %@.",
+ "Native and introduced plants: WCVP distributions (Kew, CC BY 4.0)":
+   "Heimische und eingeführte Pflanzen: WCVP-Verbreitung (Kew, CC BY 4.0)",
+ "Mushroom features: Wikipedia mycomorphbox (CC BY-SA 4.0)": "Pilzmerkmale: Wikipedia-Mycomorphbox (CC BY-SA 4.0)",
+ "Flowering and mushroom seasons: iNaturalist observations": "Blüte- und Pilzzeiten: Beobachtungen auf iNaturalist",
+ "Plant uses: Wikidata (CC0)": "Nutzung von Pflanzen: Wikidata (CC0)",
+ "All year": "Ganzjährig", "Flowers": "Blüte", "Fruits and Seeds": "Früchte und Samen", "Mushroom Season": "Pilzzeit",
+ "Northern Hemisphere, from iNaturalist observations": "Nordhalbkugel, nach Beobachtungen auf iNaturalist",
+ "Southern Hemisphere, from iNaturalist observations": "Südhalbkugel, nach Beobachtungen auf iNaturalist",
+ "Underside": "Unterseite", "Cap": "Hut", "Gill Attachment": "Lamellenansatz", "Stem": "Stiel",
+ "Spore Print": "Sporenpulver", "Used For": "Genutzt als", "Edibility": "Essbarkeit",
+ "Gills": "Lamellen", "Pores": "Röhren", "Teeth or spines": "Stacheln", "Ridges": "Leisten",
+ "Smooth underside": "Glatte Unterseite", "Spores inside (gleba)": "Sporen im Inneren (Gleba)",
+ "Bell-shaped": "Glockenförmig", "Conical": "Kegelförmig", "Convex": "Gewölbt", "Depressed": "Vertieft",
+ "Flat": "Flach", "Funnel-shaped": "Trichterförmig", "Offset (stem at the side)": "Seitlich gestielt",
+ "Egg-shaped": "Eiförmig", "Navel-shaped": "Genabelt", "With a central bump": "Mit Buckel",
+ "No distinct cap": "Kein deutlicher Hut",
+ "Free from the stem": "Frei", "Broadly attached": "Breit angewachsen", "Narrowly attached": "Schmal angewachsen",
+ "Running down the stem": "Herablaufend", "Running slightly down the stem": "Leicht herablaufend",
+ "Notched at the stem": "Ausgebuchtet", "Pulling away from the stem": "Sich vom Stiel lösend",
+ "Ring": "Ring", "Volva (cup at the base)": "Volva (Scheide an der Basis)", "Cobweb veil": "Schleier (Cortina)",
+ "Bare stem": "Nackter Stiel", "No stem": "Kein Stiel",
+ "Cream": "Cremefarben", "Buff": "Lederfarben", "Ochre": "Ocker", "Tan": "Hellbraun", "Salmon": "Lachsrosa",
+ "Olive": "Oliv", "Olive-brown": "Olivbraun", "Blackish brown": "Schwarzbraun", "Reddish brown": "Rotbraun",
+ "Pinkish brown": "Rosabraun", "Yellow-orange": "Gelborange", "Purple-black": "Violettschwarz",
+ "Purple-brown": "Violettbraun", "Yellow-brown": "Gelbbraun",
+ "Mycorrhizal (lives with tree roots)": "Mykorrhiza (lebt mit Baumwurzeln)",
+ "Saprotrophic (feeds on dead matter)": "Saprobiont (zersetzt totes Material)", "Parasitic": "Parasitisch",
+ "Choice edible": "Sehr guter Speisepilz", "Edible": "Essbar", "Edible but unpalatable": "Essbar, aber nicht schmackhaft",
+ "Inedible": "Ungenießbar", "Not recommended": "Nicht empfohlen",
+ "Can cause allergic reactions": "Kann allergische Reaktionen auslösen", "Unknown edibility": "Essbarkeit unbekannt",
+ "Psychoactive": "Psychoaktiv", "Poisonous": "Giftig", "Deadly poisonous": "Tödlich giftig",
+ "Never eat a wild mushroom because of this app. Many edible mushrooms have deadly look-alikes; only an expert who sees the mushroom can tell.":
+   "Iss nie einen wilden Pilz wegen dieser App. Viele Speisepilze haben tödliche Doppelgänger; nur Fachleute, die den Pilz sehen, können sie unterscheiden.",
+ "Vegetable": "Gemüse", "Nuts": "Nüsse", "Grain": "Getreide", "Pulses": "Hülsenfrüchte", "Spice": "Gewürz",
+ "Herb": "Kraut", "Drinks": "Getränke", "Oil": "Öl", "Sugar or sweetener": "Zucker oder Süßungsmittel",
+ "Edible mushroom": "Speisepilz", "Medicine": "Heilmittel", "Wood": "Holz", "Fibre": "Fasern", "Dye": "Farbstoff",
+ "Resin or rubber": "Harz oder Kautschuk",
 }
 # key: (en one, en other, de one, de other)
 plurals = {
@@ -491,6 +534,9 @@ plurals = {
  "%lld plants live nowhere else": ("%lld plant lives nowhere else", "%lld plants live nowhere else",
                                    "%lld Pflanze wächst nur hier", "%lld Pflanzen wachsen nur hier"),
  "Show %lld Plants": ("Show %lld Plant", "Show %lld Plants", "%lld Pflanze zeigen", "%lld Pflanzen zeigen"),
+ "%lld plants here were brought by people": ("%lld plant here was brought by people", "%lld plants here were brought by people",
+                                             "%lld Pflanze hier wurde vom Menschen eingeführt",
+                                             "%lld Pflanzen hier wurden vom Menschen eingeführt"),
 }
 def unit(v): return {"stringUnit": {"state": "translated", "value": v}}
 strings = {k: {"localizations": {"de": unit(v)}} for k, v in de.items()}

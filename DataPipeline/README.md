@@ -23,7 +23,20 @@ python3 build_database.py --kingdom plants          # PlantGuide.sqlite, PlantRa
 python3 build_links.py --database ../AnimalGuide/Resources/PlantGuide.sqlite --links plant_taxon_links.csv.gz
 python3 vernacular_names.py ../AnimalGuide/Resources/PlantGuide.sqlite
 python3 plant_growth_forms.py ../AnimalGuide/Resources/PlantGuide.sqlite   # WCVP life forms -> taxon.growth_form
+python3 plant_native_status.py ../AnimalGuide/Resources/PlantGuide.sqlite  # WCVP distributions -> region_taxon.introduced
+python3 fungus_traits.py ../AnimalGuide/Resources/PlantGuide.sqlite        # Wikipedia mycomorphbox -> plant_trait
+python3 plant_uses.py ../AnimalGuide/Resources/PlantGuide.sqlite           # Wikidata products -> plant_trait.uses
+python3 plant_phenology.py ../AnimalGuide/Resources/PlantGuide.sqlite      # iNaturalist months -> plant_trait seasons
 ```
+
+The last four fill the plant facts on a plant's page (see each script's docstring):
+`region_taxon.introduced` (0 native, 1 introduced, NULL unknown; vascular plants only, used by
+*Hide Introduced Plants* and "Native to …") and the `plant_trait` table (`plant_traits.py`):
+flowering and fruiting months (species with ≥ 2,000 observations; fungi: months they are
+observed), mushroom features and edibility from the mycomorphbox, and uses from Wikidata.
+Each script only rewrites its own columns. Wikipedia and iNaturalist answers are cached in
+`.cache/wikipedia_raw/` and `.cache/phenology/`; `--fetch-only` / `--cached-only` let a long
+fetch run while the catalog is written from what is cached.
 
 It reads the `Plantae` and `Fungi` range collections, keeps taxa of those two kingdoms and
 fetches per-country observation counts below Plantae (47126) and Fungi (47170), cached in
@@ -32,7 +45,7 @@ range collection: `FloweringPlants` (Magnoliopsida, Liliopsida), `Conifers` (Pin
 other gymnosperm classes), `Ferns` (Polypodiopsida, Lycopodiopsida), `Mosses` (mosses,
 liverworts, hornworts), `Lichens` (the lichen-forming fungal classes and orders, see
 `LICHEN_CLASSES`) and `Fungi`. Algae (green and red algae, charophytes) are left out. There is
-no domestic list, traits or recordings for plants yet.
+no domestic list or recordings for plants yet.
 
 ## Steps
 

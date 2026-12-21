@@ -501,6 +501,46 @@
         }
       }
     },
+    "%lld plants here were brought by people": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld plant here was brought by people"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld plants here were brought by people"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pflanze hier wurde vom Menschen eingeführt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pflanzen hier wurden vom Menschen eingeführt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld plants live nowhere else": {
       "localizations": {
         "en": {
@@ -1142,6 +1182,16 @@
         }
       }
     },
+    "All year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzjährig"
+          }
+        }
+      }
+    },
     "Allow Animal Guide to read your photos in Settings to find your photos of animals and plants, or pick from all photos.": {
       "localizations": {
         "de": {
@@ -1555,12 +1605,32 @@
         }
       }
     },
+    "Bare stem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nackter Stiel"
+          }
+        }
+      }
+    },
     "Bear": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bär"
+          }
+        }
+      }
+    },
+    "Bell-shaped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glockenförmig"
           }
         }
       }
@@ -1645,6 +1715,16 @@
         }
       }
     },
+    "Blackish brown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwarzbraun"
+          }
+        }
+      }
+    },
     "Blood": {
       "localizations": {
         "de": {
@@ -1715,6 +1795,16 @@
         }
       }
     },
+    "Broadly attached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breit angewachsen"
+          }
+        }
+      }
+    },
     "Brown": {
       "localizations": {
         "de": {
@@ -1731,6 +1821,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stöbere durch Säugetiere, Vögel, Reptilien und mehr, die am häufigsten beobachteten zuerst"
+          }
+        }
+      }
+    },
+    "Buff": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lederfarben"
           }
         }
       }
@@ -1815,6 +1915,16 @@
         }
       }
     },
+    "Can cause allergic reactions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kann allergische Reaktionen auslösen"
+          }
+        }
+      }
+    },
     "Can sting": {
       "localizations": {
         "de": {
@@ -1831,6 +1941,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Cap": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hut"
           }
         }
       }
@@ -1944,6 +2064,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schimpanse"
+          }
+        }
+      }
+    },
+    "Choice edible": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr guter Speisepilz"
           }
         }
       }
@@ -2138,6 +2268,16 @@
         }
       }
     },
+    "Cobweb veil": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schleier (Cortina)"
+          }
+        }
+      }
+    },
     "Colour": {
       "localizations": {
         "de": {
@@ -2188,6 +2328,16 @@
         }
       }
     },
+    "Conical": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kegelförmig"
+          }
+        }
+      }
+    },
     "Conifer forest": {
       "localizations": {
         "de": {
@@ -2234,6 +2384,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weiter"
+          }
+        }
+      }
+    },
+    "Convex": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewölbt"
           }
         }
       }
@@ -2328,6 +2488,16 @@
         }
       }
     },
+    "Cream": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cremefarben"
+          }
+        }
+      }
+    },
     "Critically Endangered": {
       "localizations": {
         "de": {
@@ -2408,6 +2578,16 @@
         }
       }
     },
+    "Deadly poisonous": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tödlich giftig"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "de": {
@@ -2484,6 +2664,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dichte Vegetation"
+          }
+        }
+      }
+    },
+    "Depressed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertieft"
           }
         }
       }
@@ -2688,6 +2878,16 @@
         }
       }
     },
+    "Drinks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getränke"
+          }
+        }
+      }
+    },
     "Dry": {
       "localizations": {
         "de": {
@@ -2714,6 +2914,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dung und verrottende Stoffe"
+          }
+        }
+      }
+    },
+    "Dye": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farbstoff"
           }
         }
       }
@@ -2757,6 +2967,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nahrung"
+          }
+        }
+      }
+    },
+    "Edibility": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essbarkeit"
+          }
+        }
+      }
+    },
+    "Edible": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essbar"
+          }
+        }
+      }
+    },
+    "Edible but unpalatable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essbar, aber nicht schmackhaft"
+          }
+        }
+      }
+    },
+    "Edible mushroom": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speisepilz"
           }
         }
       }
@@ -2827,6 +3077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ei, Nymphe, erwachsenes Tier"
+          }
+        }
+      }
+    },
+    "Egg-shaped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eiförmig"
           }
         }
       }
@@ -3082,6 +3342,16 @@
         }
       }
     },
+    "Fibre": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasern"
+          }
+        }
+      }
+    },
     "Filled in with the features of %@. Animals that live in %@ are ranked by how well they match; change or remove features to widen the search.": {
       "localizations": {
         "de": {
@@ -3182,6 +3452,16 @@
         }
       }
     },
+    "Flat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flach"
+          }
+        }
+      }
+    },
     "Flooded grassland": {
       "localizations": {
         "de": {
@@ -3198,6 +3478,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blütenpflanzen"
+          }
+        }
+      }
+    },
+    "Flowering and mushroom seasons: iNaturalist observations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blüte- und Pilzzeiten: Beobachtungen auf iNaturalist"
+          }
+        }
+      }
+    },
+    "Flowers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blüte"
           }
         }
       }
@@ -3272,6 +3572,16 @@
         }
       }
     },
+    "Free from the stem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frei"
+          }
+        }
+      }
+    },
     "Fruit": {
       "localizations": {
         "de": {
@@ -3282,12 +3592,32 @@
         }
       }
     },
+    "Fruits and Seeds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Früchte und Samen"
+          }
+        }
+      }
+    },
     "Fungi": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Pilze"
+          }
+        }
+      }
+    },
+    "Funnel-shaped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trichterförmig"
           }
         }
       }
@@ -3322,6 +3652,26 @@
         }
       }
     },
+    "Gill Attachment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lamellenansatz"
+          }
+        }
+      }
+    },
+    "Gills": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lamellen"
+          }
+        }
+      }
+    },
     "Gives birth to live young": {
       "localizations": {
         "de": {
@@ -3338,6 +3688,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gans oder größer"
+          }
+        }
+      }
+    },
+    "Grain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getreide"
           }
         }
       }
@@ -3472,6 +3832,16 @@
         }
       }
     },
+    "Herb": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kraut"
+          }
+        }
+      }
+    },
     "Hibernates or goes into torpor": {
       "localizations": {
         "de": {
@@ -3488,6 +3858,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ausgeblendet"
+          }
+        }
+      }
+    },
+    "Hide Introduced Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeführte Pflanzen ausblenden"
           }
         }
       }
@@ -3762,6 +4142,16 @@
         }
       }
     },
+    "Inedible": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungenießbar"
+          }
+        }
+      }
+    },
     "Insects": {
       "localizations": {
         "de": {
@@ -3778,6 +4168,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Insekten und andere Wirbellose"
+          }
+        }
+      }
+    },
+    "Introduced in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeführt in %@"
           }
         }
       }
@@ -4292,6 +4692,16 @@
         }
       }
     },
+    "Medicine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heilmittel"
+          }
+        }
+      }
+    },
     "Mediterranean scrub": {
       "localizations": {
         "de": {
@@ -4525,6 +4935,36 @@
         }
       }
     },
+    "Mushroom Season": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilzzeit"
+          }
+        }
+      }
+    },
+    "Mushroom features: Wikipedia mycomorphbox (CC BY-SA 4.0)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilzmerkmale: Wikipedia-Mycomorphbox (CC BY-SA 4.0)"
+          }
+        }
+      }
+    },
+    "Mycorrhizal (lives with tree roots)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mykorrhiza (lebt mit Baumwurzeln)"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "de": {
@@ -4555,12 +4995,52 @@
         }
       }
     },
+    "Narrowly attached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schmal angewachsen"
+          }
+        }
+      }
+    },
+    "Native and introduced plants: WCVP distributions (Kew, CC BY 4.0)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heimische und eingeführte Pflanzen: WCVP-Verbreitung (Kew, CC BY 4.0)"
+          }
+        }
+      }
+    },
+    "Native to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heimisch in %@"
+          }
+        }
+      }
+    },
     "Natural Earth country borders": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ländergrenzen von Natural Earth"
+          }
+        }
+      }
+    },
+    "Navel-shaped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genabelt"
           }
         }
       }
@@ -4591,6 +5071,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nest"
+          }
+        }
+      }
+    },
+    "Never eat a wild mushroom because of this app. Many edible mushrooms have deadly look-alikes; only an expert who sees the mushroom can tell.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iss nie einen wilden Pilz wegen dieser App. Viele Speisepilze haben tödliche Doppelgänger; nur Fachleute, die den Pilz sehen, können sie unterscheiden."
           }
         }
       }
@@ -4805,6 +5295,16 @@
         }
       }
     },
+    "No distinct cap": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein deutlicher Hut"
+          }
+        }
+      }
+    },
     "No places found.": {
       "localizations": {
         "de": {
@@ -4841,6 +5341,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Art gefunden."
+          }
+        }
+      }
+    },
+    "No stem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Stiel"
           }
         }
       }
@@ -4969,6 +5479,16 @@
       },
       "extractionState": "manual"
     },
+    "Northern Hemisphere, from iNaturalist observations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nordhalbkugel, nach Beobachtungen auf iNaturalist"
+          }
+        }
+      }
+    },
     "Not Set": {
       "localizations": {
         "de": {
@@ -4989,12 +5509,32 @@
         }
       }
     },
+    "Not recommended": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht empfohlen"
+          }
+        }
+      }
+    },
     "Not seen": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nicht gesehen"
+          }
+        }
+      }
+    },
+    "Notched at the stem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgebuchtet"
           }
         }
       }
@@ -5029,6 +5569,16 @@
         }
       }
     },
+    "Nuts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nüsse"
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "de": {
@@ -5049,6 +5599,16 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Ochre": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocker"
+          }
+        }
+      }
     },
     "Off": {
       "localizations": {
@@ -5080,12 +5640,52 @@
         }
       }
     },
+    "Offset (stem at the side)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitlich gestielt"
+          }
+        }
+      }
+    },
     "Offspring": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nachwuchs"
+          }
+        }
+      }
+    },
+    "Oil": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öl"
+          }
+        }
+      }
+    },
+    "Olive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oliv"
+          }
+        }
+      }
+    },
+    "Olive-brown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olivbraun"
           }
         }
       }
@@ -5340,6 +5940,16 @@
         }
       }
     },
+    "Origin": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herkunft"
+          }
+        }
+      }
+    },
     "Other Animals": {
       "localizations": {
         "de": {
@@ -5366,6 +5976,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "PanTHERIA (Säugetiere)"
+          }
+        }
+      }
+    },
+    "Parasitic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parasitisch"
           }
         }
       }
@@ -5520,6 +6140,16 @@
         }
       }
     },
+    "Pinkish brown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosabraun"
+          }
+        }
+      }
+    },
     "Place, e.g. Masai Mara": {
       "localizations": {
         "de": {
@@ -5590,12 +6220,32 @@
         }
       }
     },
+    "Plant facts: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzenangaben: %@."
+          }
+        }
+      }
+    },
     "Plant growth forms: World Checklist of Vascular Plants (Kew, CC BY 4.0)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Wuchsformen der Pflanzen: World Checklist of Vascular Plants (Kew, CC BY 4.0)"
+          }
+        }
+      }
+    },
+    "Plant uses: Wikidata (CC0)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzung von Pflanzen: Wikidata (CC0)"
           }
         }
       }
@@ -5670,6 +6320,16 @@
         }
       }
     },
+    "Poisonous": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giftig"
+          }
+        }
+      }
+    },
     "Poisonous to eat": {
       "localizations": {
         "de": {
@@ -5711,6 +6371,16 @@
         }
       }
     },
+    "Pores": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Röhren"
+          }
+        }
+      }
+    },
     "Possible Matches": {
       "localizations": {
         "de": {
@@ -5741,6 +6411,16 @@
         }
       }
     },
+    "Psychoactive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Psychoaktiv"
+          }
+        }
+      }
+    },
     "Puffin": {
       "localizations": {
         "de": {
@@ -5751,12 +6431,52 @@
         }
       }
     },
+    "Pulling away from the stem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sich vom Stiel lösend"
+          }
+        }
+      }
+    },
+    "Pulses": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hülsenfrüchte"
+          }
+        }
+      }
+    },
     "Purple": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Lila"
+          }
+        }
+      }
+    },
+    "Purple-black": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Violettschwarz"
+          }
+        }
+      }
+    },
+    "Purple-brown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Violettbraun"
           }
         }
       }
@@ -5907,6 +6627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rot"
+          }
+        }
+      }
+    },
+    "Reddish brown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotbraun"
           }
         }
       }
@@ -6081,6 +6811,36 @@
         }
       }
     },
+    "Resin or rubber": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harz oder Kautschuk"
+          }
+        }
+      }
+    },
+    "Ridges": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leisten"
+          }
+        }
+      }
+    },
+    "Ring": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ring"
+          }
+        }
+      }
+    },
     "Rivers": {
       "localizations": {
         "de": {
@@ -6127,6 +6887,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Felsen"
+          }
+        }
+      }
+    },
+    "Running down the stem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herablaufend"
+          }
+        }
+      }
+    },
+    "Running slightly down the stem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leicht herablaufend"
+          }
+        }
+      }
+    },
+    "Salmon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lachsrosa"
+          }
+        }
+      }
+    },
+    "Saprotrophic (feeds on dead matter)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saprobiont (zersetzt totes Material)"
           }
         }
       }
@@ -7052,6 +7852,16 @@
         }
       }
     },
+    "Smooth underside": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glatte Unterseite"
+          }
+        }
+      }
+    },
     "Snout to vent": {
       "localizations": {
         "de": {
@@ -7177,12 +7987,52 @@
       },
       "extractionState": "manual"
     },
+    "Southern Hemisphere, from iNaturalist observations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Südhalbkugel, nach Beobachtungen auf iNaturalist"
+          }
+        }
+      }
+    },
     "Sparrow or smaller": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Spatz oder kleiner"
+          }
+        }
+      }
+    },
+    "Spice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewürz"
+          }
+        }
+      }
+    },
+    "Spore Print": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sporenpulver"
+          }
+        }
+      }
+    },
+    "Spores inside (gleba)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sporen im Inneren (Gleba)"
           }
         }
       }
@@ -7223,6 +8073,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Steinböckchen"
+          }
+        }
+      }
+    },
+    "Stem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stiel"
           }
         }
       }
@@ -7283,6 +8143,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Höhlenspinnen, World Spider Trait Database"
+          }
+        }
+      }
+    },
+    "Sugar or sweetener": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zucker oder Süßungsmittel"
           }
         }
       }
@@ -7407,6 +8277,16 @@
         }
       }
     },
+    "Tan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hellbraun"
+          }
+        }
+      }
+    },
     "Tap a class, order or family to see its animals in %@.": {
       "localizations": {
         "de": {
@@ -7453,6 +8333,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Petrol"
+          }
+        }
+      }
+    },
+    "Teeth or spines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stacheln"
           }
         }
       }
@@ -7787,6 +8677,16 @@
         }
       }
     },
+    "Underside": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterseite"
+          }
+        }
+      }
+    },
     "Unidentified": {
       "localizations": {
         "de": {
@@ -7813,6 +8713,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unbekannte Einordnung"
+          }
+        }
+      }
+    },
+    "Unknown edibility": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essbarkeit unbekannt"
           }
         }
       }
@@ -7897,12 +8807,32 @@
         }
       }
     },
+    "Used For": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genutzt als"
+          }
+        }
+      }
+    },
     "Usually %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Meist %@"
+          }
+        }
+      }
+    },
+    "Vegetable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemüse"
           }
         }
       }
@@ -7963,6 +8893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf iNaturalist ansehen"
+          }
+        }
+      }
+    },
+    "Volva (cup at the base)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volva (Scheide an der Basis)"
           }
         }
       }
@@ -8200,6 +9140,16 @@
         }
       }
     },
+    "With a central bump": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Buckel"
+          }
+        }
+      }
+    },
     "With common name": {
       "localizations": {
         "de": {
@@ -8216,6 +9166,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohne Ort werden Arten aus der ganzen Welt vorgeschlagen."
+          }
+        }
+      }
+    },
+    "Without introduced plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne eingeführte Pflanzen"
+          }
+        }
+      }
+    },
+    "Wood": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holz"
           }
         }
       }
@@ -8246,6 +9216,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gelb"
+          }
+        }
+      }
+    },
+    "Yellow-brown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelbbraun"
+          }
+        }
+      }
+    },
+    "Yellow-orange": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelborange"
           }
         }
       }

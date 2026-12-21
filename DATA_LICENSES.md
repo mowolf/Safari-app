@@ -27,12 +27,12 @@ Licences can change; check again before adding in-app purchases.
 |---|---|---|---|---|
 | iNaturalist taxonomy (DwC-A) | names, classification, common names | No restriction claimed: "Taxonomic information should not represent creative work and thus may not be subject to intellectual property restrictions" | Yes | `eml.xml` in the archive |
 | iNaturalist Open Range Maps | range maps, which animals live where | CC BY 4.0 | Yes, credit iNaturalist | iNaturalist range map page |
-| iNaturalist observation counts (API) | sorting by how often animals are seen | Counts of CC0/CC BY/CC BY-NC observations; numbers, not creative work | Yes | — |
-| WCVP, World Checklist of Vascular Plants (Kew) | plant growth forms ("All Trees") | CC BY 4.0 | Yes, credit Kew | catalogueoflife.org/data/dataset/2232, GBIF |
+| iNaturalist observation counts (API) | sorting by how often animals are seen; flowering, fruiting and mushroom seasons (observations per month) | Counts of CC0/CC BY/CC BY-NC observations; numbers, not creative work | Yes | — |
+| WCVP, World Checklist of Vascular Plants (Kew) | plant growth forms ("All Trees"), native and introduced plants per country (distributions) | CC BY 4.0 | Yes, credit Kew | catalogueoflife.org/data/dataset/2232, GBIF |
 | BioCLIP 2 (Imageomics) | photo identification model (image encoder, converted to Core ML) | MIT | Yes, keep the MIT notice | huggingface.co/imageomics/bioclip-2 |
 | TreeOfLife-200M text embeddings (Imageomics) | species embeddings for photo identification | MIT (with the model) | Yes | huggingface.co/datasets/imageomics/TreeOfLife-200M |
 | Natural Earth | country borders | Public domain | Yes | naturalearthdata.com |
-| Wikidata | ids in other databases, Wikipedia titles, Red List category | CC0 | Yes | wikidata.org |
+| Wikidata | ids in other databases, Wikipedia titles, Red List category, plant uses (P1672/P1582) | CC0 | Yes | wikidata.org |
 | AVONET (Tobias et al. 2022) | bird mass, habitat, open/dense habitat, migration, lifestyle, diet | CC BY 4.0 | Yes, credit | figshare |
 | EltonTraits 1.0 (Wilman et al. 2014) | foraging, diet, activity of birds and mammals | CC0 | Yes | figshare 10.6084/m9.figshare.c.3306933 |
 | PanTHERIA (Jones et al. 2009) | mammal life history | CC0 | Yes | figshare 10.6084/m9.figshare.c.3301274 |
