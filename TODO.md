@@ -52,9 +52,6 @@ sighting notes and photos, photo identification, domestic animals.
 ## Code
 
 - **Review notes (Dec 2026), not fixed yet.**
-  - Tag lists: rows have no seen circle or swipe-to-mark-seen (memberships store names, not
-    catalog animals; cards load the animal on demand and could be reused), and the filter
-    sheet offers no animal characteristics, unlike the life list and Explore.
   - Explore's search results ignore *Hide Seen* and *Only With Common Names*, which the
     species lists and finder results apply.
 

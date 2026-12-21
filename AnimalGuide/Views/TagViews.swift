@@ -408,6 +408,11 @@ struct TagDetailView: View {
     /// Animals seen when the list appeared (see `AnimalListView`).
     @State private var hiddenSeen: Set<Int>?
     @State private var taxonomyByID: [Int: AnimalTaxonomy] = [:]
+    /// The members as catalog animals, for the seen button and swipe actions.
+    @State private var animalsByID: [Int: Animal] = [:]
+    @State private var traitsByID: [Int: AnimalTraits] = [:]
+    @State private var traitFilters = BrowseTraitFilters()
+    @State private var pendingUnmark: Animal?
 
     var body: some View {
         let seen = seenStore.ids
@@ -417,12 +422,14 @@ struct TagDetailView: View {
             $0.displayName.localizedStandardContains(query) || $0.scientificName.localizedStandardContains(query)
         }
         let unseen = hideSeen ? matching.filter { !(hiddenSeen ?? seen).contains($0.taxonID) } : matching
-        let groupCounts: [AnimalGroup: Int] = unseen.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
-        let filtered = groupFilter.map { group in unseen.filter { $0.group == group } } ?? unseen
+        let matchingTraits = traitFilters.isEmpty ? unseen
+            : unseen.filter { traitFilters.matches(group: $0.group, traits: traitsByID[$0.taxonID]) }
+        let groupCounts: [AnimalGroup: Int] = matchingTraits.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
+        let filtered = groupFilter.map { group in matchingTraits.filter { $0.group == group } } ?? matchingTraits
         let visible = sortOrder != .recent
             ? filtered.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
             : filtered
-        let isFiltering = hideSeen || groupFilter != nil
+        let isFiltering = hideSeen || groupFilter != nil || !traitFilters.isEmpty
         let taxonomySections = sortOrder == .taxonomy
             ? TaxonomySection.sections(visible) { taxonomyByID[$0.taxonID] ?? AnimalTaxonomy(group: $0.group) } : nil
         // Animal pages swipe through the list in the order shown.
@@ -439,7 +446,8 @@ struct TagDetailView: View {
                             if groupCounts.count > 1 || groupFilter != nil {
                                 GroupFilterBar(selection: $groupFilter, counts: groupCounts)
                             }
-                            ActiveFiltersRow(filters: hideSeen ? [ActiveFilter.hideSeen { hideSeen = false }] : [],
+                            ActiveFiltersRow(filters: (hideSeen ? [ActiveFilter.hideSeen { hideSeen = false }] : [])
+                                                + ActiveFilter.traits($traitFilters),
                                              alwaysShowsClearAll: groupFilter != nil, clearAll: clearFilters)
                                 .padding(.bottom, 2)
                         }
@@ -504,10 +512,28 @@ struct TagDetailView: View {
                 Button("Edit Tag", systemImage: "pencil") { isEditing = true }
             }
         }
+        .task(id: all.map(\.taxonID)) {
+            // Catalog animals and their characteristics, for the seen button and the filters.
+            let ids = all.map(\.taxonID)
+            var loaded: [Int: Animal] = [:]
+            for id in ids {
+                if let known = animalsByID[id] {
+                    loaded[id] = known
+                } else if let animal = try? await library.animal(id: id) {
+                    loaded[id] = animal
+                }
+            }
+            let traits = kingdom == .animals ? ((try? await library.traits(for: ids)) ?? [:]) : [:]
+            guard !Task.isCancelled else { return }
+            animalsByID = loaded
+            traitsByID = traits
+        }
+        .unmarkSeenConfirmation($pendingUnmark)
         .onAppear { hiddenSeen = seenStore.ids }
         .onChange(of: hideSeen) { hiddenSeen = seenStore.ids }
         .sheet(isPresented: $isShowingFilters) {
             AnimalFilterSheet(groups: (counts: groupCounts, selection: $groupFilter),
+                              traitFilters: $traitFilters,
                               hideSeen: $hideSeen,
                               resultCount: visible.count,
                               isFiltering: isFiltering,
@@ -521,7 +547,22 @@ struct TagDetailView: View {
     private func memberRows(_ members: [TagMembership], seen: Set<Int>, sequence: AnimalSequence) -> some View {
         ForEach(members) { membership in
             let page = AnimalPage(sequence: sequence, taxonID: membership.taxonID)
-            if layout == .cards {
+            if let animal = animalsByID[membership.taxonID] {
+                // Like the other animal lists: seen button, swipe and context menu actions.
+                let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
+                SeenReader(taxonID: animal.id) { isSeen in
+                    if layout == .cards {
+                        AnimalCard(animal: animal, isSeen: isSeen)
+                            .animalCardRow(value: page)
+                            .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
+                    } else {
+                        NavigationLink(value: page) {
+                            AnimalRow(animal: animal, isSeen: isSeen, onToggleSeen: toggle)
+                        }
+                        .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
+                    }
+                }
+            } else if layout == .cards {
                 AnimalCard(taxonID: membership.taxonID, group: membership.group,
                            title: membership.displayName,
                            subtitle: membership.commonName != nil ? membership.scientificName : nil,
@@ -547,6 +588,7 @@ struct TagDetailView: View {
         withAnimation {
             hideSeen = false
             groupFilter = nil
+            traitFilters = BrowseTraitFilters()
         }
     }
 }
