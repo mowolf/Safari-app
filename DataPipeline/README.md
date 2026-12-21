@@ -324,6 +324,10 @@ python3 DataPipeline/inat_sounds.py fetch AnimalGuide/Resources/AnimalGuide.sqli
 python3 DataPipeline/inat_sounds.py apply AnimalGuide/Resources/AnimalGuide.sqlite
 ```
 
+After a catalog rebuild, `fetch --missing` keeps the committed list and fetches only the
+species missing from it (new ids from taxonomy splits and renames), in a few minutes.
+A plain `fetch` refreshes every species.
+
 `fetch` reads `/v1/observations/species_counts` (verifiable observations with a CC
 recording, all CC licences including NC and ND) for all animals, then keeps up to
 `--limit` (20) recordings per catalog species:

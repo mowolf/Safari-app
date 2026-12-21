@@ -9,6 +9,10 @@ API which ones exist. The audio files themselves are not bundled.
 
 `fetch` writes `DataPipeline/taxon_sounds.csv.gz` (committed) and caches API answers in
 `DataPipeline/.cache/sounds/`, so an interrupted run resumes where it stopped.
+
+After a catalog rebuild, `fetch --missing` keeps the species already in the committed list
+and asks the API only for catalog species that are not in it (new ids from splits and
+renames): a few minutes instead of an hour, and it needs no local cache.
 `apply` (re)writes the `taxon_sound` and `taxon_sound_count` tables in `AnimalSounds.sqlite`
 next to the catalog (see companions.py).
 """
@@ -162,13 +166,31 @@ def fetch_batch(batch: list[int]) -> dict[int, list[dict]]:
     return found
 
 
-def fetch(database: Path, limit: int) -> None:
+def committed_lists() -> dict[int, list[dict]]:
+    """The recordings per species in the committed taxon_sounds.csv.gz."""
+    lists: dict[int, list[dict]] = {}
+    if not DATA.exists():
+        return lists
+    with gzip.open(DATA, "rt", encoding="utf-8") as handle:
+        for r in csv.DictReader(handle):
+            lists.setdefault(int(r["taxon_id"]), []).append(
+                {"sound_id": int(r["sound_id"]), "observation_id": int(r["observation_id"]), "url": r["url"],
+                 "license": r["license"], "attribution": r["attribution"]})
+    return lists
+
+
+def fetch(database: Path, limit: int, missing_only: bool = False) -> None:
     CACHE.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(database) as connection:
         catalog = {row[0] for row in connection.execute("SELECT id FROM taxon")}
     counts = {taxon: n for taxon, n in species_counts().items() if taxon in catalog}
-    popular = sorted(taxon for taxon, n in counts.items() if n >= limit)
-    rare = sorted(taxon for taxon, n in counts.items() if n < limit)
+    lists: dict[int, list[dict]] = {}
+    if missing_only:
+        lists = {taxon: found for taxon, found in committed_lists().items() if taxon in counts}
+        print(f"{len(lists):,} species kept from {DATA.name}")
+    todo = {taxon: n for taxon, n in counts.items() if taxon not in lists}
+    popular = sorted(taxon for taxon, n in todo.items() if n >= limit)
+    rare = sorted(taxon for taxon, n in todo.items() if n < limit)
 
     # Pack rarely recorded species into requests of about one page each.
     batches: list[list[int]] = []
@@ -182,10 +204,9 @@ def fetch(database: Path, limit: int) -> None:
         size += counts[taxon]
     if current:
         batches.append(current)
-    print(f"{len(counts):,} catalog species with recordings: {len(popular):,} with at least {limit} "
+    print(f"{len(todo):,} catalog species with recordings to fetch: {len(popular):,} with at least {limit} "
           f"(one request each), {len(rare):,} in {len(batches):,} batches")
 
-    lists: dict[int, list[dict]] = {}
     for index, batch in enumerate(batches, 1):
         for taxon, found in fetch_batch(batch).items():
             lists[taxon] = found
@@ -251,9 +272,11 @@ def main() -> None:
     parser.add_argument("database", type=Path)
     parser.add_argument("--limit", type=int, default=20,
                         help="recordings kept per species (default 20)")
+    parser.add_argument("--missing", action="store_true",
+                        help="fetch: keep the committed list and fetch only species missing from it")
     args = parser.parse_args()
     if args.command == "fetch":
-        fetch(args.database, args.limit)
+        fetch(args.database, args.limit, args.missing)
     else:
         apply(args.database)
 
