@@ -2,7 +2,7 @@
 
 Ideas and open points to review later. Done so far: photo app icons with a picker,
 home screen widget, iCloud sync, offline download, introduction, tags and wishlist,
-sighting notes and photos.
+sighting notes and photos, photo identification, domestic animals.
 
 ## Feature ideas
 
@@ -25,19 +25,12 @@ sighting notes and photos.
   a copy to Photos.
 - **Share card.** Render an animal (photo, name, date and place seen) or the life list total
   as an image for sharing on social media.
-- **Photo identification.** Pick a photo from the camera roll and suggest animals, combined
-  with the existing finder (region, size, colours). Could use the photo's GPS and date to
-  fill in the sighting location.
 - **Sightings map.** All sightings with a GPS position on one map, filterable by group or trip.
 - **Checklists and badges.** Lists such as the Big Five, the "Ugly Five" or the endemic birds
   of a country, with progress and a badge when complete.
 
 
 ## Before App Store submission
-
-- **Set up the widget and iCloud capabilities** in the developer portal and set the GitHub
-  variable `APP_CAPABILITIES` = `enabled` (steps in README → CI and TestFlight). Until then
-  TestFlight builds have no widget and no sync.
 
 - **App Store Connect listing:** texts, settings and the remaining steps are in
   [`appstore/README.md`](appstore/README.md).
@@ -81,9 +74,11 @@ sighting notes and photos.
 
 - **Tests.** Unit tests for the animal finder's ranking, life list import/export and
   duplicate merging, and the merging of several selected regions.
-- **App size.** The two bundled databases add about 136 MB. Over 200 MB the App Store asks
-  before downloading on mobile data; consider on-demand resources or trimming invertebrates.
-- **Widget deep links.** Tapping the widget opens the app; it could open the life list or the
-  tapped animal instead.
-- **Offline download in the background.** It currently needs the app open (screen stays on).
+- **App size.** The app is about 700 MB: the catalogs, range maps, names and sounds
+  (about 300 MB) plus the photo-ID model (about 300 MB) and its species tables (80 MB).
+  Over 200 MB the App Store asks before downloading on mobile data; consider on-demand
+  resources (e.g. the model on first use of Identify Photo) or trimming invertebrates.
+- **Widget rework (later).** Tapping the widget only opens the app; it could open the life
+  list or the tapped animal. The widget may need a broader rework; not a priority.
+- **Offline download in the background (later).** It currently needs the app open (screen stays on).
   A background `URLSession` could keep downloading photos when the app is closed.

@@ -24,9 +24,14 @@ base for a safari and wildlife app.
 - **Seen with one tap.** Every animal row and card has a button on the right that marks the
   animal as seen; tapped again it offers to add a sighting (now and here, or a chosen date and
   place). Swiping the row marks it seen or takes it off the list.
-- **No domestic animals.** Pets and livestock are left out. Wild species whose ranges are
-  inflated by domestic populations, such as the junglefowl and the guineafowl, are limited
-  to their native ranges.
+- **Domestic animals.** Pets and livestock (cat, dog, cattle, chicken …) are in the catalog,
+  tagged *Domestic Animal*, in the countries where iNaturalist has observations of them; they
+  have no range map. Wild species whose ranges are inflated by domestic populations, such as
+  the junglefowl and the guineafowl, are limited to their native ranges.
+- **Identify Photo.** Pick a photo and get species suggestions, worked out on the device with
+  BioCLIP 2 and weighted by the photo's place and date (range maps, nearby iNaturalist
+  observations). It shows *No Clear Match* when nothing fits well, and + adds the sighting
+  with the photo, date and place.
 - **Animal details.** Each animal page has its range map drawn on Apple Maps (stored in the
   app, so it works offline; tap it to open a full-screen map), the countries in its range,
   a photo and Wikipedia summary loaded from the iNaturalist API, its taxonomy, and a link to
