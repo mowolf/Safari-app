@@ -476,10 +476,23 @@ closed through a pole). `antarctica_taxa.py` makes the Antarctica rows of `regio
 (country AQ, its subregion and continent) the species with at least 3 verifiable
 iNaturalist observations south of 60° S, for animals 92 species: penguins, Antarctic seals
 and whales, petrels and albatrosses, krill and the shallow-water sea floor. Run it after
-`build_database.py` / `domestic_taxa.py`:
+`build_database.py`, `domestic_taxa.py`, `update_ranges.py` and `clip_ranges.py`, then
+`build_traits.py --biomes-only`.
 
-    python3 antarctica_taxa.py ../AnimalGuide/Resources/AnimalGuide.sqlite
-    python3 antarctica_taxa.py ../AnimalGuide/Resources/PlantGuide.sqlite
+With `--ranges` the maps follow: the geomodel mirrors polar species (in 2.34-2.36 alike), so
+the Northern Fulmar, Ivory Gull, Harp Seal and over a thousand plants were drawn in
+Antarctica, and penguins, Antarctic seals and New Zealand plants in the Arctic. Every map
+of a species that does not live in Antarctica loses what lies south of 60° S, and species
+with ≥ 90 % of their observations in southern-hemisphere countries lose what lies north of
+60° N. A map that then no longer reaches the countries of 30 % of the species' observations
+is dropped (the app shows the country list): Northern Fulmar, Greylag Goose, Cape Petrel and
+about 30 plants whose maps had already lost their main piece (Laurus nobilis without the
+Mediterranean).
+
+    python3 antarctica_taxa.py ../AnimalGuide/Resources/AnimalGuide.sqlite \
+        --ranges ../AnimalGuide/Resources/AnimalRanges.sqlite
+    python3 antarctica_taxa.py ../AnimalGuide/Resources/PlantGuide.sqlite \
+        --ranges ../AnimalGuide/Resources/PlantRanges.sqlite
 
 ### Domestic animals (`domestic_taxa.py`)
 

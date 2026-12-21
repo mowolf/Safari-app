@@ -19,25 +19,52 @@ other countries) there, with those counts as `observation_count`. Region and cou
 follow. A species added this way loses an endemism to another region, since it now also
 lives in Antarctica.
 
-Run after `build_database.py` (and `domestic_taxa.py`). Answers are cached in
+With `--ranges`, the range maps follow the list: every map of a species that does not live
+in Antarctica loses what lies south of 60° S. The geomodel predicts the Antarctic coast for
+many Arctic seabirds, seals and waterfowl while losing most of their Arctic range (in 2.34,
+2.35 and 2.36 alike), so the Northern Fulmar, Ivory Gull or Harp Seal were drawn mostly in
+Antarctica. The model mirrors the other way too (Adelie Penguin, Cape Petrel, Antarctic hair
+grass and New Zealand plants reached the Arctic), so species with at least 90 % of their
+observations in southern-hemisphere countries lose what lies north of 60° N. When what is left no longer reaches (within 50 km) the countries of at least
+`--min-coverage` (30 %) of the species' observations, the map is dropped and the app shows
+the country list instead, as for every species without a range map.
+
+Run after `build_database.py` (and `domestic_taxa.py`, `update_ranges.py`, `clip_ranges.py`),
+then `build_traits.py --biomes-only`. Answers are cached in
 `.cache/inat_antarctica_<taxon id>.json` (`--refresh` asks again).
+
+    python3 antarctica_taxa.py ../AnimalGuide/Resources/AnimalGuide.sqlite \
+        --ranges ../AnimalGuide/Resources/AnimalRanges.sqlite
+    python3 antarctica_taxa.py ../AnimalGuide/Resources/PlantGuide.sqlite \
+        --ranges ../AnimalGuide/Resources/PlantRanges.sqlite
 """
 
 import argparse
 import json
+from collections import Counter
 import sqlite3
 import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import shapely
+
+from build_database import COUNTRIES_URL, download, encode_range, load_countries
 from build_links import USER_AGENT, log
+from clip_ranges import decode
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / ".cache"
 API = "https://api.inaturalist.org/v1/observations/species_counts"
 ROOTS = {"animals": [1], "plants": [47126, 47170]}   # Animalia; Plantae, Fungi
 AQ = ("country:AQ", "subregion:antarctica", "continent:antarctica")
+FAR_SOUTH = shapely.box(-180, -90, 180, -60)
+FAR_NORTH = shapely.box(-180, 60, 180, 90)
+# Species with this share of their observations in southern-hemisphere countries lose the far north.
+SOUTHERN_SHARE = 0.9
+# Re-encoding keeps islands and simplifies by at most this (as clip_ranges.py does).
+MAX_TOLERANCE = 0.75 * 20 / 111.32
 
 
 def species_counts(root: int, refresh: bool) -> dict[int, int]:
@@ -62,11 +89,65 @@ def species_counts(root: int, refresh: bool) -> dict[int, int]:
     return counts
 
 
+def cut_polar_mirrors(db: sqlite3.Connection, ranges_path: Path, antarctic: set[int], min_coverage: float,
+                      names: dict[int, str]) -> None:
+    """Takes the far south off the maps of species that don't live in Antarctica, and the far
+    north off the maps of southern species (see the module docstring)."""
+    regions, geoms = load_countries(download(COUNTRIES_URL, CACHE / "ne_10m_admin_0_countries.zip"), 0.01)
+    index = {r["id"]: i for i, r in enumerate(regions)}
+    southern = {index[r["id"]] for r in regions if shapely.centroid(geoms[index[r["id"]]]).y < 0}
+    tree = shapely.STRtree(geoms)
+    observations: dict[int, list[tuple[int, int]]] = {}
+    for tid, region_id, n in db.execute("""SELECT rt.taxon_id, r.id, rt.observation_count FROM region_taxon rt
+            JOIN region r ON r.key = rt.region_key WHERE r.kind = 'country'"""):
+        if region_id in index:
+            observations.setdefault(tid, []).append((index[region_id], n or 0))
+
+    ranges = sqlite3.connect(ranges_path)
+    quantum = float(dict(ranges.execute("SELECT key, value FROM meta")).get("quantum", 0.02))
+    updates, dropped, cut = [], [], Counter()
+    for tid, blob in ranges.execute(
+            "SELECT taxon_id, shape FROM taxon_range WHERE min_lat < -60 OR max_lat > 60").fetchall():
+        counts = observations.get(tid, [])
+        total = sum(n for _, n in counts)
+        mostly_south = total > 0 and sum(n for i, n in counts if i in southern) >= SOUTHERN_SHARE * total
+        geom = decode(blob, quantum)
+        if geom is None:
+            continue
+        rest = geom
+        for zone, applies, label in ((FAR_SOUTH, tid not in antarctic, "south"), (FAR_NORTH, mostly_south, "north")):
+            if applies and shapely.area(shapely.intersection(rest, zone)) > 0:
+                rest = shapely.make_valid(shapely.difference(rest, zone))
+                cut[label] += 1
+        if rest is geom:
+            continue
+        encoded = None if rest.is_empty else encode_range(rest, keep_islands=True, max_tolerance=MAX_TOLERANCE)
+        if encoded and total:
+            near = set(tree.query(shapely.buffer(rest, 0.5), predicate="intersects").tolist())
+            if sum(n for i, n in counts if i in near) < min_coverage * total:
+                encoded = None
+        if encoded:
+            updates.append((*encoded[0], encoded[1], tid))
+        else:
+            dropped.append(tid)
+    ranges.executemany("UPDATE taxon_range SET min_lon = ?, min_lat = ?, max_lon = ?, max_lat = ?, shape = ? "
+                       "WHERE taxon_id = ?", updates)
+    ranges.executemany("DELETE FROM taxon_range WHERE taxon_id = ?", [(t,) for t in dropped])
+    ranges.commit()
+    ranges.execute("VACUUM")
+    ranges.close()
+    log(f"Range maps: cut south of 60° S {cut['south']:,}, north of 60° N {cut['north']:,} "
+        f"(e.g. {sorted(names[row[-1]] for row in updates)[:20]}); dropped {len(dropped):,} that no longer "
+        f"cover their countries {sorted(names[t] for t in dropped)[:40]}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("database", type=Path)
     parser.add_argument("--min-observations", type=int, default=3)
     parser.add_argument("--refresh", action="store_true")
+    parser.add_argument("--ranges", type=Path, help="AnimalRanges.sqlite / PlantRanges.sqlite: cut the maps too")
+    parser.add_argument("--min-coverage", type=float, default=0.3)
     args = parser.parse_args()
 
     db = sqlite3.connect(args.database)
@@ -103,6 +184,8 @@ def main() -> None:
     db.execute("VACUUM")
     log(f"Antarctica: {len(observed):,} species (was {len(before):,}); dropped {len(dropped):,} "
         f"{sorted(names[t] for t in dropped)[:40]}; added {len(added):,} {sorted(names[t] for t in added)[:40]}")
+    if args.ranges:
+        cut_polar_mirrors(db, args.ranges, set(observed), args.min_coverage, names)
 
 
 if __name__ == "__main__":
