@@ -1,0 +1,254 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import AnimalGuide
+
+@Suite("List filters")
+struct BrowseTraitFiltersTests {
+    private func traits(_ build: (inout AnimalTraits) -> Void) -> AnimalTraits {
+        var traits = AnimalTraits()
+        build(&traits)
+        return traits
+    }
+
+    @Test("Without choices every animal matches, even without data")
+    func emptyMatchesAll() {
+        #expect(BrowseTraitFilters().matches(group: .birds, traits: nil))
+    }
+
+    @Test("With a choice, an animal without data is hidden (known matches only)")
+    func missingDataHidden() {
+        let filters = BrowseTraitFilters(colors: [.red])
+        #expect(!filters.matches(group: .birds, traits: nil))
+        #expect(!filters.matches(group: .birds, traits: AnimalTraits()))
+    }
+
+    @Test("Several choices of one kind match any of them; different kinds combine")
+    func anyWithinAllAcross() {
+        let robin = traits { $0.colors = [.orange, .brown]; $0.activity = [.day] }
+        #expect(BrowseTraitFilters(colors: [.red, .orange]).matches(group: .birds, traits: robin))
+        #expect(!BrowseTraitFilters(colors: [.red, .blue]).matches(group: .birds, traits: robin))
+        #expect(BrowseTraitFilters(colors: [.orange], activities: [.day]).matches(group: .birds, traits: robin))
+        #expect(!BrowseTraitFilters(colors: [.orange], activities: [.night]).matches(group: .birds, traits: robin))
+    }
+
+    @Test("Size is the class within the animal's group")
+    func size() {
+        let heavy = traits { $0.massGrams = 2_000 }   // a large bird, a small mammal
+        #expect(BrowseTraitFilters(size: .large).matches(group: .birds, traits: heavy))
+        #expect(!BrowseTraitFilters(size: .large).matches(group: .mammals, traits: heavy))
+        #expect(BrowseTraitFilters(size: .small).matches(group: .mammals, traits: heavy))
+    }
+
+    @Test("Landscapes come from habitats or biomes covering at least 10 % of the range")
+    func landscapes() {
+        let savannaAnimal = traits { $0.biomes = [BiomeShare(biome: .savanna, percent: 80),
+                                                  BiomeShare(biome: .tropicalForest, percent: 5)] }
+        #expect(BrowseTraitFilters(landscapes: [.grassland]).matches(group: .mammals, traits: savannaAnimal))
+        #expect(!BrowseTraitFilters(landscapes: [.forest]).matches(group: .mammals, traits: savannaAnimal))
+        let reefFish = traits { $0.habitats = [.reef] }
+        #expect(BrowseTraitFilters(landscapes: [.sea]).matches(group: .fish, traits: reefFish))
+    }
+
+    @Test("Lifestyle filters see burrowers as ground animals and birds as flying")
+    func lifestyle() {
+        let mole = traits { $0.lifestyle = [.underground] }
+        #expect(BrowseTraitFilters(lifestyles: [.ground]).matches(group: .mammals, traits: mole))
+        let bird = traits { $0.colors = [.black] }
+        #expect(BrowseTraitFilters(lifestyles: [.air]).matches(group: .birds, traits: bird))
+        #expect(!BrowseTraitFilters(lifestyles: [.air]).matches(group: .mammals, traits: bird))
+    }
+
+    @Test("Patterns must be among the animal's patterns")
+    func patterns() {
+        let zebra = traits { $0.patterns = [.stripes] }
+        #expect(BrowseTraitFilters(patterns: [.stripes, .spots]).matches(group: .mammals, traits: zebra))
+        #expect(!BrowseTraitFilters(patterns: [.spots]).matches(group: .mammals, traits: zebra))
+    }
+}
+
+@Suite("Life list filters")
+@MainActor
+struct LifeListFiltersTests {
+    @Test("Choosing a higher rank clears the ranks below it")
+    func hierarchy() {
+        var filters = LifeListFilters()
+        filters.selectGroup(.mammals)
+        filters.selectClass("Mammalia")
+        filters.selectOrder("Carnivora")
+        filters.family = "Felidae"
+        filters.selectOrder("Primates")
+        #expect(filters.family == nil && filters.order == "Primates" && filters.className == "Mammalia")
+        filters.selectGroup(.birds)
+        #expect(filters.group == .birds && filters.className == nil && filters.order == nil && filters.family == nil)
+        filters.selectGroup(nil)
+        #expect(filters.isEmpty)
+    }
+
+    @Test("Taxonomy, tag, traits and country filters combine")
+    func matches() throws {
+        let context = try makeLifeListContext()
+        let lion = SeenAnimal(taxonID: 41964, scientificName: "Panthera leo", commonName: "Lion",
+                              groupRawValue: AnimalGroup.mammals.rawValue, seenAt: date(0))
+        let heron = SeenAnimal(taxonID: 4954, scientificName: "Ardea cinerea", commonName: nil,
+                               groupRawValue: AnimalGroup.birds.rawValue, seenAt: date(1))
+        let tag = AnimalTag(name: "Big Five", symbol: "star", color: .red)
+        context.insert(lion)
+        context.insert(heron)
+        context.insert(tag)
+        try context.save()
+
+        var lionTraits = AnimalTraits()
+        lionTraits.colors = [.brown]
+        let catalog = LifeListFilterCatalog(
+            taxonomyByID: [41964: AnimalTaxonomy(group: .mammals, className: "Mammalia", order: "Carnivora",
+                                                 family: "Felidae")],
+            traitsByID: [41964: lionTraits],
+            countriesByID: [41964: ["KE", "TZ"], 4954: ["DE"]])
+        let lionItem = LifeListFilterItem(record: lion, tagIDs: [tag.persistentModelID])
+        let heronItem = LifeListFilterItem(record: heron, tagIDs: [])
+
+        func matching(_ filters: LifeListFilters) -> [Int] {
+            [lionItem, heronItem].filter { filters.matches($0, catalog: catalog, pinnedRange: nil) }
+                .map(\.record.taxonID)
+        }
+        #expect(matching(LifeListFilters()) == [41964, 4954])
+        #expect(matching(LifeListFilters(order: "Carnivora")) == [41964])
+        // The heron has no catalog taxonomy: its group comes from the record.
+        #expect(matching(LifeListFilters(group: .birds)) == [4954])
+        #expect(matching(LifeListFilters(tagID: tag.persistentModelID)) == [41964])
+        #expect(matching(LifeListFilters(traits: BrowseTraitFilters(colors: [.brown]))) == [41964])
+        #expect(matching(LifeListFilters(location: LifeListRangeFilter(country: "DE"))) == [4954])
+        #expect(matching(LifeListFilters(location: LifeListRangeFilter(country: "DE"), group: .mammals)).isEmpty)
+    }
+
+    @Test("A pinned point matches only the animals of the lookup for that same point")
+    func pinnedPoint() {
+        let point = GeoPoint(latitude: 52.5, longitude: 13.4)
+        let other = GeoPoint(latitude: 48.1, longitude: 11.6)
+        let filter = LifeListRangeFilter(point: point)
+        #expect(filter.matches(taxonID: 1, countries: [], pinnedRange: LifeListRangeResult(point: point, taxonIDs: [1])))
+        #expect(!filter.matches(taxonID: 2, countries: [], pinnedRange: LifeListRangeResult(point: point, taxonIDs: [1])))
+        // A stale lookup for another point, a failed lookup and a missing one match nothing.
+        #expect(!filter.matches(taxonID: 1, countries: [], pinnedRange: LifeListRangeResult(point: other, taxonIDs: [1])))
+        #expect(!filter.matches(taxonID: 1, countries: [], pinnedRange: LifeListRangeResult(point: point, taxonIDs: nil)))
+        #expect(!filter.matches(taxonID: 1, countries: [], pinnedRange: nil))
+        #expect(LifeListRangeFilter().matches(taxonID: 1, countries: [], pinnedRange: nil))
+    }
+}
+
+@Suite("Photo identification")
+struct PhotoIdentificationTests {
+    private func result(_ id: Int, probability: Double, cosine: Float) -> PhotoIdentification.Result {
+        PhotoIdentification.Result(taxonID: id, kingdom: .animals, probability: probability, cosine: cosine,
+                                   inRange: nil, inCountry: nil, nearbyObservations: nil)
+    }
+
+    @Test("No results are no clear match")
+    func empty() {
+        #expect(!PhotoIdentification.isClearMatch([]))
+    }
+
+    @Test("A confident top suggestion is a clear match")
+    func probability() {
+        #expect(PhotoIdentification.isClearMatch([result(1, probability: 0.3, cosine: 0.5)]))
+        #expect(!PhotoIdentification.isClearMatch([result(1, probability: 0.29, cosine: 0.5)]))
+    }
+
+    @Test("A strong visual match anywhere in the list is a clear match")
+    func cosine() {
+        #expect(PhotoIdentification.isClearMatch([result(1, probability: 0.1, cosine: 0.79)]))
+        // Re-ranking by place can move the best visual match down; it still counts.
+        #expect(PhotoIdentification.isClearMatch([result(1, probability: 0.2, cosine: 0.6),
+                                                  result(2, probability: 0.1, cosine: 0.85)]))
+        #expect(!PhotoIdentification.isClearMatch([result(1, probability: 0.2, cosine: 0.78),
+                                                   result(2, probability: 0.1, cosine: 0.7)]))
+    }
+
+    @Test("Only the top suggestion's probability counts")
+    func onlyTopProbability() {
+        #expect(!PhotoIdentification.isClearMatch([result(1, probability: 0.2, cosine: 0.5),
+                                                   result(2, probability: 0.5, cosine: 0.5)]))
+    }
+}
+
+@Suite("Catalog search index")
+struct CatalogIndexTests {
+    private func matches(_ name: String, _ query: String, vocabulary names: [String] = []) -> Bool {
+        let vocabulary = CatalogIndex.vocabulary(names.map(CatalogIndex.folded))
+        return CatalogIndex.matches(CatalogIndex.folded(name), CatalogIndex.queryWords(query), vocabulary: vocabulary)
+    }
+
+    @Test("Folding ignores case, accents and width")
+    func folding() {
+        #expect(CatalogIndex.folded("Éléphant") == CatalogIndex.folded("elephant"))
+        #expect(CatalogIndex.folded("ＡＢＣ") == CatalogIndex.folded("abc"))
+        #expect(CatalogIndex.queryWords("  Grey   Heron ") == [CatalogIndex.folded("grey"), CatalogIndex.folded("heron")])
+    }
+
+    @Test("A word matches at the start of a word")
+    func wordStart() {
+        #expect(matches("Eselspinguin Pygoscelis papua", "esel"))
+        #expect(matches("Grey Heron Ardea cinerea", "her"))
+        #expect(!matches("Grey Heron Ardea cinerea", "eron"))
+    }
+
+    @Test("Every query word has to match")
+    func allWords() {
+        #expect(matches("Grey Heron Ardea cinerea", "heron grey"))
+        #expect(!matches("Grey Heron Ardea cinerea", "heron purple"))
+    }
+
+    @Test("A word matches as the last part of a compound name")
+    func compounds() {
+        let vocabulary = ["Esel", "Wildesel", "Ziesel", "Kaukasusziesel"]
+        #expect(matches("Wildesel", "esel", vocabulary: vocabulary))
+        #expect(matches("Tibetwildesel", "esel", vocabulary: vocabulary))
+        // A Kaukasusziesel ends in the known name "Ziesel", so it is no Esel.
+        #expect(!matches("Kaukasusziesel", "esel", vocabulary: vocabulary))
+        #expect(matches("Kaukasusziesel", "ziesel", vocabulary: vocabulary))
+        // Without a known name, the first part needs three letters: a Ziesel is no Esel.
+        #expect(!matches("Ziesel", "esel"))
+        // Short words never match inside a compound.
+        #expect(!matches("Wildesel", "el", vocabulary: vocabulary))
+    }
+
+    @Test("The vocabulary holds words of three letters or more")
+    func vocabulary() {
+        let words = CatalogIndex.vocabulary([CatalogIndex.folded("Ox Elk Grey-Heron")])
+        #expect(words == Set(["elk", "grey", "heron"].map(CatalogIndex.folded)))
+    }
+
+    @Test("Search keys hold names, taxonomy and other names")
+    func searchKeys() throws {
+        let animal = makeAnimal(1, "Corvus corone", group: .birds, order: "Passeriformes", family: "Corvidae")
+        let keys = CatalogIndex.searchKeys([animal], nameVariants: [1: "Aaskrähe"])
+        let key = try #require(keys[1])
+        let vocabulary = CatalogIndex.vocabulary(keys.values)
+        for query in ["corvus", "corvidae", "passeriformes", "aaskrahe", "krähe"] {
+            #expect(CatalogIndex.matches(key, CatalogIndex.queryWords(query), vocabulary: vocabulary), "\(query)")
+        }
+    }
+
+    @Test("Sort positions by common name and by scientific name")
+    func ranks() {
+        let animals = [
+            Animal(id: 1, scientificName: "Zebra b", localName: "Ape", englishName: nil, rank: nil, group: .mammals,
+                   phylum: nil, className: nil, order: nil, family: nil, genus: nil, countryCount: 0),
+            Animal(id: 2, scientificName: "Alpha a", localName: nil, englishName: "zebu", rank: nil, group: .mammals,
+                   phylum: nil, className: nil, order: nil, family: nil, genus: nil, countryCount: 0),
+            Animal(id: 3, scientificName: "Mid c", localName: nil, englishName: nil, rank: nil, group: .mammals,
+                   phylum: nil, className: nil, order: nil, family: nil, genus: nil, countryCount: 0),
+        ]
+        // Display names: "Ape", "zebu", "Mid c" (no common name).
+        #expect(CatalogIndex.nameRanks(animals) == [1: 0, 3: 1, 2: 2])
+        #expect(CatalogIndex.scientificRanks(animals) == [2: 0, 3: 1, 1: 2])
+    }
+
+    @Test("Substring search on folded text")
+    func contains() {
+        #expect(CatalogIndex.contains(CatalogIndex.folded("Panthera leo"), CatalogIndex.folded("THERA")))
+        #expect(!CatalogIndex.contains(CatalogIndex.folded("Leo"), CatalogIndex.folded("Leopard")))
+        #expect(CatalogIndex.contains(CatalogIndex.folded("Leo"), []))
+    }
+}

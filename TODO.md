@@ -69,8 +69,16 @@ sighting notes and photos, photo identification, domestic animals.
 - **Native Mac app.** The Mac currently runs the iPad app. A Mac Catalyst build would get a real Mac
   window, menus and alternate icons, but needs its own archive and upload in the TestFlight workflow.
 
-- **Tests.** Unit tests for the animal finder's ranking, life list import/export and
-  duplicate merging, and the merging of several selected regions.
+- **Tests.** `AnimalGuideTests` (Swift Testing, run in CI) covers the animal finder's ranking,
+  tally, options and preview; the list and life list filters; life list export/import, merging
+  into an existing list (sightings, photos, unidentified sightings, tags) and the duplicate
+  merging of records and wishlists; the iNaturalist/eBird CSV parsing and matching; merging several
+  selected regions (`withoutNested`, observation sums, endemics, search); the catalog search index;
+  and photo ID's clear-match rule. Still untested: photo identification's scoring (`identify`
+  needs the Core ML model and the iNaturalist API; extracting the scoring into a pure function
+  would make it testable), the location filter and range lookups, trait loading for several
+  regions, the browse hierarchy (`BrowseNode.nextLevel`), sighting photo processing, the widget
+  snapshot and iCloud sync, and UI tests.
 - **App size.** The app is about 700 MB: the catalogs, range maps, names and sounds
   (about 300 MB) plus the photo-ID model (about 300 MB) and its species tables (80 MB).
   Over 200 MB the App Store asks before downloading on mobile data; consider on-demand

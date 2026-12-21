@@ -192,8 +192,13 @@ the app again.
 
 ## CI and TestFlight
 
-- `.github/workflows/build.yml` builds for the iOS Simulator on every push to `main` and on pull requests.
-  It needs no secrets.
+- `.github/workflows/build.yml` builds for the iOS Simulator on every push to `main` and on pull requests,
+  then runs the unit tests (`AnimalGuideTests`) on a simulator. It needs no secrets.
+- Unit tests (Swift Testing, hosted in the app so they can open the bundled catalog) cover the animal
+  finder's ranking, the list filters, life list export/import and duplicate merging, the iNaturalist and
+  eBird CSV import, the merging of several selected regions, the catalog search and the photo-ID
+  "clear match" rule. Run them with ⌘U in Xcode or
+  `xcodebuild test -project AnimalGuide.xcodeproj -scheme AnimalGuide -destination 'platform=iOS Simulator,name=iPhone 17'`.
 - `.github/workflows/testflight.yml` runs on pushes to `main` or manually (*Actions → TestFlight →
   Run workflow*). It archives the app, signs it with Xcode cloud signing via an App Store
   Connect API key, and uploads it to TestFlight. The build number is the workflow run number
