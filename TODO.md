@@ -55,17 +55,6 @@ sighting notes and photos, photo identification, domestic animals.
   - Explore's search results ignore *Hide Seen* and *Only With Common Names*, which the
     species lists and finder results apply.
 
-- **Range maps reach far into the sea.** iNaturalist's range maps are built from H3 cells and
-  for widespread land animals cover lots of open ocean (cosmopolitan species, island-hopping
-  pets and pests). `build_traits.py` drops the sea share from a range's biomes only when it
-  is under 50 %, so the house mouse shows "sea 71 %", and about 2,400 land mammals,
-  reptiles, amphibians, insects and arachnids show 30 % sea or more (brown rat, house fly,
-  house gecko, honey bee …). Everything that reads the shapes inherits this: the biome
-  filter and page section, "lives here" for a pinned place (a point at sea counts as in
-  range), photo identification's location prior, and the drawn maps. Fix in the
-  pipeline: clip ranges of non-marine species (no `sea`/`coast`/`reef` habitat, not a
-  marine group) to land plus a coastal buffer before encoding and before measuring
-  biomes, then rebuild the range files and biomes.
 - **Native Mac app.** The Mac currently runs the iPad app. A Mac Catalyst build would get a real Mac
   window, menus and alternate icons, but needs its own archive and upload in the TestFlight workflow.
 

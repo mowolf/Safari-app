@@ -199,7 +199,10 @@ Where several sources have a field, the first in this order wins:
   and ice" are kept. Each range from `AnimalRanges.sqlite` is sampled on that grid
   (area-weighted by latitude), and the share of each biome is stored when it is at
   least 3 %. Range cells along coasts reach into the sea, so the sea is dropped unless it
-  covers at least half of the range. Animals that never leave the water (fish, whales,
+  covers at least half of the range; ranges clipped to land by
+  [`clip_ranges.py`](#land-species-clipped-to-land-clip_rangespy) never get sea (what is
+  left at sea is the coastal strip). After clipping, `python3 build_traits.py --biomes-only`
+  re-measures just the biomes. Animals that never leave the water (fish, whales,
   marine invertebrates; not water birds, turtles or frogs) get only water biomes
   ([`aquatic_biomes.py`](aquatic_biomes.py), the last step of `build_traits.py`): a marine
   range keeps sea and mangroves, scaled to 100 % (a reef fish's range reaching over the
@@ -426,6 +429,32 @@ dropping shapes that are broken in all of them (see the script's docstring):
 
 Run it after `build_database.py` (about 4 GB of GeoPackages per version).
 
+### Land species clipped to land (`clip_ranges.py`)
+
+The geomodel's H3 cells (~1,770 km²) of widespread land animals cover a lot of open sea:
+the house mouse's map was 71 % sea, and about 2,400 land mammals, reptiles, amphibians,
+insects and arachnids had 30 % or more. `clip_ranges.py` cuts the ranges of land species
+to the Natural Earth land (the country polygons; the big lakes are inside them) plus a
+20 km coastal strip (`--buffer-km`, about one H3 cell: coastal cells, beaches, estuaries,
+mangroves and islets too small for the 1:10m coastline stay in). Marine and coastal taxa
+stay as they are: groups other than mammals, birds, reptiles, amphibians, insects and
+arachnids (except land snails, millipedes, centipedes, springtails and earthworms), taxa
+with a sea, coast or reef habitat, and marine groups such as whales, seals, sea turtles,
+sea snakes, seabirds, waders and waterfowl, and seagrasses (`MARINE_TAXA`). For animals the
+Antarctic continent is cut as well: ranges closed through the South Pole covered it.
+Clipped shapes keep small islands, and their coastlines are simplified by less than the
+strip, so a coastal town stays in the range. Shapes keep their format; the app needs no
+change. Run it after `update_ranges.py` and before the biomes are measured:
+
+    python3 clip_ranges.py animals ../AnimalGuide/Resources/AnimalGuide.sqlite \
+        ../AnimalGuide/Resources/AnimalRanges.sqlite --cache .cache
+    python3 clip_ranges.py plants ../AnimalGuide/Resources/PlantGuide.sqlite \
+        ../AnimalGuide/Resources/PlantRanges.sqlite --cache .cache
+    python3 build_traits.py --biomes-only
+
+The country lists (`region_taxon`) are not recomputed: they came from the unclipped shapes
+and observations, and clipping only removes sea.
+
 ### Domestic animals (`domestic_taxa.py`)
 
 Domestic animals (cat, dog, cattle, chicken, feral pigeon … listed in
@@ -435,7 +464,8 @@ them. Their range maps follow people, so `build_database.py` sets them aside and
 ones included, there is no range map, and names and Wikipedia titles come from the
 iNaturalist API and Wikidata. `build_links.py` and `vernacular_names.py` rebuild the
 Wikipedia titles and name variants, and `update_ranges.py` writes maps for every taxon,
-so after a full rebuild run it once more at the end (after those three). It also runs on
+so after a full rebuild run it once more at the end (after those three), followed by
+`clip_ranges.py` and `build_traits.py --biomes-only`. It also runs on
 an existing catalog:
 
     python3 domestic_taxa.py ../AnimalGuide/Resources/AnimalGuide.sqlite

@@ -437,16 +437,28 @@ def _varint(out: bytearray, n: int) -> None:
             return
 
 
-def encode_range(geom) -> tuple[tuple[float, float, float, float], bytes] | None:
+def encode_range(geom, keep_islands: bool = False,
+                 max_tolerance: float = 0.4) -> tuple[tuple[float, float, float, float], bytes] | None:
     """Simplify a range for display and encode it compactly.
 
     Tolerance scales with the range size: continental ranges are simplified to
-    ~0.4°, small ranges keep ~0.02-0.05° detail. Encoding (raw DEFLATE):
+    ~0.4° (max_tolerance), small ranges keep ~0.02-0.05° detail. With keep_islands
+    (ranges clipped to land, clip_ranges.py) every piece is simplified by at most a tenth
+    of its own size and small pieces are kept: a small island is then still in a
+    continental range.
+    Encoding (raw DEFLATE):
       varint polygonCount, then per polygon: varint ringCount, then per ring
       (exterior first): varint pointCount, then zigzag-varint deltas of
       (lon, lat) in RANGE_QUANTUM units. Deltas continue across rings."""
-    tolerance = min(0.4, max(RANGE_QUANTUM, np.sqrt(shapely.area(geom)) / 30))
-    simple = shapely.make_valid(shapely.simplify(geom, tolerance, preserve_topology=True))
+    tolerance = min(max_tolerance, max(RANGE_QUANTUM, np.sqrt(shapely.area(geom)) / 30))
+    if keep_islands:
+        parts = [p for p in shapely.get_parts(shapely.get_parts(geom)) if p.geom_type == "Polygon"]
+        simple = shapely.make_valid(shapely.union_all(
+            [shapely.simplify(p, min(tolerance, max(RANGE_QUANTUM, np.sqrt(p.area) / 10)), preserve_topology=True)
+             for p in parts]))
+        tolerance = RANGE_QUANTUM  # for the sliver filter below
+    else:
+        simple = shapely.make_valid(shapely.simplify(geom, tolerance, preserve_topology=True))
     polys = [p for p in shapely.get_parts(simple) if p.geom_type == "Polygon" and not p.is_empty]
     polys += [q for p in shapely.get_parts(simple) if p.geom_type in ("MultiPolygon", "GeometryCollection")
               for q in shapely.get_parts(p) if q.geom_type == "Polygon" and not q.is_empty]
