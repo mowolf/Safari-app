@@ -13,6 +13,9 @@ struct PhotoIdentifyView: View {
     @Environment(\.showInLifeList) private var showInLifeList
 
     @State private var pickedPhoto: PickedPhoto?
+    /// The photo whose date and place were read: tasks run again when the view reappears
+    /// (back from the map), which must not reset what the user entered.
+    @State private var loadedPhoto: PickedPhoto?
 
     /// Opens with a photo already chosen (from the Identify tab).
     init(photo: PickedPhoto? = nil) {
@@ -297,7 +300,7 @@ struct PhotoIdentifyView: View {
     // MARK: Loading
 
     private func loadPhoto() async {
-        guard let pickedPhoto else { return }
+        guard let pickedPhoto, pickedPhoto != loadedPhoto else { return }
         isLoadingPhoto = true
         defer { isLoadingPhoto = false }
         // From the library picker, date and place come from the library (which also knows
@@ -317,6 +320,7 @@ struct PhotoIdentifyView: View {
             hasDate = false
         }
         point = processed.location
+        loadedPhoto = pickedPhoto
     }
 
     private func identify() async {
