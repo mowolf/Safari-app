@@ -46,7 +46,8 @@ enum PhotoIdentificationSelfTest {
         var negatives = 0, negativesHidden = 0, hidden = 0, hiddenRight = 0
         for file in files {
             let name = file.deletingPathExtension().lastPathComponent
-            let expected = Int(name.prefix { $0.isNumber })
+            // "0_…" photos show no animal or plant.
+            let expected = Int(name.prefix { $0.isNumber }).flatMap { $0 == 0 ? nil : $0 }
             var point: GeoPoint?
             var date: Date?
             let base = name.split(separator: "~").first.map(String.init) ?? name
