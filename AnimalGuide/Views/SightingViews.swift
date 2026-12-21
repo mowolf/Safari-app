@@ -213,7 +213,9 @@ struct SightingEditorView: View {
         defer { initialDraft = draft }
         guard let sighting else {
             if let prefill {
-                if let photo = prefill.photo { photos = [EditorPhoto(source: .new(photo))] }
+                if let photo = prefill.photo {
+                    photos = [EditorPhoto(source: .new(photo), thumbnail: photo.thumbnailData.flatMap(UIImage.init(data:)))]
+                }
                 if let day = prefill.date {
                     hasDate = true
                     date = day
