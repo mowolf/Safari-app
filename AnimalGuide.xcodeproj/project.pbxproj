@@ -18,6 +18,13 @@
 			remoteGlobalIDString = A6000000000000000000E002;
 			remoteInfo = AnimalGuideWidget;
 		};
+		A60000000000000000008003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A60000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A6000000000000000000E001;
+			remoteInfo = AnimalGuide;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -37,6 +44,7 @@
 /* Begin PBXFileReference section */
 		A6000000000000000000A001 /* AnimalGuide.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AnimalGuide.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A6000000000000000000A002 /* AnimalGuideWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AnimalGuideWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A6000000000000000000A003 /* AnimalGuideTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AnimalGuideTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -78,6 +86,11 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		A6000000000000000000B004 /* AnimalGuideTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AnimalGuideTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -95,6 +108,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A6000000000000000000C022 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -104,6 +124,7 @@
 				A6000000000000000000B001 /* AnimalGuide */,
 				A6000000000000000000B002 /* AnimalGuideWidget */,
 				A6000000000000000000B003 /* Shared */,
+				A6000000000000000000B004 /* AnimalGuideTests */,
 				A6000000000000000000D002 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -113,6 +134,7 @@
 			children = (
 				A6000000000000000000A001 /* AnimalGuide.app */,
 				A6000000000000000000A002 /* AnimalGuideWidget.appex */,
+				A6000000000000000000A003 /* AnimalGuideTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -169,6 +191,29 @@
 			productReference = A6000000000000000000A002 /* AnimalGuideWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A6000000000000000000E003 /* AnimalGuideTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A6000000000000000000F004 /* Build configuration list for PBXNativeTarget "AnimalGuideTests" */;
+			buildPhases = (
+				A6000000000000000000C021 /* Sources */,
+				A6000000000000000000C022 /* Frameworks */,
+				A6000000000000000000C023 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A60000000000000000008004 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A6000000000000000000B004 /* AnimalGuideTests */,
+			);
+			name = AnimalGuideTests;
+			packageProductDependencies = (
+			);
+			productName = AnimalGuideTests;
+			productReference = A6000000000000000000A003 /* AnimalGuideTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -184,6 +229,10 @@
 					};
 					A6000000000000000000E002 = {
 						CreatedOnToolsVersion = 27.0;
+					};
+					A6000000000000000000E003 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = A6000000000000000000E001;
 					};
 				};
 			};
@@ -204,6 +253,7 @@
 			targets = (
 				A6000000000000000000E001 /* AnimalGuide */,
 				A6000000000000000000E002 /* AnimalGuideWidget */,
+				A6000000000000000000E003 /* AnimalGuideTests */,
 			);
 		};
 /* End PBXProject section */
@@ -217,6 +267,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A6000000000000000000C013 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A6000000000000000000C023 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -270,6 +327,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A6000000000000000000C021 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -277,6 +341,11 @@
 			isa = PBXTargetDependency;
 			target = A6000000000000000000E002 /* AnimalGuideWidget */;
 			targetProxy = A60000000000000000008001 /* PBXContainerItemProxy */;
+		};
+		A60000000000000000008004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A6000000000000000000E001 /* AnimalGuide */;
+			targetProxy = A60000000000000000008003 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -490,6 +559,48 @@
 			};
 			name = Release;
 		};
+		A6000000000000000000F401 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = A6XJ4R7PFK;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mowolf.AnimalGuideTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AnimalGuide.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AnimalGuide";
+			};
+			name = Debug;
+		};
+		A6000000000000000000F402 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = A6XJ4R7PFK;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mowolf.AnimalGuideTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AnimalGuide.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AnimalGuide";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -516,6 +627,15 @@
 			buildConfigurations = (
 				A6000000000000000000F301 /* Debug */,
 				A6000000000000000000F302 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A6000000000000000000F004 /* Build configuration list for PBXNativeTarget "AnimalGuideTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A6000000000000000000F401 /* Debug */,
+				A6000000000000000000F402 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

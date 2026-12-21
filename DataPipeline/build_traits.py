@@ -12,6 +12,7 @@ Usage:
   pip install -r requirements.txt
   python3 build_traits.py
   python3 build_traits.py --skip-wikipedia        # datasets and biomes only
+  python3 build_traits.py --biomes-only           # only re-measure biomes (after clip_ranges.py)
 """
 from __future__ import annotations
 
@@ -757,7 +758,7 @@ _RASTER = None
 
 def _biome_shares(args):
     import shapely
-    tid, blob, quantum = args
+    tid, blob, quantum, on_land = args
     raster = _RASTER
     polys = []
     for rings in decode_range(blob, quantum):
@@ -791,19 +792,27 @@ def _biome_shares(args):
     for code, w in zip(codes.tolist(), weights.tolist()):
         totals[BIOMES.get(code, "ice" if code == 15 else "sea")] += w
     whole = sum(totals.values())
-    # Range cells along coasts reach into the sea; that only counts for marine ranges.
-    if totals.get("sea", 0) < 0.5 * whole and whole > totals.get("sea", 0):
+    # Range cells along coasts reach into the sea; that only counts for marine ranges. Ranges
+    # clipped to land by clip_ranges.py only have the coastal strip at sea (on small islands
+    # that can be most of the range).
+    if (on_land or totals.get("sea", 0) < 0.5 * whole) and whole > totals.get("sea", 0):
         whole -= totals.pop("sea", 0)
     shares = {k: round(100 * v / whole) for k, v in totals.items()}
     return tid, {k: v for k, v in sorted(shares.items(), key=lambda kv: -kv[1]) if v >= 3}
 
 
-def compute_biomes(ranges_db: Path, raster: np.ndarray, taxa: set[int], jobs: int) -> dict[int, dict[str, int]]:
+def compute_biomes(ranges_db: Path, raster: np.ndarray, taxa: set[int], jobs: int,
+                   catalog: sqlite3.Connection | None = None) -> dict[int, dict[str, int]]:
     global _RASTER
     _RASTER = raster
     con = sqlite3.connect(ranges_db)
-    quantum = float(dict(con.execute("SELECT key, value FROM meta")).get("quantum", 0.02))
-    rows = [(tid, blob, quantum) for tid, blob in con.execute("SELECT taxon_id, shape FROM taxon_range")
+    meta = dict(con.execute("SELECT key, value FROM meta"))
+    quantum = float(meta.get("quantum", 0.02))
+    on_land: set[int] = set()
+    if catalog is not None and "clipped_to_land_km" in meta:
+        from clip_ranges import land_taxa  # imports this module
+        on_land = land_taxa("animals", catalog)[0]
+    rows = [(tid, blob, quantum, tid in on_land) for tid, blob in con.execute("SELECT taxon_id, shape FROM taxon_range")
             if tid in taxa]
     log(f"Measuring biomes of {len(rows)} ranges")
     result = {}
@@ -1136,6 +1145,26 @@ CREATE TABLE taxon_trait (
 """
 
 
+def update_biomes(args) -> None:
+    """Re-measures the biomes of every taxon with a range map, then converts those of fully
+    aquatic animals again (aquatic_biomes.py). Taxa without a map keep theirs (freshwater
+    fish whose map was dropped keep their waters)."""
+    con = sqlite3.connect(args.database)
+    taxa = {tid for (tid,) in con.execute("SELECT id FROM taxon")}
+    raster = build_biome_raster(fetch(args.cache_dir, "ecoregions"), args.cache_dir)
+    rows = [(tid, ",".join(f"{k}:{v}" for k, v in shares.items()))
+            for tid, shares in compute_biomes(args.ranges, raster, taxa, args.jobs, con).items()]
+    con.executemany("INSERT INTO taxon_trait (taxon_id, biomes, sources) VALUES (?, ?, 'RESOLVE') "
+                    "ON CONFLICT(taxon_id) DO UPDATE SET biomes = excluded.biomes", rows)
+    log(f"  biomes of {len(rows)} taxa re-measured")
+    ranges_con = sqlite3.connect(args.ranges)
+    log(f"  Biomes of fully aquatic animals: {dict(apply_aquatic_biomes(con, ranges=ranges_con))}")
+    ranges_con.close()
+    con.commit()
+    con.execute("VACUUM")
+    con.close()
+
+
 def main() -> None:
     here = Path(__file__).resolve().parent
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1158,8 +1187,14 @@ def main() -> None:
     p.add_argument("--size-ratio", type=float, default=1.15,
                    help="Male/female mass or length ratio that counts as a size difference")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    p.add_argument("--biomes-only", action="store_true",
+                   help="Only re-measure the biomes of the taxa with a range map in the existing taxon_trait "
+                        "table (after the range maps changed, e.g. clip_ranges.py)")
     args = p.parse_args()
     cache = args.cache_dir
+    if args.biomes_only:
+        update_biomes(args)
+        return
 
     con = sqlite3.connect(args.database)
     taxa = {tid: {"name": name, "group": group, "obs": obs, "order": order}
@@ -1202,7 +1237,7 @@ def main() -> None:
                 traits[tid].birth = "live"
 
     raster = build_biome_raster(fetch(cache, "ecoregions"), cache)
-    for tid, shares in compute_biomes(args.ranges, raster, set(taxa), args.jobs).items():
+    for tid, shares in compute_biomes(args.ranges, raster, set(taxa), args.jobs, con).items():
         traits[tid].biomes = shares
         if "RESOLVE" not in traits[tid].sources:
             traits[tid].sources.append("RESOLVE")

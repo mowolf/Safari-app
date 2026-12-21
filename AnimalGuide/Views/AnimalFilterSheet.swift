@@ -182,6 +182,9 @@ struct AnimalFilterSheet: View {
     @Environment(\.kingdom) private var kingdom
     var groups: (counts: [AnimalGroup: Int], selection: Binding<AnimalGroup?>)?
     var showsTraitFilters = false
+    /// Characteristics filters of a list that is not the region's (tag lists); its traits
+    /// are already loaded. Takes the place of the region catalog's filters.
+    var traitFilters: Binding<BrowseTraitFilters>?
     var tags: (tags: [AnimalTag], counts: [PersistentIdentifier: Int], selection: Binding<AnimalTag?>)?
     /// The catalog's endemic and location filters.
     var showsRegionFilters = false
@@ -251,7 +254,9 @@ struct AnimalFilterSheet: View {
                     }
                 }
 
-                if showsTraitFilters, kingdom == .animals, let catalog { // plants have no features yet
+                if let traitFilters, kingdom == .animals {
+                    TraitFilterSections(selection: traitFilters, group: groups?.selection.wrappedValue)
+                } else if showsTraitFilters, kingdom == .animals, let catalog { // plants have no features yet
                     if catalog.traitsLoaded {
                         TraitFilterSections(selection: Bindable(catalog).traitFilters, group: groups?.selection.wrappedValue)
                     } else {
