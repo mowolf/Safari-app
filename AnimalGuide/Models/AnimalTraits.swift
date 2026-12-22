@@ -383,7 +383,7 @@ enum Habitat: String, CaseIterable, Sendable {
         case .wetland: String(localized: "Wetlands")
         case .freshwater: String(localized: "Rivers and lakes")
         case .coast: String(localized: "Coasts")
-        case .sea: String(localized: "Open sea")
+        case .sea: String(localized: "Sea")
         case .reef: String(localized: "Reefs")
         case .urban: String(localized: "Towns and farmland")
         }

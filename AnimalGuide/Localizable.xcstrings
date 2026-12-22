@@ -2628,6 +2628,16 @@
         }
       }
     },
+    "Deciduous": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laubabwerfend"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "de": {
@@ -3252,6 +3262,16 @@
       },
       "extractionState": "manual"
     },
+    "Evergreen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immergrün"
+          }
+        }
+      }
+    },
     "Every %@": {
       "localizations": {
         "de": {
@@ -3522,6 +3542,16 @@
         }
       }
     },
+    "Flower Color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blütenfarbe"
+          }
+        }
+      }
+    },
     "Flowering Plants": {
       "localizations": {
         "de": {
@@ -3672,6 +3702,16 @@
         }
       }
     },
+    "Fruit Color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fruchtfarbe"
+          }
+        }
+      }
+    },
     "Fruits and Seeds": {
       "localizations": {
         "de": {
@@ -3802,6 +3842,16 @@
         }
       }
     },
+    "Gray": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grau"
+          }
+        }
+      }
+    },
     "Green": {
       "localizations": {
         "de": {
@@ -3912,6 +3962,16 @@
         }
       }
     },
+    "Height": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhe"
+          }
+        }
+      }
+    },
     "Helpers in the group raise the young with the parents": {
       "localizations": {
         "de": {
@@ -3988,6 +4048,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesehene Pflanzen ausblenden"
+          }
+        }
+      }
+    },
+    "Highly toxic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stark giftig"
           }
         }
       }
@@ -4448,6 +4518,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du kannst die Sichtung unbestimmt lassen und die Pflanze später in deiner Liste bestimmen."
+          }
+        }
+      }
+    },
+    "Leaves": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blätter"
           }
         }
       }
@@ -4951,6 +5031,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mäßig feucht"
+          }
+        }
+      }
+    },
+    "Moderately toxic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mäßig giftig"
           }
         }
       }
@@ -5669,6 +5759,16 @@
         }
       }
     },
+    "Not toxic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht giftig"
+          }
+        }
+      }
+    },
     "Notched at the stem": {
       "localizations": {
         "de": {
@@ -5980,6 +6080,16 @@
         }
       }
     },
+    "Open in Animal Sound Archive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Tierstimmenarchiv öffnen"
+          }
+        }
+      }
+    },
     "Open in Xeno-canto": {
       "localizations": {
         "de": {
@@ -6006,16 +6116,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf Wikipedia öffnen"
-          }
-        }
-      }
-    },
-    "Open sea": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Offenes Meer"
           }
         }
       }
@@ -8012,6 +8112,16 @@
         }
       }
     },
+    "Slightly toxic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leicht giftig"
+          }
+        }
+      }
+    },
     "Small": {
       "localizations": {
         "de": {
@@ -8747,12 +8857,32 @@
         }
       }
     },
+    "To people or livestock, from USDA PLANTS. Don't eat wild plants because of this app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Menschen oder Nutztiere, laut USDA PLANTS. Iss keine wilden Pflanzen wegen dieser App."
+          }
+        }
+      }
+    },
     "Towns and farmland": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Siedlungen und Ackerland"
+          }
+        }
+      }
+    },
+    "Toxicity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giftigkeit"
           }
         }
       }

@@ -112,6 +112,8 @@ actor AnimalDatabase {
     private let introducedSQL: String
     /// Seasons, mushroom features and uses of plants (`plant_trait`); only in the plant catalog.
     private let hasPlantTraits: Bool
+    /// USDA PLANTS columns of `plant_trait` (`usda_plants.py`), or NULLs in older catalogs.
+    private let usdaPlantSQL: String
     /// Months animals are seen (`taxon_season`, `animal_seasons.py`); only in the animal catalog.
     private let hasSeasons: Bool
     /// Food web from GloBI (`taxon_interaction`, `globi.py`).
@@ -124,6 +126,8 @@ actor AnimalDatabase {
     private let hasPlumageVariants: Bool
     /// Bundled lists of iNaturalist recordings (`inat_sounds.py`); older catalogs have none.
     private let hasSounds: Bool
+    /// `taxon_sound.page_url` (recordings from archives without a numeric page id), or NULL.
+    private let soundPageSQL: String
     /// Trait columns selected (life history columns are NULL in older catalogs).
     private let traitColumns: String
     /// Wikipedia article titles per language (`build_links.py`); older catalogs have none.
@@ -151,13 +155,18 @@ actor AnimalDatabase {
         self.growthFormSQL = taxonColumns.contains("growth_form") ? "t.growth_form" : "NULL"
         self.domesticSQL = taxonColumns.contains("domestic") ? "t.domestic" : "0"
         self.introducedSQL = regionTaxonColumns.contains("introduced") ? "rt.introduced" : "NULL"
-        self.hasPlantTraits = !Self.columns(of: "plant_trait", in: connection).isEmpty
+        let plantTraitColumns = Self.columns(of: "plant_trait", in: connection)
+        self.hasPlantTraits = !plantTraitColumns.isEmpty
+        self.usdaPlantSQL = ["flower_color", "fruit_color", "height_m", "toxicity", "evergreen"]
+            .map { plantTraitColumns.contains($0) ? $0 : "NULL" }.joined(separator: ", ")
         self.hasSeasons = !Self.columns(of: "taxon_season", in: connection).isEmpty
         self.hasInteractions = !Self.columns(of: "taxon_interaction", in: connection).isEmpty
         let traitTableColumns = Self.columns(of: "taxon_trait", in: connection)
         self.hasTraits = !traitTableColumns.isEmpty
         self.hasPlumageVariants = !Self.columns(of: "taxon_plumage", in: connection).isEmpty
-        self.hasSounds = !Self.columns(of: "taxon_sound", in: connection).isEmpty
+        let soundColumns = Self.columns(of: "taxon_sound", in: connection)
+        self.hasSounds = !soundColumns.isEmpty
+        self.soundPageSQL = soundColumns.contains("page_url") ? "page_url" : "NULL"
         let lifeColumns = Self.lifeHistoryColumns.map { traitTableColumns.contains($0) ? "tt.\($0)" : "NULL" }
         self.traitColumns = ([Self.baseTraitColumns] + lifeColumns).joined(separator: ", ")
         self.hasWikipediaTitles = !Self.columns(of: "taxon_wiki", in: connection).isEmpty
@@ -428,7 +437,7 @@ actor AnimalDatabase {
         guard hasPlantTraits else { return nil }
         return try query("""
             SELECT flowering, fruiting, season_hemisphere, hymenium, cap, attachment, stipe, spore_print,
-                   ecology, edibility, uses, sources
+                   ecology, edibility, uses, sources, \(usdaPlantSQL)
             FROM plant_trait WHERE taxon_id = ?1
             """, bindings: [.int(taxonID)]) { row in
             PlantTraits(
@@ -443,7 +452,12 @@ actor AnimalDatabase {
                 ecology: AnimalTraits.list(row.text(8)),
                 edibility: AnimalTraits.list(row.text(9)),
                 uses: AnimalTraits.list(row.text(10)),
-                sources: row.text(11)?.split(separator: ",").map(String.init) ?? []
+                sources: row.text(11)?.split(separator: ",").map(String.init) ?? [],
+                flowerColor: PlantColor(usda: row.text(12)),
+                fruitColor: PlantColor(usda: row.text(13)),
+                heightMeters: row.optionalDouble(14),
+                toxicity: row.text(15).flatMap(PlantToxicity.init(rawValue:)),
+                evergreen: row.optionalInt(16).map { $0 != 0 }
             )
         }.first
     }
@@ -469,7 +483,7 @@ actor AnimalDatabase {
         guard hasSounds else { return [:] }
         var result: [Int: TaxonSound] = [:]
         let rows = try query("""
-            SELECT taxon_id, sound_id, observation_id, url, license, attribution
+            SELECT taxon_id, sound_id, observation_id, url, license, attribution, \(soundPageSQL)
             FROM taxon_sound
             ORDER BY taxon_id, position
             """, bindings: []) { row -> (Int, TaxonSound?) in
@@ -477,7 +491,7 @@ actor AnimalDatabase {
             let url = path.hasPrefix("https://") ? URL(string: path) : URL(string: Self.soundURLPrefix + path)
             return (row.int(0), url.map {
                 TaxonSound(id: row.int(1), url: $0, attribution: row.string(5), license: row.string(4),
-                           observationID: row.int(2))
+                           observationID: row.int(2), pageURL: row.text(6).flatMap(URL.init(string:)))
             })
         }
         for (taxonID, sound) in rows where result[taxonID] == nil {
@@ -498,7 +512,7 @@ actor AnimalDatabase {
             let placeholders = batch.map { _ in "?" }.joined(separator: ",")
             let rows = try query("""
                 SELECT s.taxon_id, s.sound_id, s.observation_id, s.url, s.license, s.attribution,
-                       COALESCE(c.observations, 0)
+                       COALESCE(c.observations, 0), \(soundPageSQL == "NULL" ? "NULL" : "s.page_url")
                 FROM taxon_sound s LEFT JOIN taxon_sound_count c ON c.taxon_id = s.taxon_id
                 WHERE s.taxon_id IN (\(placeholders))
                 ORDER BY s.taxon_id, s.position
@@ -507,7 +521,7 @@ actor AnimalDatabase {
                 let url = path.hasPrefix("https://") ? URL(string: path) : URL(string: Self.soundURLPrefix + path)
                 let sound = url.map {
                     TaxonSound(id: row.int(1), url: $0, attribution: row.string(5), license: row.string(4),
-                               observationID: row.int(2))
+                               observationID: row.int(2), pageURL: row.text(7).flatMap(URL.init(string:)))
                 }
                 return (row.int(0), sound, row.int(6))
             }

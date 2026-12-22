@@ -39,6 +39,17 @@ struct PlantTraitsSection: View {
                 if !traits.edibility.isEmpty {
                     edibility(traits.edibility)
                 }
+                if let toxicity = traits.toxicity, toxicity != .none {
+                    fact("Toxicity", systemImage: "exclamationmark.triangle") {
+                        Text(toxicity.title)
+                            .foregroundStyle(toxicity.color)
+                            .fontWeight(toxicity == .slight ? nil : .semibold)
+                        Text("To people or livestock, from USDA PLANTS. Don't eat wild plants because of this app.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12, alignment: .topLeading),
                                     GridItem(.flexible(), spacing: 12, alignment: .topLeading)],
                           alignment: .leading, spacing: 12) {
@@ -80,6 +91,22 @@ struct PlantTraitsSection: View {
                     if !traits.ecology.isEmpty {
                         fact("Lives", systemImage: "tree") {
                             Text(traits.ecology.map(\.title).formatted(.list(type: .or)))
+                        }
+                    }
+                    if let color = traits.flowerColor {
+                        fact("Flower Color", systemImage: "camera.macro") { colorLine(color) }
+                    }
+                    if let color = traits.fruitColor {
+                        fact("Fruit Color", systemImage: "laurel.leading") { colorLine(color) }
+                    }
+                    if let height = traits.heightMeters {
+                        fact("Height", systemImage: "arrow.up.and.down") {
+                            Text("Up to \(Measurement(value: height, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .general, numberFormatStyle: .number.precision(.significantDigits(1...2)))))")
+                        }
+                    }
+                    if let evergreen = traits.evergreen {
+                        fact("Leaves", systemImage: "leaf") {
+                            Text(evergreen ? "Evergreen" : "Deciduous")
                         }
                     }
                     if !traits.uses.isEmpty {
@@ -146,6 +173,17 @@ struct PlantTraitsSection: View {
                                     status: .invasive))
         }
         return lines
+    }
+
+    private func colorLine(_ color: PlantColor) -> some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(color.swatch)
+                .overlay(Circle().strokeBorder(.secondary.opacity(0.5), lineWidth: 0.5))
+                .frame(width: 12, height: 12)
+                .accessibilityHidden(true)
+            Text(color.title)
+        }
     }
 
     // MARK: Edibility
@@ -227,6 +265,7 @@ struct PlantTraitsSection: View {
         "inaturalist_phenology": "iNaturalist",
         "wikipedia_mycomorphbox": "Wikipedia",
         "wikidata_uses": "Wikidata",
+        "usda_plants": "USDA PLANTS",
     ]
 }
 

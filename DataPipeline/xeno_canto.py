@@ -123,7 +123,8 @@ def apply(args) -> None:
     with gzip.open(DATA, "rt", newline="") as f:
         rows = list(csv.DictReader(f))
     sounds = sqlite3.connect(companion_path(args.database, SOUNDS))
-    sounds.execute("DELETE FROM taxon_sound WHERE sound_id < 0")
+    # Xeno-canto rows only (the Animal Sound Archive's are below -10^10).
+    sounds.execute("DELETE FROM taxon_sound WHERE sound_id < 0 AND sound_id > -10000000000")
     next_position = dict(sounds.execute("SELECT taxon_id, max(position) + 1 FROM taxon_sound GROUP BY taxon_id"))
     out = []
     for row in rows:

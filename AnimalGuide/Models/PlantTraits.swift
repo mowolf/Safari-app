@@ -50,6 +50,15 @@ struct PlantTraits: Hashable, Sendable {
 
     /// What people use it for (Wikidata).
     var uses: [PlantUse] = []
+
+    // USDA PLANTS characteristics (North American plants)
+    var flowerColor: PlantColor?
+    var fruitColor: PlantColor?
+    /// Mature height in metres.
+    var heightMeters: Double?
+    var toxicity: PlantToxicity?
+    /// true: keeps its leaves over winter; false: loses them.
+    var evergreen: Bool?
     var sources: [String] = []
 
     var hasMushroomFeatures: Bool {
@@ -58,7 +67,12 @@ struct PlantTraits: Hashable, Sendable {
 
     var isEmpty: Bool {
         flowering == nil && fruiting == nil && !hasMushroomFeatures && ecology.isEmpty && edibility.isEmpty
-            && uses.isEmpty
+            && uses.isEmpty && !hasUSDAFacts
+    }
+
+    var hasUSDAFacts: Bool {
+        flowerColor != nil || fruitColor != nil || heightMeters != nil || evergreen != nil
+            || (toxicity.map { $0 != .none } ?? false)
     }
 
     /// "000136984100" → [0, 0, 0, 1, 3, …]; nil unless 12 digits.
@@ -234,6 +248,70 @@ enum FungusEcology: String, CaseIterable, Sendable {
 }
 
 /// The mycomorphbox's edibility values. Shown as information only, never as advice to eat.
+/// Flower and fruit colours as USDA PLANTS names them.
+enum PlantColor: String, CaseIterable, Sendable {
+    case white, yellow, orange, red, pink, purple, blue, green, brown, black, gray
+
+    init?(usda: String?) {
+        guard let usda else { return nil }
+        self.init(rawValue: usda == "grey" ? "gray" : usda)
+    }
+
+    var title: String {
+        switch self {
+        case .white: String(localized: "White")
+        case .yellow: String(localized: "Yellow")
+        case .orange: String(localized: "Orange")
+        case .red: String(localized: "Red")
+        case .pink: String(localized: "Pink")
+        case .purple: String(localized: "Purple")
+        case .blue: String(localized: "Blue")
+        case .green: String(localized: "Green")
+        case .brown: String(localized: "Brown")
+        case .black: String(localized: "Black")
+        case .gray: String(localized: "Gray")
+        }
+    }
+
+    var swatch: Color {
+        switch self {
+        case .white: .white
+        case .yellow: .yellow
+        case .orange: .orange
+        case .red: .red
+        case .pink: .pink
+        case .purple: .purple
+        case .blue: .blue
+        case .green: .green
+        case .brown: .brown
+        case .black: .black
+        case .gray: .gray
+        }
+    }
+}
+
+/// USDA PLANTS toxicity to people or livestock.
+enum PlantToxicity: String, CaseIterable, Sendable {
+    case none, slight, moderate, severe
+
+    var title: String {
+        switch self {
+        case .none: String(localized: "Not toxic")
+        case .slight: String(localized: "Slightly toxic")
+        case .moderate: String(localized: "Moderately toxic")
+        case .severe: String(localized: "Highly toxic")
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .severe: .red
+        case .moderate: .orange
+        default: .primary
+        }
+    }
+}
+
 enum Edibility: String, CaseIterable, Sendable {
     case choice, edible, unpalatable, inedible, caution, allergenic, unknown, psychoactive, poisonous, deadly
 

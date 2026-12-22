@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 struct TaxonSound: Identifiable, Sendable, Hashable {
     let id: Int
@@ -8,12 +9,25 @@ struct TaxonSound: Identifiable, Sendable, Hashable {
     /// The iNaturalist observation, or minus the Xeno-canto number for recordings from
     /// Xeno-canto (`DataPipeline/xeno_canto.py`).
     let observationID: Int
+    /// The recording's page in archives whose pages a number can't address (the Animal Sound
+    /// Archive, `DataPipeline/animal_sound_archive.py`); nil otherwise.
+    var pageURL: URL? = nil
 
-    var isXenoCanto: Bool { observationID < 0 }
+    /// Recordings not from iNaturalist (`xeno_canto.py`, `animal_sound_archive.py`) have
+    /// negative ids.
+    var isFromINaturalist: Bool { observationID >= 0 }
+    var isXenoCanto: Bool { observationID < 0 && pageURL == nil }
 
     var observationURL: URL {
-        isXenoCanto ? URL(string: "https://xeno-canto.org/\(-observationID)")!
+        if let pageURL { return pageURL }
+        return isXenoCanto ? URL(string: "https://xeno-canto.org/\(-observationID)")!
             : URL(string: "https://www.inaturalist.org/observations/\(observationID)")!
+    }
+
+    /// The link under the recording, naming where it comes from.
+    var sourceLinkTitle: LocalizedStringKey {
+        if pageURL != nil { return "Open in Animal Sound Archive" }
+        return isXenoCanto ? "Open in Xeno-canto" : "Open in iNaturalist"
     }
 
     var isAllowed: Bool { MediaLicensePolicy.creativeCommonsLicenses.contains(license) }
@@ -36,7 +50,7 @@ struct TaxonSounds: Sendable {
 
     /// iNaturalist has recordings beyond the bundled ones.
     var hasMoreOnINaturalist: Bool {
-        observationCount > Set(sounds.filter { !$0.isXenoCanto }.map(\.observationID)).count
+        observationCount > Set(sounds.filter(\.isFromINaturalist).map(\.observationID)).count
     }
 
     static func iNaturalistURL(taxonID: Int) -> URL {
