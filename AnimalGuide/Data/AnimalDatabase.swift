@@ -452,12 +452,12 @@ actor AnimalDatabase {
                 ecology: AnimalTraits.list(row.text(8)),
                 edibility: AnimalTraits.list(row.text(9)),
                 uses: AnimalTraits.list(row.text(10)),
-                sources: row.text(11)?.split(separator: ",").map(String.init) ?? [],
                 flowerColor: PlantColor(usda: row.text(12)),
                 fruitColor: PlantColor(usda: row.text(13)),
                 heightMeters: row.optionalDouble(14),
                 toxicity: row.text(15).flatMap(PlantToxicity.init(rawValue:)),
-                evergreen: row.optionalInt(16).map { $0 != 0 }
+                evergreen: row.optionalInt(16).map { $0 != 0 },
+                sources: row.text(11)?.split(separator: ",").map(String.init) ?? []
             )
         }.first
     }
