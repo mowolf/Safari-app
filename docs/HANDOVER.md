@@ -1,4 +1,4 @@
-# Handover (Dec 21, 2026)
+# Handover (Dec 22, 2026)
 
 Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; German strings via
 `Tools/make_xcstrings.py`). Open items and ideas live in `TODO.md`; pipeline docs in
@@ -14,6 +14,12 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
 - Antarctica's species come from iNaturalist observations south of 60° S
   (`antarctica_taxa.py`): 92 animals, 38 plants and lichens. The same step cuts mirrored
   polar parts off the maps (Arctic species drawn in Antarctica and the reverse).
+- Country observation data fixed: small states and disputed areas no longer take their
+  neighbour's iNaturalist place (Vatican City had all of Italy's animals), and countries past
+  the API's 10,000-species cap are fetched per child taxon (US plants 10,000 → 31,700).
+  `build_database.py` does both now; `repair_country_places.py` (and `--recount`) applied them
+  to the existing catalogs. Maps that miss where a species is observed are dropped by
+  `check_ranges.py` (the app shows the country list).
 - Plant pages show origin (WCVP native/introduced, with a *Hide Introduced Plants* filter),
   flowering/fruiting or mushroom season, mushroom features and edibility, and uses
   (`plant_native_status.py`, `plant_phenology.py`, `fungus_traits.py`, `plant_uses.py` →
@@ -31,6 +37,7 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
 - Endemism of some seabirds came from mirrored polar shapes (Wandering Albatross was
   "endemic to Chile"); `antarctica_taxa.py` cleared the ones it added to Antarctica, others
   may remain.
-- Maps that lost their main piece upstream (`update_ranges.py` explains) are only dropped
-  when they also reach a pole; others, e.g. without Europe, may still be drawn.
+- Akrotiri and Dhekelia still share one iNaturalist place (no own place for either).
+- Natural Earth draws Crimea in Russia, iNaturalist counts it in Ukraine; `check_ranges.py`
+  allows 1.5° around a map for that.
 - App is ~740 MB (TODO.md → App size).

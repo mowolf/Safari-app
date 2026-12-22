@@ -349,30 +349,88 @@ def fetch_country_places(regions, cache_dir: Path) -> dict[str, int]:
         retried = True
     if retried:
         path.write_text(json.dumps(places))
+    if resolve_shared_places(regions, places):
+        path.write_text(json.dumps(places))
     unmatched = [r["name"] for r in regions if not places.get(r["id"])]
     if unmatched:
         log(f"  no iNaturalist country place for {len(unmatched)}: {', '.join(unmatched[:15])}")
     return {k: v for k, v in places.items() if isinstance(v, int)}
 
 
+def resolve_shared_places(regions, places: dict) -> list[str]:
+    """Gives each place to one region only. A label point inside a small state finds the
+    neighbour around it (Vatican City and San Marino found Italy, Monaco France, Macau
+    China), and disputed or uninhabited areas find their country (Southern Patagonian Ice
+    Field: Argentina), so they got the neighbour's whole species list and counts, and the
+    subregion sums counted those twice or three times. The region named like the place keeps
+    it (or whose name contains it: "People's Republic of China" keeps "China"); the others take a place with exactly their name at any admin level (Macau, Somaliland,
+    Guantanamo Bay Naval Base, Bir Tawil) or none. Returns the region ids that changed."""
+    by_place: dict[int, list[dict]] = defaultdict(list)
+    for r in regions:
+        if isinstance(places.get(r["id"]), int):
+            by_place[places[r["id"]]].append(r)
+    changed = []
+    for place, shared in by_place.items():
+        if len(shared) < 2:
+            continue
+        name = inat_get(f"places/{place}")["results"][0]["name"].casefold()
+        keepers = [r for r in shared if r["name"].casefold() == name] or \
+                  [r for r in shared if name in r["name"].casefold() or r["name"].casefold() in name]
+        if len(keepers) != 1:
+            log(f"  place {place} ({name}) is shared by {', '.join(r['id'] for r in shared)}; left as it is")
+            continue
+        for r in shared:
+            if r is keepers[0]:
+                continue
+            data = inat_get(f"places/autocomplete?q={urllib.parse.quote(r['name'])}&per_page=20")
+            own = [p["id"] for p in data["results"] if p.get("name", "").casefold() == r["name"].casefold()]
+            places[r["id"]] = own[0] if own else None
+            changed.append(r["id"])
+    if changed:
+        log(f"  places shared by several regions, re-looked up by name: "
+            f"{', '.join(f'{rid} -> {places[rid]}' for rid in changed)}")
+    return changed
+
+
+SPECIES_COUNTS_LIMIT = 10000   # the API serves at most 20 pages of 500
+_children: dict[int, list[int]] = {}
+
+
 def fetch_place_species_counts(place_id: int, cache_dir: Path, taxon_id: int = 1) -> dict[int, int]:
     """Observation count per species below `taxon_id` (1 = Animalia) in an iNaturalist
-    place (verifiable observations, top 10,000 species, which is the API limit).
-    Cached per place and taxon."""
+    place (verifiable observations). The API serves at most 10,000 species per query; a
+    place with more (US, Australia, Brazil … for plants, two dozen countries for animals) is
+    fetched per child taxon, recursively, so rare species there are not lost. Cached per place
+    and taxon (a cached list of exactly 10,000 is from before the split and is fetched again)."""
     folder = "inat_species_counts" if taxon_id == 1 else f"inat_species_counts_{taxon_id}"
     path = cache_dir / folder / f"{place_id}.json"
     if path.exists():
-        return {int(k): v for k, v in json.loads(path.read_text()).items()}
-    counts: dict[int, int] = {}
-    for page in range(1, 21):
-        data = inat_get(f"observations/species_counts?place_id={place_id}&taxon_id={taxon_id}"
-                        f"&verifiable=true&per_page=500&page={page}")
-        for row in data["results"]:
-            counts[row["taxon"]["id"]] = row["count"]
-        if len(data["results"]) < 500:
-            break
+        cached = json.loads(path.read_text())
+        if len(cached) != SPECIES_COUNTS_LIMIT:
+            return {int(k): v for k, v in cached.items()}
+    counts = _species_counts(place_id, taxon_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(counts))
+    return counts
+
+
+def _species_counts(place_id: int, taxon_id: int) -> dict[int, int]:
+    query = f"observations/species_counts?place_id={place_id}&taxon_id={taxon_id}&verifiable=true&per_page=500"
+    data = inat_get(f"{query}&page=1")
+    if data["total_results"] > SPECIES_COUNTS_LIMIT:
+        if taxon_id not in _children:
+            kids = inat_get(f"taxa?parent_id={taxon_id}&is_active=true&per_page=500")["results"]
+            _children[taxon_id] = [k["id"] for k in kids]
+        log(f"    place {place_id}: {data['total_results']:,} species below taxon {taxon_id}, "
+            f"fetched per {len(_children[taxon_id])} child taxa")
+        counts: dict[int, int] = {}
+        for child in _children[taxon_id]:
+            counts.update(_species_counts(place_id, child))
+        return counts
+    counts = {row["taxon"]["id"]: row["count"] for row in data["results"]}
+    for page in range(2, -(-data["total_results"] // 500) + 1):
+        for row in inat_get(f"{query}&page={page}")["results"]:
+            counts[row["taxon"]["id"]] = row["count"]
     return counts
 
 

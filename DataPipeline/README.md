@@ -116,9 +116,11 @@ no domestic list or recordings for plants yet.
    **Observations per region.** To sort animals by how often they are seen, the script
    finds each country's iNaturalist place (via `/v1/places/nearby` at the country's
    label point) and loads `/v1/observations/species_counts` for animals there (verifiable
-   observations; the API returns at most the 10,000 most observed species per place).
-   Subregion and continent counts are the sums of their countries. The first run makes
-   about 2,000 requests (roughly an hour). Results are cached in
+   observations). The API returns at most 10,000 species per query, so a place with more
+   (two dozen countries for animals, the US, Australia, Brazil … for plants) is fetched per
+   child taxon, recursively (US plants: 31,700 species). A place found for two regions goes
+   to the one named like it (see "Small states" below). Subregion and continent counts are
+   the sums of their countries. The first run makes about 5,000 requests (two to three hours). Results are cached in
    `.cache/inat_country_places.json` and `.cache/inat_species_counts/`.
    `--skip-observations` skips this step.
 
@@ -493,6 +495,34 @@ Mediterranean).
         --ranges ../AnimalGuide/Resources/AnimalRanges.sqlite
     python3 antarctica_taxa.py ../AnimalGuide/Resources/PlantGuide.sqlite \
         --ranges ../AnimalGuide/Resources/PlantRanges.sqlite
+
+### Broken maps (`check_ranges.py`)
+
+Some geomodel maps lost their main piece upstream: Common Sandpiper's is a few coastal
+patches with no Europe, Siberia or Africa, bay laurel's has no Mediterranean. Older geomodel
+versions have the same holes, and the complete maps on iNaturalist's taxon pages are
+user-uploaded attachments (often from BirdLife or IUCN) without a licence of their own.
+`check_ranges.py` drops a map when the countries it reaches (within 1.5°) hold less than
+30 % of the species' observations (species with ≥ 20 observations); the app then shows the
+country list. Run it after `antarctica_taxa.py --ranges`, then `build_traits.py --biomes-only`
+(it clears the biomes measured on the dropped maps). `--dry-run` lists them.
+
+    python3 check_ranges.py ../AnimalGuide/Resources/AnimalGuide.sqlite ../AnimalGuide/Resources/AnimalRanges.sqlite
+    python3 check_ranges.py ../AnimalGuide/Resources/PlantGuide.sqlite ../AnimalGuide/Resources/PlantRanges.sqlite
+
+### Small states and shared iNaturalist places
+
+The country places come from iNaturalist's place lookup at each country's label point. In a
+small state that finds the neighbour around it (Vatican City and San Marino found Italy,
+Monaco France, Macau China) and in disputed or uninhabited areas their country (Southern
+Patagonian Ice Field: Argentina, Serranilla Bank: Colombia), so they got the neighbour's
+whole observed species list, and subregion sums counted it twice. `build_database.py` now
+gives each place to the region named like it and looks the others up by their own name
+(Monaco, San Marino, Vatican City, Macau, Somaliland, Guantanamo Bay Naval Base, Bir Tawil)
+or leaves them without one (range maps only). Akrotiri and Dhekelia still share one place.
+`repair_country_places.py` applied the fix to the catalogs without a rebuild (Vatican City
+10,494 → 5,566 animals, Serranilla Bank 9,673 → 619); after it run `domestic_taxa.py` on
+the animal catalog and `plant_native_status.py` on the plant catalog.
 
 ### Domestic animals (`domestic_taxa.py`)
 
