@@ -1,18 +1,21 @@
 import SwiftUI
 
 /// Where a plant is native, when it flowers and fruits, mushroom features and uses, as a
-/// compact grid of facts below its name (the plant side's `AnimalTraitsSection`).
+/// compact grid of facts below its name (the plant side's `AnimalTraitsSection`). Animals use
+/// it for where they were introduced and the months they are seen.
 struct PlantTraitsSection: View {
     let animal: Animal
     let traits: PlantTraits?
     /// Native or introduced, by region id (`AnimalDatabase.nativeStatuses(for:)`).
     let statuses: [String: NativeStatus]
+    /// Months an animal is seen (`taxon_season`).
+    var season: AnimalSeason? = nil
 
     @Environment(AnimalLibrary.self) private var library
     @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
 
-    static func hasContent(traits: PlantTraits?, statuses: [String: NativeStatus]) -> Bool {
-        !(traits?.isEmpty ?? true) || !statuses.isEmpty
+    static func hasContent(traits: PlantTraits?, statuses: [String: NativeStatus], season: AnimalSeason? = nil) -> Bool {
+        !(traits?.isEmpty ?? true) || !statuses.isEmpty || season != nil
     }
 
     private var isFungus: Bool { animal.group == .fungi || animal.group == .lichens }
@@ -27,6 +30,10 @@ struct PlantTraitsSection: View {
                             .fontWeight(line.status == .invasive ? .semibold : nil)
                     }
                 }
+            }
+            if let season {
+                seasonFact("When to See", systemImage: "calendar", months: season.months, color: animal.group.color,
+                            southern: season.southernHemisphere)
             }
             if let traits {
                 if !traits.edibility.isEmpty {
@@ -82,11 +89,11 @@ struct PlantTraitsSection: View {
                     }
                 }
                 if let flowering = traits.flowering {
-                    season("Flowers", systemImage: "camera.macro", months: flowering, color: .pink,
+                    seasonFact("Flowers", systemImage: "camera.macro", months: flowering, color: .pink,
                            southern: traits.southernHemisphere)
                 }
                 if let fruiting = traits.fruiting {
-                    season(isFungus ? LocalizedStringKey("Mushroom Season") : LocalizedStringKey("Fruits and Seeds"),
+                    seasonFact(isFungus ? LocalizedStringKey("Mushroom Season") : LocalizedStringKey("Fruits and Seeds"),
                            systemImage: isFungus ? "calendar" : "laurel.leading", months: fruiting,
                            color: isFungus ? .brown : .orange, southern: traits.southernHemisphere)
                 }
@@ -163,7 +170,7 @@ struct PlantTraitsSection: View {
 
     // MARK: Seasons
 
-    private func season(_ title: LocalizedStringKey, systemImage: String, months: [Int], color: Color,
+    private func seasonFact(_ title: LocalizedStringKey, systemImage: String, months: [Int], color: Color,
                         southern: Bool) -> some View {
         fact(title, systemImage: systemImage) {
             if let text = PlantTraits.seasonText(months) {
@@ -200,8 +207,10 @@ struct PlantTraitsSection: View {
     // MARK: Sources
 
     /// Where the plant facts come from, for the end of the page.
-    static func sourceNote(traits: PlantTraits?, statuses: [String: NativeStatus], isPlant: Bool) -> String? {
+    static func sourceNote(traits: PlantTraits?, statuses: [String: NativeStatus], isPlant: Bool,
+                           hasSeason: Bool = false) -> String? {
         var names: [String] = []
+        if hasSeason { names.append("iNaturalist") }
         if isPlant && !statuses.isEmpty { names.append("WCVP (Royal Botanic Gardens, Kew)") }
         if statuses.values.contains(where: \.isIntroduced) && (!isPlant || statuses.values.contains(.invasive)) {
             names.append("GRIIS (IUCN Invasive Species Specialist Group)")
@@ -211,7 +220,7 @@ struct PlantTraitsSection: View {
         }
         guard !names.isEmpty else { return nil }
         return isPlant ? String(localized: "Plant facts: \(names.formatted(.list(type: .and))).")
-                       : String(localized: "Origin: \(names.formatted(.list(type: .and))).")
+                       : String(localized: "Sources: \(names.formatted(.list(type: .and))).")
     }
 
     private static let sourceNames = [

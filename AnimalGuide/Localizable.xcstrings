@@ -6020,16 +6020,6 @@
         }
       }
     },
-    "Origin: %@.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Herkunft: %@."
-          }
-        }
-      }
-    },
     "Other Animals": {
       "localizations": {
         "de": {
@@ -9116,6 +9106,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Was hast du gesehen? z. B. zwei Junge, die im Morgengrauen die Straße überqueren"
+          }
+        }
+      }
+    },
+    "When to See": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beobachtungszeit"
           }
         }
       }

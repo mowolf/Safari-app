@@ -20,6 +20,15 @@ enum NativeStatus: Int, Hashable, Sendable {
     }
 }
 
+/// The months an animal is seen, relative to its group (`taxon_season`,
+/// `DataPipeline/animal_seasons.py`): summer visitors and butterflies have a season,
+/// residents are seen all year.
+struct AnimalSeason: Hashable, Sendable {
+    /// Per month, January first, scaled to the peak month (0–9).
+    var months: [Int]
+    var southernHemisphere: Bool
+}
+
 /// Seasons, mushroom features and uses of a plant or fungus, from `plant_trait`
 /// (`DataPipeline/plant_traits.py` and the scripts that fill it). Every field is optional.
 struct PlantTraits: Hashable, Sendable {

@@ -53,6 +53,8 @@ struct PlantTraitsTests {
         #expect(plant?.contains("WCVP") == true)
         #expect(plant?.contains("GRIIS") == false)
         #expect(PlantTraitsSection.sourceNote(traits: nil, statuses: [:], isPlant: false) == nil)
+        let season = PlantTraitsSection.sourceNote(traits: nil, statuses: [:], isPlant: false, hasSeason: true)
+        #expect(season?.contains("iNaturalist") == true)
     }
 
     @Test("Pipeline keywords map to the app's values")

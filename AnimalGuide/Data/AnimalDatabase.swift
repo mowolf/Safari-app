@@ -110,6 +110,8 @@ actor AnimalDatabase {
     private let introducedSQL: String
     /// Seasons, mushroom features and uses of plants (`plant_trait`); only in the plant catalog.
     private let hasPlantTraits: Bool
+    /// Months animals are seen (`taxon_season`, `animal_seasons.py`); only in the animal catalog.
+    private let hasSeasons: Bool
     /// `t.domestic` (domestic animals, `domestic_taxa.py`), 0 in catalogs without it.
     private let domesticSQL: String
     private var domesticIDs: Set<Int>?
@@ -146,6 +148,7 @@ actor AnimalDatabase {
         self.domesticSQL = taxonColumns.contains("domestic") ? "t.domestic" : "0"
         self.introducedSQL = regionTaxonColumns.contains("introduced") ? "rt.introduced" : "NULL"
         self.hasPlantTraits = !Self.columns(of: "plant_trait", in: connection).isEmpty
+        self.hasSeasons = !Self.columns(of: "taxon_season", in: connection).isEmpty
         let traitTableColumns = Self.columns(of: "taxon_trait", in: connection)
         self.hasTraits = !traitTableColumns.isEmpty
         self.hasPlumageVariants = !Self.columns(of: "taxon_plumage", in: connection).isEmpty
@@ -386,6 +389,15 @@ actor AnimalDatabase {
             }.compactMap { $0 }
         }
         return traits
+    }
+
+    /// The months an animal is seen (nil without enough observations, and for plants).
+    func season(for taxonID: Int) throws -> AnimalSeason? {
+        guard hasSeasons else { return nil }
+        return try query("SELECT months, hemisphere FROM taxon_season WHERE taxon_id = ?1",
+                         bindings: [.int(taxonID)]) { row in
+            PlantTraits.months(row.text(0)).map { AnimalSeason(months: $0, southernHemisphere: row.text(1) == "S") }
+        }.first ?? nil
     }
 
     /// Seasons, mushroom features and uses of a plant or fungus (nil for animals and plants

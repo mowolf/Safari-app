@@ -468,7 +468,7 @@ de = {
  "Without introduced species": "Ohne eingeführte Arten",
  "Hide Introduced Animals": "Eingeführte Tiere ausblenden",
  "Invasive in %@": "Invasiv in %@",
- "Origin: %@.": "Herkunft: %@.",
+ "When to See": "Beobachtungszeit",
  "Introduced and invasive species: GRIIS (IUCN SSC ISSG, CC BY 4.0)": "Eingeführte und invasive Arten: GRIIS (IUCN SSC ISSG, CC BY 4.0)",
  "Plant facts: %@.": "Pflanzenangaben: %@.",
  "Native and introduced plants: WCVP distributions (Kew, CC BY 4.0)":
