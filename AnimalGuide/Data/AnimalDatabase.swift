@@ -98,6 +98,8 @@ actor AnimalDatabase {
     private var rangeQuantum: Double?
     /// Taxa with a range map, read once.
     private var mappedTaxa: Set<Int>?
+    /// Whether the ranges file has `range_source` (maps not from the geomodel).
+    private var hasRangeSources: Bool?
     /// Language used for vernacular names (falls back to English).
     let languageCode: String
     /// SQL for the worldwide / per-region observation counts. Catalogs built
@@ -659,7 +661,15 @@ actor AnimalDatabase {
              shape: row.data(4))
         }
         guard let row = rows.first else { return nil }
-        return try RangeMap(taxonID: taxonID, deflated: row.shape, quantum: quantum, bounds: row.bounds)
+        var range = try RangeMap(taxonID: taxonID, deflated: row.shape, quantum: quantum, bounds: row.bounds)
+        if hasRangeSources == nil {
+            hasRangeSources = !Self.columns(of: "range_source", in: rangesConnection).isEmpty
+        }
+        if hasRangeSources == true {
+            range.source = try query("SELECT source FROM range_source WHERE taxon_id = ?1", on: rangesConnection,
+                                     bindings: [.int(taxonID)]) { $0.string(0) }.first
+        }
+        return range
     }
 
     // MARK: Mapping

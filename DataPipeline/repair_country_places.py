@@ -60,6 +60,68 @@ def shared_regions(regions) -> set[str]:
     return {rid for ids in by_place.values() if len(ids) > 1 for rid in ids}
 
 
+def country_sets(db: sqlite3.Connection) -> dict[int, set[int]]:
+    """{taxon id: keys of the countries it is listed in}."""
+    result: dict[int, set[int]] = defaultdict(set)
+    for tid, key in db.execute("SELECT rt.taxon_id, rt.region_key FROM region_taxon rt JOIN region r "
+                               "ON r.key = rt.region_key WHERE r.kind = 'country'"):
+        result[tid].add(key)
+    return result
+
+
+def rebuild_regions(db: sqlite3.Connection, old_countries: dict[int, set[int]]) -> int:
+    """After country rows changed: subregion and continent rows again from their countries
+    (observation counts summed; `introduced` is left NULL there, run griis.py or
+    plant_native_status.py again), `taxon.region_count`, `region.taxon_count`, and the
+    endemism of the taxa whose countries changed. Returns how many changed."""
+    keys = dict(db.execute("SELECT id, key FROM region"))
+    parent = dict(db.execute("SELECT key, parent_id FROM region"))
+    catalog_taxa = {t for (t,) in db.execute("SELECT id FROM taxon")}
+    # Subregions and continents from their countries.
+    continent_key = {name: key for key, name in db.execute("SELECT key, continent FROM region WHERE kind = 'continent'")}
+    ancestors = {key: (key, keys[parent[key]], continent_key[cont]) for key, cont in
+                 db.execute("SELECT key, continent FROM region WHERE kind = 'country'")}
+    # Like build_database: a country's subregion is its parent, its continent the one its own
+    # continent field names (Mauritius and Seychelles: Eastern Africa, but Seven seas).
+    countries_of = defaultdict(list)
+    for key, levels in ancestors.items():
+        for aggregate in levels[1:]:
+            countries_of[aggregate].append(key)
+    for aggregate, children in countries_of.items():
+        db.execute("DELETE FROM region_taxon WHERE region_key = ?", (aggregate,))
+        db.execute(f"""INSERT INTO region_taxon (region_key, taxon_id, observation_count) SELECT ?, taxon_id, sum(observation_count) FROM region_taxon
+                       WHERE region_key IN ({','.join('?' * len(children))}) GROUP BY taxon_id""",
+                   (aggregate, *children))
+    db.execute("""UPDATE taxon SET region_count = (SELECT count(*) FROM region_taxon rt JOIN region r
+                  ON r.key = rt.region_key WHERE r.kind = 'country' AND rt.taxon_id = taxon.id)""")
+    db.execute("UPDATE region SET taxon_count = (SELECT count(*) FROM region_taxon rt WHERE rt.region_key = region.key)")
+
+    # Endemism of the species whose countries changed: all their countries in one region.
+    region_id = {key: rid for rid, key in keys.items()}
+    new_countries = country_sets(db)
+    changed = [tid for tid in catalog_taxa if old_countries.get(tid, set()) != new_countries.get(tid, set())]
+    updates = []
+    for tid in changed:
+        countries = new_countries.get(tid, set())
+        levels = []
+        for level in range(3):
+            ids = {ancestors[k][level] for k in countries}
+            levels.append(region_id[ids.pop()] if len(ids) == 1 else None)
+        current = db.execute("SELECT endemic_country, endemic_subregion, endemic_continent FROM taxon WHERE id = ?",
+                             (tid,)).fetchone()
+        # Keep an endemism from the range's area share where the countries still fit it.
+        kept = []
+        for level, (new, old) in enumerate(zip(levels, current)):
+            if new is None and old is not None:
+                ids = {ancestors[k][level] for k in countries}
+                new = old if keys.get(old) in ids else None
+            kept.append(new)
+        updates.append((*kept, tid))
+    db.executemany("UPDATE taxon SET endemic_country = ?, endemic_subregion = ?, endemic_continent = ? WHERE id = ?",
+                   updates)
+    return len(changed)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("catalog", type=Path)
@@ -87,8 +149,6 @@ def main() -> None:
     db = sqlite3.connect(args.catalog)
     kingdom = dict(db.execute("SELECT key, value FROM meta")).get("kingdom", "animals")
     keys = dict(db.execute("SELECT id, key FROM region"))
-    kinds = dict(db.execute("SELECT key, kind FROM region"))
-    parent = dict(db.execute("SELECT key, parent_id FROM region"))
     columns = {row[1] for row in db.execute("PRAGMA table_info(taxon)")}
     domestic = {t for (t,) in db.execute("SELECT id FROM taxon WHERE domestic = 1")} if "domestic" in columns else set()
     catalog_taxa = {t for (t,) in db.execute("SELECT id FROM taxon")}
@@ -96,10 +156,7 @@ def main() -> None:
     ranges = sqlite3.connect(args.ranges)
     quantum = float(dict(ranges.execute("SELECT key, value FROM meta")).get("quantum", 0.02))
     index = {r["id"]: i for i, r in enumerate(regions)}
-    old_countries = defaultdict(set)
-    for tid, key in db.execute("SELECT taxon_id, region_key FROM region_taxon"):
-        if kinds[key] == "country":
-            old_countries[tid].add(key)
+    old_countries = country_sets(db)
 
     for rid in affected:
         if rid not in keys or rid not in index:
@@ -158,54 +215,10 @@ def main() -> None:
                 db.commit()
                 log(f"  {n}/{len(regions)} countries")
 
-    # Subregions and continents from their countries.
-    continent_key = {name: key for key, name in db.execute("SELECT key, continent FROM region WHERE kind = 'continent'")}
-    ancestors = {key: (key, keys[parent[key]], continent_key[cont]) for key, cont in
-                 db.execute("SELECT key, continent FROM region WHERE kind = 'country'")}
-    # Like build_database: a country's subregion is its parent, its continent the one its own
-    # continent field names (Mauritius and Seychelles: Eastern Africa, but Seven seas).
-    countries_of = defaultdict(list)
-    for key, levels in ancestors.items():
-        for aggregate in levels[1:]:
-            countries_of[aggregate].append(key)
-    for aggregate, children in countries_of.items():
-        db.execute("DELETE FROM region_taxon WHERE region_key = ?", (aggregate,))
-        db.execute(f"""INSERT INTO region_taxon (region_key, taxon_id, observation_count) SELECT ?, taxon_id, sum(observation_count) FROM region_taxon
-                       WHERE region_key IN ({','.join('?' * len(children))}) GROUP BY taxon_id""",
-                   (aggregate, *children))
-    db.execute("""UPDATE taxon SET region_count = (SELECT count(*) FROM region_taxon rt JOIN region r
-                  ON r.key = rt.region_key WHERE r.kind = 'country' AND rt.taxon_id = taxon.id)""")
-    db.execute("UPDATE region SET taxon_count = (SELECT count(*) FROM region_taxon rt WHERE rt.region_key = region.key)")
-
-    # Endemism of the species whose countries changed: all their countries in one region.
-    region_id = {key: rid for rid, key in keys.items()}
-    new_countries = defaultdict(set)
-    for tid, key in db.execute("SELECT taxon_id, region_key FROM region_taxon"):
-        if kinds[key] == "country":
-            new_countries[tid].add(key)
-    changed = [tid for tid in catalog_taxa if old_countries.get(tid, set()) != new_countries.get(tid, set())]
-    updates = []
-    for tid in changed:
-        countries = new_countries.get(tid, set())
-        levels = []
-        for level in range(3):
-            ids = {ancestors[k][level] for k in countries}
-            levels.append(region_id[ids.pop()] if len(ids) == 1 else None)
-        current = db.execute("SELECT endemic_country, endemic_subregion, endemic_continent FROM taxon WHERE id = ?",
-                             (tid,)).fetchone()
-        # Keep an endemism from the range's area share where the countries still fit it.
-        kept = []
-        for level, (new, old) in enumerate(zip(levels, current)):
-            if new is None and old is not None:
-                ids = {ancestors[k][level] for k in countries}
-                new = old if keys.get(old) in ids else None
-            kept.append(new)
-        updates.append((*kept, tid))
-    db.executemany("UPDATE taxon SET endemic_country = ?, endemic_subregion = ?, endemic_continent = ? WHERE id = ?",
-                   updates)
+    changed = rebuild_regions(db, old_countries)
     db.commit()
     db.execute("VACUUM")
-    log(f"{len(changed):,} taxa changed countries; endemism recomputed for them")
+    log(f"{changed:,} taxa changed countries; endemism recomputed for them")
     if domestic:
         counts_path = CACHE / "domestic_country_counts.json"
         if counts_path.exists():

@@ -87,6 +87,8 @@ def main() -> None:
     if args.dry_run or not bad:
         return
     ranges.executemany("DELETE FROM taxon_range WHERE taxon_id = ?", [(tid,) for _, tid in bad])
+    if ranges.execute("SELECT 1 FROM sqlite_master WHERE name = 'range_source'").fetchone():
+        ranges.executemany("DELETE FROM range_source WHERE taxon_id = ?", [(tid,) for _, tid in bad])
     ranges.commit()
     ranges.execute("VACUUM")
     # Their biomes were measured on the broken maps; build_traits.py --biomes-only keeps the

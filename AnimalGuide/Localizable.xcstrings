@@ -6931,6 +6931,16 @@
         }
       }
     },
+    "Reptile ranges: GARD 1.7 (Roll et al. 2017, CC0)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reptilien-Verbreitung: GARD 1.7 (Roll et al. 2017, CC0)"
+          }
+        }
+      }
+    },
     "Reptiles": {
       "localizations": {
         "de": {
@@ -9216,6 +9226,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wo %@ laut der iNaturalist Open Range Map vorkommt."
+          }
+        }
+      }
+    },
+    "Where %@ lives, from the GARD reptile range maps (Roll et al.).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo %@ lebt, laut den GARD-Verbreitungskarten für Reptilien (Roll et al.)."
           }
         }
       }

@@ -18,6 +18,9 @@ struct RangeMap: Sendable, Hashable {
     let minLongitude: Double
     let maxLatitude: Double
     let maxLongitude: Double
+    /// Where the map comes from when not the iNaturalist geomodel (`range_source`): "gard"
+    /// for the GARD reptile maps (`DataPipeline/gard_ranges.py`).
+    var source: String?
 
     enum DecodingError: Error {
         case decompressionFailed

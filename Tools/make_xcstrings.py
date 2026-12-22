@@ -57,6 +57,7 @@ de = {
  "Unclassified": "Nicht zugeordnet", "Unmark Seen": "Nicht gesehen",
  "View on iNaturalist": "Auf iNaturalist ansehen",
  "Where %@ is expected to occur, from the iNaturalist Open Range Map.": "Wo %@ laut der iNaturalist Open Range Map vorkommt.",
+ "Where %@ lives, from the GARD reptile range maps (Roll et al.).": "Wo %@ lebt, laut den GARD-Verbreitungskarten für Reptilien (Roll et al.).",
  "Where are you exploring?": "Wo bist du unterwegs?", "iNaturalist Open Range Maps": "iNaturalist Open Range Maps",
  "iNaturalist Taxonomy": "iNaturalist-Taxonomie", "of %lld %@": "von %lld %@", "seen here": "hier gesehen",
  "seen": "gesehen", "since %@": "seit %@", "animal seen": "Tier gesehen", "animals seen": "Tiere gesehen",
@@ -474,6 +475,7 @@ de = {
  "Food web from Global Biotic Interactions (GloBI): diet studies, museum records and iNaturalist observations.":
      "Nahrungsnetz aus Global Biotic Interactions (GloBI): Ernährungsstudien, Museumsbelege und iNaturalist-Beobachtungen.",
  "Food web: Global Biotic Interactions (GloBI, CC0)": "Nahrungsnetz: Global Biotic Interactions (GloBI, CC0)",
+ "Reptile ranges: GARD 1.7 (Roll et al. 2017, CC0)": "Reptilien-Verbreitung: GARD 1.7 (Roll et al. 2017, CC0)",
  "Introduced and invasive species: GRIIS (IUCN SSC ISSG, CC BY 4.0)": "Eingeführte und invasive Arten: GRIIS (IUCN SSC ISSG, CC BY 4.0)",
  "Plant facts: %@.": "Pflanzenangaben: %@.",
  "Native and introduced plants: WCVP distributions (Kew, CC BY 4.0)":

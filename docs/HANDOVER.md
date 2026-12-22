@@ -25,6 +25,7 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
 - Food web from GloBI (`globi.py`, `taxon_interaction` in `AnimalFoodWeb.sqlite` and
   `PlantFoodWeb.sqlite`; `AnimalGuide.sqlite` is at 96 MB of GitHub's 100 MB): eats / eaten by,
   flower visits, what lives on what; partners open across catalogs.
+- 3,126 reptiles without a geomodel map have GARD expert maps (`gard_ranges.py`).
 - Animal seasons (`animal_seasons.py`, `taxon_season`): "When to See" month strip; the fetch
   takes ~5 h, rerun with `--cached-only` to write what is cached.
 - Plant pages show origin (WCVP native/introduced, with a *Hide Introduced Plants* filter),

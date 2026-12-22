@@ -177,7 +177,11 @@ struct RangeMapCard: View {
                     .accessibilityLabel("Show range map")
                 }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Where \(animal.displayName) is expected to occur, from the iNaturalist Open Range Map.")
+                if range.source == "gard" {
+                    Text("Where \(animal.displayName) lives, from the GARD reptile range maps (Roll et al.).")
+                } else {
+                    Text("Where \(animal.displayName) is expected to occur, from the iNaturalist Open Range Map.")
+                }
                 Text("Move the map with two fingers.")
             }
             .font(.caption)

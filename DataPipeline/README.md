@@ -543,6 +543,17 @@ mainland. Run it at the end, after `domestic_taxa.py` (animals) or `plant_native
     python3 griis.py ../AnimalGuide/Resources/AnimalGuide.sqlite
     python3 griis.py ../AnimalGuide/Resources/PlantGuide.sqlite
 
+### Reptile ranges from GARD (`gard_ranges.py`)
+
+The geomodel maps about 3,300 of the catalog's 7,000 reptiles. GARD 1.7 (Global Assessment of
+Reptile Distributions, Zenodo 6499637, CC0) has expert maps of all 10,914 land reptiles;
+`gard_ranges.py` gives 3,126 catalog reptiles without a map the GARD one (skipping 5 whose
+GARD map misses where iNaturalist observes that name, a species split differently) and adds
+their countries with build_database's presence rule. Run it after `check_ranges.py`, then
+`griis.py` (subregion rows are rebuilt) and `build_traits.py --biomes-only`.
+
+    python3 gard_ranges.py ../AnimalGuide/Resources/AnimalGuide.sqlite ../AnimalGuide/Resources/AnimalRanges.sqlite
+
 ### Food web (`globi.py`)
 
 Global Biotic Interactions (GloBI, Zenodo 3950589, CC0) collects species interaction records
