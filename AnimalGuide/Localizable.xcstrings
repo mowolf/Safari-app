@@ -1735,6 +1735,16 @@
         }
       }
     },
+    "Bird recordings: Xeno-canto (licence per recording)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vogelstimmen: Xeno-canto (Lizenz je Aufnahme)"
+          }
+        }
+      }
+    },
     "Birds": {
       "localizations": {
         "de": {
@@ -5976,6 +5986,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offenes Gelände"
+          }
+        }
+      }
+    },
+    "Open in Xeno-canto": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Xeno-canto öffnen"
           }
         }
       }

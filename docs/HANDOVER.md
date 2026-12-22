@@ -25,6 +25,9 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
 - Food web from GloBI (`globi.py`, `taxon_interaction` in `AnimalFoodWeb.sqlite` and
   `PlantFoodWeb.sqlite`; `AnimalGuide.sqlite` is at 96 MB of GitHub's 100 MB): eats / eaten by,
   flower visits, what lives on what; partners open across catalogs.
+- Birds with few iNaturalist recordings also have Xeno-canto ones (`xeno_canto.py`; rerun
+  `apply` after `inat_sounds.py apply`). Frogs, bats and grasshoppers from Xeno-canto would need
+  its keyed API v3.
 - 3,126 reptiles without a geomodel map have GARD expert maps (`gard_ranges.py`).
 - Animal seasons (`animal_seasons.py`, `taxon_season`): "When to See" month strip; the fetch
   takes ~5 h, rerun with `--cached-only` to write what is cached.

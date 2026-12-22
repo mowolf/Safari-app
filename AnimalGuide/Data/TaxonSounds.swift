@@ -5,10 +5,15 @@ struct TaxonSound: Identifiable, Sendable, Hashable {
     let url: URL
     let attribution: String
     let license: String
+    /// The iNaturalist observation, or minus the Xeno-canto number for recordings from
+    /// Xeno-canto (`DataPipeline/xeno_canto.py`).
     let observationID: Int
 
+    var isXenoCanto: Bool { observationID < 0 }
+
     var observationURL: URL {
-        URL(string: "https://www.inaturalist.org/observations/\(observationID)")!
+        isXenoCanto ? URL(string: "https://xeno-canto.org/\(-observationID)")!
+            : URL(string: "https://www.inaturalist.org/observations/\(observationID)")!
     }
 
     var isAllowed: Bool { MediaLicensePolicy.creativeCommonsLicenses.contains(license) }
@@ -30,7 +35,9 @@ struct TaxonSounds: Sendable {
     var offline: [TaxonSound] { Array(playable.prefix(Self.offlineCount)) }
 
     /// iNaturalist has recordings beyond the bundled ones.
-    var hasMoreOnINaturalist: Bool { observationCount > Set(sounds.map(\.observationID)).count }
+    var hasMoreOnINaturalist: Bool {
+        observationCount > Set(sounds.filter { !$0.isXenoCanto }.map(\.observationID)).count
+    }
 
     static func iNaturalistURL(taxonID: Int) -> URL {
         URL(string: "https://www.inaturalist.org/observations?taxon_id=\(taxonID)&sounds=true")!

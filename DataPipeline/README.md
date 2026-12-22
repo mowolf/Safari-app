@@ -543,6 +543,16 @@ mainland. Run it at the end, after `domestic_taxa.py` (animals) or `plant_native
     python3 griis.py ../AnimalGuide/Resources/AnimalGuide.sqlite
     python3 griis.py ../AnimalGuide/Resources/PlantGuide.sqlite
 
+### Xeno-canto bird recordings (`xeno_canto.py`)
+
+Birds with fewer than 5 iNaturalist recordings get up to 8 Xeno-canto MP3s, read from Xeno-canto's
+GBIF mirror (no API key; birds only). `fetch` writes the committed `xeno_canto_sounds.csv.gz`;
+`apply` appends them to `taxon_sound` with negative ids (minus the XC number). Run `apply`
+after every `inat_sounds.py apply`, which rewrites the table.
+
+    python3 xeno_canto.py fetch ../AnimalGuide/Resources/AnimalGuide.sqlite
+    python3 xeno_canto.py apply ../AnimalGuide/Resources/AnimalGuide.sqlite
+
 ### Reptile ranges from GARD (`gard_ranges.py`)
 
 The geomodel maps about 3,300 of the catalog's 7,000 reptiles. GARD 1.7 (Global Assessment of

@@ -89,7 +89,8 @@ struct AnimalSoundsSection: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(sound.attribution)
-                Link("Open in iNaturalist", destination: sound.observationURL)
+                Link(sound.isXenoCanto ? LocalizedStringKey("Open in Xeno-canto") : LocalizedStringKey("Open in iNaturalist"),
+                     destination: sound.observationURL)
                     .font(.caption)
             }
         }

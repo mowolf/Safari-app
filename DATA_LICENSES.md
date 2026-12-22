@@ -32,6 +32,7 @@ Licences can change; check again before adding in-app purchases.
 | GRIIS, Global Register of Introduced and Invasive Species (IUCN SSC ISSG) | introduced and invasive animals and plants per country | CC BY 4.0 (289 country lists), CC0 (3) | Yes, credit GRIIS | griis.org, GBIF |
 | GloBI, Global Biotic Interactions (Zenodo 3950589) | food web: what eats what, flower visits, hosts and parasites | CC0 (the data product; GloBI asks to credit the original datasets, listed in its citations file) | Yes, credit GloBI | globalbioticinteractions.org, Zenodo |
 | GARD 1.7, Global Assessment of Reptile Distributions (Roll et al. 2017; Caetano et al. 2022; Zenodo 6499637) | range maps of 3,126 reptiles the geomodel has none for | CC0 | Yes, credit GARD | Zenodo |
+| Xeno-canto bird recordings (via GBIF dataset b1047888) | up to 8 MP3 recordings for birds with fewer than 5 iNaturalist recordings; streamed, not bundled | Per recording, mostly CC BY-NC-SA | Only with `allowsNonCommercial` for NC ones; recordist and XC number shown | GBIF |
 | BioCLIP 2 (Imageomics) | photo identification model (image encoder, converted to Core ML) | MIT | Yes, keep the MIT notice | huggingface.co/imageomics/bioclip-2 |
 | TreeOfLife-200M text embeddings (Imageomics) | species embeddings for photo identification | MIT (with the model) | Yes | huggingface.co/datasets/imageomics/TreeOfLife-200M |
 | Natural Earth | country borders | Public domain | Yes | naturalearthdata.com |
