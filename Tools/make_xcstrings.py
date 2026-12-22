@@ -482,6 +482,8 @@ de = {
      "Nahrungsnetz aus Global Biotic Interactions (GloBI): Ernährungsstudien, Museumsbelege und iNaturalist-Beobachtungen.",
  "Food web: Global Biotic Interactions (GloBI, CC0)": "Nahrungsnetz: Global Biotic Interactions (GloBI, CC0)",
  "Recordings: Xeno-canto (licence per recording)": "Tonaufnahmen: Xeno-canto (Lizenz je Aufnahme)",
+ "Recordings: Animal Sound Archive, Museum für Naturkunde Berlin (licence per recording)": "Tonaufnahmen: Tierstimmenarchiv, Museum für Naturkunde Berlin (Lizenz je Aufnahme)",
+ "Aquatic animals: World Register of Marine Species (WoRMS, CC BY 4.0)": "Wassertiere: World Register of Marine Species (WoRMS, CC BY 4.0)",
  "Plant characteristics: USDA PLANTS (public domain)": "Pflanzenmerkmale: USDA PLANTS (gemeinfrei)",
  "Reptile ranges: GARD 1.7 (Roll et al. 2017, CC0)": "Reptilien-Verbreitung: GARD 1.7 (Roll et al. 2017, CC0)",
  "Introduced and invasive species: GRIIS (IUCN SSC ISSG, CC BY 4.0)": "Eingeführte und invasive Arten: GRIIS (IUCN SSC ISSG, CC BY 4.0)",

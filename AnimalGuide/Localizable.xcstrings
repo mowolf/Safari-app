@@ -1573,6 +1573,16 @@
         }
       }
     },
+    "Aquatic animals: World Register of Marine Species (WoRMS, CC BY 4.0)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wassertiere: World Register of Marine Species (WoRMS, CC BY 4.0)"
+          }
+        }
+      }
+    },
     "Arachnids": {
       "localizations": {
         "de": {
@@ -6867,6 +6877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zuletzt gesehen"
+          }
+        }
+      }
+    },
+    "Recordings: Animal Sound Archive, Museum für Naturkunde Berlin (licence per recording)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tonaufnahmen: Tierstimmenarchiv, Museum für Naturkunde Berlin (Lizenz je Aufnahme)"
           }
         }
       }

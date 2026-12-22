@@ -543,6 +543,23 @@ mainland. Run it at the end, after `domestic_taxa.py` (animals) or `plant_native
     python3 griis.py ../AnimalGuide/Resources/AnimalGuide.sqlite
     python3 griis.py ../AnimalGuide/Resources/PlantGuide.sqlite
 
+### Aquatic animals from WoRMS (`worms.py`)
+
+Habitat (sea, fresh water, coast) and body length for aquatic species the trait datasets lack,
+mostly molluscs, crustaceans, corals, sea urchins and worms (CC BY 4.0). Fills empty fields only.
+Run after `build_traits.py`, which rewrites `taxon_trait`.
+
+    python3 worms.py ../AnimalGuide/Resources/AnimalGuide.sqlite
+
+### Animal Sound Archive (`animal_sound_archive.py`)
+
+Recordings from the Tierstimmenarchiv (Museum für Naturkunde Berlin) for species that still have
+fewer than 5 recordings. `fetch` reads the archive's GBIF dataset into the committed
+`animal_sound_archive.csv.gz`; `apply` appends them with ids below -10^10 and their archive page
+in `page_url`. Run `apply` last: `inat_sounds.py apply`, `xeno_canto.py apply`, then this.
+
+    python3 animal_sound_archive.py apply ../AnimalGuide/Resources/AnimalGuide.sqlite
+
 ### USDA PLANTS characteristics (`usda_plants.py`)
 
 Flower and fruit colour, mature height, toxicity and leaf retention for about 1,800 North

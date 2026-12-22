@@ -27,6 +27,9 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
   flower visits, what lives on what; partners open across catalogs.
 - Birds and frogs with few iNaturalist recordings, and Orthoptera, also have Xeno-canto ones
   (`xeno_canto.py`, from its GBIF datasets; rerun `apply` after `inat_sounds.py apply`).
+- WoRMS (`worms.py`) fills habitat and length of aquatic animals; rerun it after `build_traits.py`.
+- Sound lists are applied in this order: `inat_sounds.py`, `xeno_canto.py`,
+  `animal_sound_archive.py`.
 - 1,828 North American plants have USDA PLANTS colour, height, toxicity and leaf facts
   (`usda_plants.py`).
 - 3,126 reptiles without a geomodel map have GARD expert maps (`gard_ranges.py`).

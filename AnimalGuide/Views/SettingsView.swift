@@ -132,6 +132,10 @@ struct SettingsView: View {
                  destination: URL(string: "https://griis.org")!)
             Link("Recordings: Xeno-canto (licence per recording)",
                  destination: URL(string: "https://xeno-canto.org/about/terms")!)
+            Link("Recordings: Animal Sound Archive, Museum für Naturkunde Berlin (licence per recording)",
+                 destination: URL(string: "https://www.tierstimmenarchiv.de")!)
+            Link("Aquatic animals: World Register of Marine Species (WoRMS, CC BY 4.0)",
+                 destination: URL(string: "https://www.marinespecies.org")!)
             Link("Plant characteristics: USDA PLANTS (public domain)",
                  destination: URL(string: "https://plants.usda.gov")!)
             Link("Reptile ranges: GARD 1.7 (Roll et al. 2017, CC0)",

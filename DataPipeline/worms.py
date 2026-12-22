@@ -9,12 +9,14 @@ molluscs, crustaceans, corals, sea urchins, sponges and worms, have no habitat: 
 datasets cover them. WoRMS records for each species whether it lives in the sea, brackish
 water, fresh water or on land, and for many marine ones a body size. This matches the catalog
 names (`AphiaRecordsByMatchNames`, 50 per request), then reads the attributes of the aquatic
-matches (`AphiaAttributesByAphiaID`). Answers are cached in `.cache/worms/`.
+matches with at least `--min-observations` (`AphiaAttributesByAphiaID`, slow, and only about
+one in ten has a size). Answers are cached in `.cache/worms/`.
 
 Only empty fields are filled:
     habitats    sea (marine), freshwater, coast (only brackish); land-only species are skipped
     lifestyle   water, for species that live only in water
-    length_cm   the largest "Body size" in cm or mm (maximum, or untyped)
+    length_cm   the largest "Body size" in cm or mm (maximum, or untyped); not for corals,
+                sponges and other colonies, where it is the size of the colony
 and "WoRMS" is added to `sources`.
 """
 
@@ -25,6 +27,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from build_database import log
@@ -35,6 +38,8 @@ API = "https://www.marinespecies.org/rest/"
 BATCH = 50
 # Groups the trait datasets already cover, and insects and spiders (few in WoRMS).
 SKIPPED_GROUPS = ("Aves", "Mammalia", "Reptilia", "Amphibia", "Insecta", "Arachnida")
+COLONIAL_PHYLA = ("Cnidaria", "Porifera", "Bryozoa")
+WORKERS = 3
 
 
 def get(path: str):
@@ -114,11 +119,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("catalog", type=Path)
     parser.add_argument("--fetch-only", action="store_true")
+    parser.add_argument("--min-observations", type=int, default=100, help="for body sizes")
+    parser.add_argument("--cached-only", action="store_true", help="only body sizes already fetched")
     args = parser.parse_args()
 
     db = sqlite3.connect(args.catalog)
     rows = db.execute(f"""
-        SELECT t.id, t.scientific_name, tt.habitats, tt.lifestyle, tt.length_cm, tt.sources
+        SELECT t.id, t.scientific_name, tt.habitats, tt.lifestyle, tt.length_cm, tt.sources,
+               t.phylum, t.observation_count
         FROM taxon t LEFT JOIN taxon_trait tt ON tt.taxon_id = t.id
         WHERE t.rank = 'species' AND coalesce(t.domestic, 0) = 0
           AND t.iconic_group NOT IN ({','.join('?' * len(SKIPPED_GROUPS))})
@@ -128,18 +136,25 @@ def main() -> None:
     aquatic = {name: m for name, m in matches.items()
                if m and (m["isMarine"] or m["isBrackish"] or m["isFreshwater"])}
     log(f"{sum(1 for m in matches.values() if m):,} in WoRMS, {len(aquatic):,} aquatic")
-    lengths = {}
-    for index, (tid, name, _, _, length, _) in enumerate(rows, 1):
+    wanted = {}
+    for tid, name, _, _, length, _, phylum, observations in sorted(rows, key=lambda r: -r[7]):
         record = aquatic.get(name)
-        if record and length is None:
-            lengths[tid] = body_length_cm(record["valid_AphiaID"] or record["AphiaID"])
-        if index % 2000 == 0:
-            log(f"  attributes {index:,} / {len(rows):,}")
+        if record and length is None and phylum not in COLONIAL_PHYLA and observations >= args.min_observations:
+            aphia_id = record["valid_AphiaID"] or record["AphiaID"]
+            if not args.cached_only or (CACHE / "attributes" / f"{aphia_id}.json").exists():
+                wanted[tid] = aphia_id
+    log(f"Body sizes of {len(wanted):,} species")
+    lengths = {}
+    with ThreadPoolExecutor(WORKERS) as pool:
+        for index, (tid, cm) in enumerate(zip(wanted, pool.map(body_length_cm, wanted.values())), 1):
+            lengths[tid] = cm
+            if index % 500 == 0:
+                log(f"  {index:,} / {len(wanted):,}")
     if args.fetch_only:
         return
 
     updates = 0
-    for tid, name, habitats, lifestyle, length, sources in rows:
+    for tid, name, habitats, lifestyle, length, sources, _, _ in rows:
         record = aquatic.get(name)
         if not record:
             continue
@@ -153,7 +168,7 @@ def main() -> None:
         if lifestyle is None and not record["isTerrestrial"]:
             values["lifestyle"] = "water"
         if length is None and lengths.get(tid):
-            values["length_cm"] = round(lengths[tid], 1)
+            values["length_cm"] = round(lengths[tid], 2)
         if not values:
             continue
         names = [s for s in (sources or "").split(",") if s]
