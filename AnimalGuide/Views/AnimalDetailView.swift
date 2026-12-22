@@ -463,7 +463,8 @@ struct AnimalDetailView: View {
                     .foregroundStyle(.secondary)
                     .padding(.top, 4)
             }
-            if let note = PlantTraitsSection.sourceNote(traits: plantTraits, hasNativeStatus: !nativeStatuses.isEmpty) {
+            if let note = PlantTraitsSection.sourceNote(traits: plantTraits, statuses: nativeStatuses,
+                                                       isPlant: animal.group.kingdom == .plants) {
                 Text(note)
                     .font(.caption)
                     .foregroundStyle(.secondary)

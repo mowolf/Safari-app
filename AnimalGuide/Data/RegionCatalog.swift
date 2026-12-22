@@ -131,7 +131,7 @@ final class RegionCatalog {
                 return $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
             }
             endemicCount = animals.lazy.filter { self.isEndemic($0) }.count
-            introducedCount = animals.lazy.filter { $0.nativeStatus == .introduced }.count
+            introducedCount = animals.lazy.filter { $0.nativeStatus?.isIntroduced == true }.count
             groupCounts = animals.reduce(into: [:]) { $0[$1.group, default: 0] += 1 }
             nameVariants = await library.searchableNameVariants()
             clearCaches()
@@ -152,7 +152,7 @@ final class RegionCatalog {
         let matchesSearch = searchQuery.isEmpty ? nil : searchMatcher(searchQuery)
         let result = animals.filter {
             node.matches($0) && (!endemicOnly || isEndemic($0)) && (atLocation?.contains($0.id) ?? true)
-                && (!hideIntroduced || $0.nativeStatus != .introduced)
+                && (!hideIntroduced || $0.nativeStatus?.isIntroduced != true)
                 && (!matchTraits || traitFilters.matches(group: $0.group, traits: traits[$0.id]))
                 && (matchesSearch?($0) ?? true)
         }

@@ -24,6 +24,7 @@ python3 build_links.py --database ../AnimalGuide/Resources/PlantGuide.sqlite --l
 python3 vernacular_names.py ../AnimalGuide/Resources/PlantGuide.sqlite
 python3 plant_growth_forms.py ../AnimalGuide/Resources/PlantGuide.sqlite   # WCVP life forms -> taxon.growth_form
 python3 plant_native_status.py ../AnimalGuide/Resources/PlantGuide.sqlite  # WCVP distributions -> region_taxon.introduced
+python3 griis.py ../AnimalGuide/Resources/PlantGuide.sqlite                # GRIIS invasive plants (after the line above)
 python3 fungus_traits.py ../AnimalGuide/Resources/PlantGuide.sqlite        # Wikipedia mycomorphbox -> plant_trait
 python3 plant_uses.py ../AnimalGuide/Resources/PlantGuide.sqlite           # Wikidata products -> plant_trait.uses
 python3 plant_phenology.py ../AnimalGuide/Resources/PlantGuide.sqlite      # iNaturalist months -> plant_trait seasons
@@ -523,6 +524,24 @@ or leaves them without one (range maps only). Akrotiri and Dhekelia still share 
 `repair_country_places.py` applied the fix to the catalogs without a rebuild (Vatican City
 10,494 → 5,566 animals, Serranilla Bank 9,673 → 619); after it run `domestic_taxa.py` on
 the animal catalog and `plant_native_status.py` on the plant catalog.
+
+### Introduced and invasive species (`griis.py`)
+
+GRIIS, the Global Register of Introduced and Invasive Species (IUCN SSC Invasive Species
+Specialist Group), publishes one checklist of alien species per country on GBIF (292 lists,
+CC BY 4.0, three CC0). `griis.py` writes `region_taxon.introduced`: 0 native, 1 introduced,
+2 invasive. Animals had no status: about 9,600 country rows become introduced and 3,100
+invasive (US 1,800, France 540; house sparrow, starling and harlequin ladybird in the US, grey
+squirrel in Britain, cane toad and red fox in Australia), the rest stay NULL. Plants keep
+WCVP's native/introduced, and GRIIS marks 8,500 introduced rows invasive (kudzu and
+tree-of-heaven in the US, Himalayan balsam in Britain). Lists of part of a country (Hawaii,
+the Canaries, Galápagos) count only where the country has no national list, since their
+country code is the country's: the cardinal is introduced on Hawaii but native on the
+mainland. Run it at the end, after `domestic_taxa.py` (animals) or `plant_native_status.py`
+(plants).
+
+    python3 griis.py ../AnimalGuide/Resources/AnimalGuide.sqlite
+    python3 griis.py ../AnimalGuide/Resources/PlantGuide.sqlite
 
 ### Domestic animals (`domestic_taxa.py`)
 

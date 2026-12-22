@@ -81,6 +81,46 @@
         }
       }
     },
+    "%lld animals here were brought by people": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld animal here was brought by people"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld animals here were brought by people"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tier hier wurde vom Menschen eingeführt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tiere hier wurden vom Menschen eingeführt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld animals live nowhere else": {
       "localizations": {
         "en": {
@@ -3862,6 +3902,16 @@
         }
       }
     },
+    "Hide Introduced Animals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeführte Tiere ausblenden"
+          }
+        }
+      }
+    },
     "Hide Introduced Plants": {
       "localizations": {
         "de": {
@@ -4172,12 +4222,32 @@
         }
       }
     },
+    "Introduced and invasive species: GRIIS (IUCN SSC ISSG, CC BY 4.0)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeführte und invasive Arten: GRIIS (IUCN SSC ISSG, CC BY 4.0)"
+          }
+        }
+      }
+    },
     "Introduced in %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Eingeführt in %@"
+          }
+        }
+      }
+    },
+    "Invasive in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invasiv in %@"
           }
         }
       }
@@ -5946,6 +6016,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Herkunft"
+          }
+        }
+      }
+    },
+    "Origin: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herkunft: %@."
           }
         }
       }
@@ -9176,6 +9256,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohne eingeführte Pflanzen"
+          }
+        }
+      }
+    },
+    "Without introduced species": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne eingeführte Arten"
           }
         }
       }

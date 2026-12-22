@@ -106,7 +106,7 @@ actor AnimalDatabase {
     private let regionObservationsSQL: String
     /// `t.growth_form` in the plant catalog, NULL elsewhere.
     private let growthFormSQL: String
-    /// `rt.introduced` (plants: native 0 / introduced 1, `plant_native_status.py`), NULL elsewhere.
+    /// `rt.introduced` (native 0 / introduced 1 / invasive 2: `plant_native_status.py`, `griis.py`), NULL elsewhere.
     private let introducedSQL: String
     /// Seasons, mushroom features and uses of plants (`plant_trait`); only in the plant catalog.
     private let hasPlantTraits: Bool

@@ -74,7 +74,7 @@ extension ActiveFilter {
                                         color: .endemic) { catalog.endemicOnly = false })
         }
         if catalog.hideIntroduced {
-            filters.append(ActiveFilter(id: "native", title: String(localized: "Without introduced plants"),
+            filters.append(ActiveFilter(id: "native", title: String(localized: "Without introduced species"),
                                         symbol: "leaf.arrow.triangle.circlepath") { catalog.hideIntroduced = false })
         }
         if let location = catalog.locationFilter {
@@ -226,10 +226,12 @@ struct AnimalFilterSheet: View {
                                  : kingdom.string("\(catalog.endemicCount) animals live nowhere else", "\(catalog.endemicCount) plants live nowhere else"))
                         }
                         .disabled(catalog.endemicCount == 0 && !catalog.endemicOnly)
-                        if kingdom == .plants && (catalog.introducedCount > 0 || catalog.hideIntroduced) {
+                        if catalog.introducedCount > 0 || catalog.hideIntroduced {
                             Toggle(isOn: Bindable(catalog).hideIntroduced) {
-                                Label("Hide Introduced Plants", systemImage: "leaf.arrow.triangle.circlepath")
-                                Text("\(catalog.introducedCount) plants here were brought by people")
+                                Label(kingdom.key("Hide Introduced Animals", "Hide Introduced Plants"),
+                                      systemImage: "leaf.arrow.triangle.circlepath")
+                                Text(kingdom.string("\(catalog.introducedCount) animals here were brought by people",
+                                                    "\(catalog.introducedCount) plants here were brought by people"))
                             }
                         }
                     }

@@ -20,6 +20,8 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
   `build_database.py` does both now; `repair_country_places.py` (and `--recount`) applied them
   to the existing catalogs. Maps that miss where a species is observed are dropped by
   `check_ranges.py` (the app shows the country list).
+- Introduced and invasive species per country from GRIIS (`griis.py`): animals now have an
+  origin line and the *Hide Introduced* filter too; invasive shows in red.
 - Plant pages show origin (WCVP native/introduced, with a *Hide Introduced Plants* filter),
   flowering/fruiting or mushroom season, mushroom features and edibility, and uses
   (`plant_native_status.py`, `plant_phenology.py`, `fungus_traits.py`, `plant_uses.py` →

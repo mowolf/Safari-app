@@ -23,7 +23,8 @@ struct PlantTraitsSection: View {
                 fact("Origin", systemImage: "leaf.arrow.triangle.circlepath") {
                     ForEach(originLines, id: \.text) { line in
                         Text(line.text)
-                            .foregroundStyle(line.status == .introduced ? Color.orange : Color.primary)
+                            .foregroundStyle(line.status.color)
+                            .fontWeight(line.status == .invasive ? .semibold : nil)
                     }
                 }
             }
@@ -111,6 +112,7 @@ struct PlantTraitsSection: View {
             switch statuses[region.id] {
             case .native: OriginLine(text: String(localized: "Native to \(region.displayName)"), status: .native)
             case .introduced: OriginLine(text: String(localized: "Introduced in \(region.displayName)"), status: .introduced)
+            case .invasive: OriginLine(text: String(localized: "Invasive in \(region.displayName)"), status: .invasive)
             case nil: nil
             }
         }
@@ -130,6 +132,11 @@ struct PlantTraitsSection: View {
         if !introduced.isEmpty {
             lines.append(OriginLine(text: String(localized: "Introduced in \(introduced.formatted(.list(type: .and)))"),
                                     status: .introduced))
+        }
+        let invasive = continents(.invasive)
+        if !invasive.isEmpty {
+            lines.append(OriginLine(text: String(localized: "Invasive in \(invasive.formatted(.list(type: .and)))"),
+                                    status: .invasive))
         }
         return lines
     }
@@ -193,14 +200,18 @@ struct PlantTraitsSection: View {
     // MARK: Sources
 
     /// Where the plant facts come from, for the end of the page.
-    static func sourceNote(traits: PlantTraits?, hasNativeStatus: Bool) -> String? {
+    static func sourceNote(traits: PlantTraits?, statuses: [String: NativeStatus], isPlant: Bool) -> String? {
         var names: [String] = []
-        if hasNativeStatus { names.append("WCVP (Royal Botanic Gardens, Kew)") }
+        if isPlant && !statuses.isEmpty { names.append("WCVP (Royal Botanic Gardens, Kew)") }
+        if statuses.values.contains(where: \.isIntroduced) && (!isPlant || statuses.values.contains(.invasive)) {
+            names.append("GRIIS (IUCN Invasive Species Specialist Group)")
+        }
         for source in traits?.sources ?? [] {
             if let name = sourceNames[source], !names.contains(name) { names.append(name) }
         }
         guard !names.isEmpty else { return nil }
-        return String(localized: "Plant facts: \(names.formatted(.list(type: .and))).")
+        return isPlant ? String(localized: "Plant facts: \(names.formatted(.list(type: .and))).")
+                       : String(localized: "Origin: \(names.formatted(.list(type: .and))).")
     }
 
     private static let sourceNames = [
@@ -208,6 +219,16 @@ struct PlantTraitsSection: View {
         "wikipedia_mycomorphbox": "Wikipedia",
         "wikidata_uses": "Wikidata",
     ]
+}
+
+private extension NativeStatus {
+    var color: Color {
+        switch self {
+        case .native: .primary
+        case .introduced: .orange
+        case .invasive: .red
+        }
+    }
 }
 
 /// Twelve bars, January first, each as high as the month's share of the peak.

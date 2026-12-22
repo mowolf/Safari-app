@@ -1,15 +1,22 @@
 import SwiftUI
 
-/// Whether a plant grows wild in a region on its own or was brought there by people, from the
-/// WCVP distributions (`region_taxon.introduced`, `DataPipeline/plant_native_status.py`).
+/// Whether a species lives in a region on its own or was brought there by people
+/// (`region_taxon.introduced`): plants from the WCVP distributions
+/// (`DataPipeline/plant_native_status.py`), introduced and invasive species of both kingdoms
+/// from GRIIS (`DataPipeline/griis.py`). Animals have no native records, only introduced ones.
 enum NativeStatus: Int, Hashable, Sendable {
     case native = 0
     case introduced = 1
+    /// Introduced and spreading with harm to nature or people.
+    case invasive = 2
 
-    /// Several regions: native in one of them wins, introduced needs all known ones introduced.
+    var isIntroduced: Bool { self != .native }
+
+    /// Several regions: native in one of them wins, otherwise the stronger status.
     static func merged(_ first: NativeStatus?, _ second: NativeStatus?) -> NativeStatus? {
         if first == .native || second == .native { return .native }
-        return first ?? second
+        guard let first, let second else { return first ?? second }
+        return first.rawValue >= second.rawValue ? first : second
     }
 }
 

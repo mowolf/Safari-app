@@ -128,6 +128,8 @@ struct SettingsView: View {
                  destination: URL(string: "https://powo.science.kew.org")!)
             Link("Native and introduced plants: WCVP distributions (Kew, CC BY 4.0)",
                  destination: URL(string: "https://doi.org/10.1038/s41597-021-00997-6")!)
+            Link("Introduced and invasive species: GRIIS (IUCN SSC ISSG, CC BY 4.0)",
+                 destination: URL(string: "https://griis.org")!)
             Link("Mushroom features: Wikipedia mycomorphbox (CC BY-SA 4.0)",
                  destination: URL(string: "https://en.wikipedia.org/wiki/Template:Mycomorphbox")!)
             Link("Flowering and mushroom seasons: iNaturalist observations",

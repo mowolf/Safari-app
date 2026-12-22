@@ -35,6 +35,26 @@ struct PlantTraitsTests {
         #expect(NativeStatus.merged(nil, nil) == nil)
     }
 
+    @Test("Invasive is the stronger introduced status")
+    func mergedInvasive() {
+        #expect(NativeStatus.merged(.introduced, .invasive) == .invasive)
+        #expect(NativeStatus.merged(.invasive, .native) == .native)
+        #expect(NativeStatus.merged(nil, .invasive) == .invasive)
+        #expect(NativeStatus.invasive.isIntroduced && NativeStatus.introduced.isIntroduced)
+        #expect(!NativeStatus.native.isIntroduced)
+    }
+
+    @Test("Origin sources name GRIIS for animals, WCVP for plants")
+    func originSources() {
+        let animal = PlantTraitsSection.sourceNote(traits: nil, statuses: ["country:US": .invasive], isPlant: false)
+        #expect(animal?.contains("GRIIS") == true)
+        #expect(animal?.contains("WCVP") == false)
+        let plant = PlantTraitsSection.sourceNote(traits: nil, statuses: ["country:DE": .introduced], isPlant: true)
+        #expect(plant?.contains("WCVP") == true)
+        #expect(plant?.contains("GRIIS") == false)
+        #expect(PlantTraitsSection.sourceNote(traits: nil, statuses: [:], isPlant: false) == nil)
+    }
+
     @Test("Pipeline keywords map to the app's values")
     func keywords() {
         let uses: [PlantUse] = AnimalTraits.list("fruit,spice,wood,unknown")
