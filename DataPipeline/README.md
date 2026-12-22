@@ -543,10 +543,11 @@ mainland. Run it at the end, after `domestic_taxa.py` (animals) or `plant_native
     python3 griis.py ../AnimalGuide/Resources/AnimalGuide.sqlite
     python3 griis.py ../AnimalGuide/Resources/PlantGuide.sqlite
 
-### Xeno-canto bird recordings (`xeno_canto.py`)
+### Xeno-canto recordings (`xeno_canto.py`)
 
-Birds with fewer than 5 iNaturalist recordings get up to 8 Xeno-canto MP3s, read from Xeno-canto's
-GBIF mirror (no API key; birds only). `fetch` writes the committed `xeno_canto_sounds.csv.gz`;
+Birds and frogs with fewer than 5 iNaturalist recordings, and all grasshoppers, crickets and
+katydids, get up to 8 Xeno-canto MP3s, read from Xeno-canto's GBIF datasets (no API key; bats
+left out: WAV, ultrasonic). `fetch` writes the committed `xeno_canto_sounds.csv.gz`;
 `apply` appends them to `taxon_sound` with negative ids (minus the XC number). Run `apply`
 after every `inat_sounds.py apply`, which rewrites the table.
 

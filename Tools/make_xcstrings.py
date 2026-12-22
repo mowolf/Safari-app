@@ -475,7 +475,7 @@ de = {
  "Food web from Global Biotic Interactions (GloBI): diet studies, museum records and iNaturalist observations.":
      "Nahrungsnetz aus Global Biotic Interactions (GloBI): Ernährungsstudien, Museumsbelege und iNaturalist-Beobachtungen.",
  "Food web: Global Biotic Interactions (GloBI, CC0)": "Nahrungsnetz: Global Biotic Interactions (GloBI, CC0)",
- "Bird recordings: Xeno-canto (licence per recording)": "Vogelstimmen: Xeno-canto (Lizenz je Aufnahme)",
+ "Recordings: Xeno-canto (licence per recording)": "Tonaufnahmen: Xeno-canto (Lizenz je Aufnahme)",
  "Reptile ranges: GARD 1.7 (Roll et al. 2017, CC0)": "Reptilien-Verbreitung: GARD 1.7 (Roll et al. 2017, CC0)",
  "Introduced and invasive species: GRIIS (IUCN SSC ISSG, CC BY 4.0)": "Eingeführte und invasive Arten: GRIIS (IUCN SSC ISSG, CC BY 4.0)",
  "Plant facts: %@.": "Pflanzenangaben: %@.",

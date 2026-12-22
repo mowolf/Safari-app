@@ -130,7 +130,7 @@ struct SettingsView: View {
                  destination: URL(string: "https://doi.org/10.1038/s41597-021-00997-6")!)
             Link("Introduced and invasive species: GRIIS (IUCN SSC ISSG, CC BY 4.0)",
                  destination: URL(string: "https://griis.org")!)
-            Link("Bird recordings: Xeno-canto (licence per recording)",
+            Link("Recordings: Xeno-canto (licence per recording)",
                  destination: URL(string: "https://xeno-canto.org/about/terms")!)
             Link("Reptile ranges: GARD 1.7 (Roll et al. 2017, CC0)",
                  destination: URL(string: "https://doi.org/10.5281/zenodo.6499637")!)

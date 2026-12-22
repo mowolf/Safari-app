@@ -1735,16 +1735,6 @@
         }
       }
     },
-    "Bird recordings: Xeno-canto (licence per recording)": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vogelstimmen: Xeno-canto (Lizenz je Aufnahme)"
-          }
-        }
-      }
-    },
     "Birds": {
       "localizations": {
         "de": {
@@ -6767,6 +6757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zuletzt gesehen"
+          }
+        }
+      }
+    },
+    "Recordings: Xeno-canto (licence per recording)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tonaufnahmen: Xeno-canto (Lizenz je Aufnahme)"
           }
         }
       }
