@@ -469,6 +469,11 @@ de = {
  "Hide Introduced Animals": "Eingeführte Tiere ausblenden",
  "Invasive in %@": "Invasiv in %@",
  "When to See": "Beobachtungszeit",
+ "Visits Flowers Of": "Besucht Blüten von", "Grows On": "Wächst auf", "Lives On": "Lebt auf",
+ "Eaten By": "Gefressen von", "Flowers Visited By": "Blüten besucht von", "Living On It": "Lebt darauf",
+ "Food web from Global Biotic Interactions (GloBI): diet studies, museum records and iNaturalist observations.":
+     "Nahrungsnetz aus Global Biotic Interactions (GloBI): Ernährungsstudien, Museumsbelege und iNaturalist-Beobachtungen.",
+ "Food web: Global Biotic Interactions (GloBI, CC0)": "Nahrungsnetz: Global Biotic Interactions (GloBI, CC0)",
  "Introduced and invasive species: GRIIS (IUCN SSC ISSG, CC BY 4.0)": "Eingeführte und invasive Arten: GRIIS (IUCN SSC ISSG, CC BY 4.0)",
  "Plant facts: %@.": "Pflanzenangaben: %@.",
  "Native and introduced plants: WCVP distributions (Kew, CC BY 4.0)":

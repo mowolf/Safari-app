@@ -1,8 +1,8 @@
 """Companion catalog files next to AnimalGuide.sqlite.
 
 GitHub refuses files over 100 MB, so tables that are only read by key live in their own
-files: `AnimalNames.sqlite` (`vernacular_name`) and `AnimalSounds.sqlite` (`taxon_sound`,
-`taxon_sound_count`). The app ATTACHes them to the catalog connection, so its queries name
+files: `AnimalNames.sqlite` (`vernacular_name`), `AnimalSounds.sqlite` (`taxon_sound`,
+`taxon_sound_count`) and `AnimalFoodWeb.sqlite`/`PlantFoodWeb.sqlite` (`taxon_interaction`). The app ATTACHes them to the catalog connection, so its queries name
 the tables without a schema, as if they were in the catalog.
 """
 from __future__ import annotations
@@ -15,6 +15,8 @@ NAMES = "AnimalNames.sqlite"
 NAMES_TABLES = ["vernacular_name"]
 SOUNDS = "AnimalSounds.sqlite"
 SOUNDS_TABLES = ["taxon_sound", "taxon_sound_count"]
+FOOD_WEB = {"animals": "AnimalFoodWeb.sqlite", "plants": "PlantFoodWeb.sqlite"}
+FOOD_WEB_TABLES = ["taxon_interaction"]
 
 
 def companion_path(database: Path, name: str) -> Path:

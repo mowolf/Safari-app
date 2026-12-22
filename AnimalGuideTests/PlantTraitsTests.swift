@@ -44,6 +44,13 @@ struct PlantTraitsTests {
         #expect(!NativeStatus.native.isIntroduced)
     }
 
+    @Test("Interaction relations match the pipeline's names (globi.py)")
+    func interactionRelations() {
+        #expect(InteractionRelation.allCases.map(\.rawValue)
+                == ["eats", "visits_flowers", "lives_on", "eaten_by", "flowers_visited_by", "host_of"])
+        #expect(Kingdom(rawValue: "plants") == .plants && Kingdom(rawValue: "animals") == .animals)
+    }
+
     @Test("Origin sources name GRIIS for animals, WCVP for plants")
     func originSources() {
         let animal = PlantTraitsSection.sourceNote(traits: nil, statuses: ["country:US": .invasive], isPlant: false)

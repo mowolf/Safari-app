@@ -103,6 +103,10 @@ final class AnimalLibrary {
         try await database?.plantTraits(for: animal.id)
     }
 
+    func interactions(for animal: Animal) async throws -> [TaxonInteraction] {
+        try await database?.interactions(for: animal.id) ?? []
+    }
+
     func season(for animal: Animal) async throws -> AnimalSeason? {
         try await database?.season(for: animal.id)
     }

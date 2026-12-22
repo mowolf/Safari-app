@@ -130,6 +130,8 @@ struct SettingsView: View {
                  destination: URL(string: "https://doi.org/10.1038/s41597-021-00997-6")!)
             Link("Introduced and invasive species: GRIIS (IUCN SSC ISSG, CC BY 4.0)",
                  destination: URL(string: "https://griis.org")!)
+            Link("Food web: Global Biotic Interactions (GloBI, CC0)",
+                 destination: URL(string: "https://www.globalbioticinteractions.org")!)
             Link("Mushroom features: Wikipedia mycomorphbox (CC BY-SA 4.0)",
                  destination: URL(string: "https://en.wikipedia.org/wiki/Template:Mycomorphbox")!)
             Link("Flowering and mushroom seasons: iNaturalist observations",

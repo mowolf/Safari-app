@@ -28,7 +28,7 @@ enum Kingdom: String, CaseIterable, Identifiable, Sendable {
     var catalogResource: String { self == .animals ? "AnimalGuide" : "PlantGuide" }
     var rangesResource: String { self == .animals ? "AnimalRanges" : "PlantRanges" }
     var companionResources: [String] {
-        self == .animals ? ["AnimalNames", "AnimalSounds"] : ["PlantNames"]
+        self == .animals ? ["AnimalNames", "AnimalSounds", "AnimalFoodWeb"] : ["PlantNames", "PlantFoodWeb"]
     }
     var notesResource: String? { self == .animals ? "AnimalNotes" : nil }
 

@@ -21,6 +21,7 @@ struct AnimalDetailView: View {
     /// Plants and fungi: seasons, mushroom features, uses, and where it is native.
     @State private var plantTraits: PlantTraits?
     @State private var season: AnimalSeason?
+    @State private var interactions: [TaxonInteraction] = []
     @State private var nativeStatuses: [String: NativeStatus] = [:]
     /// Recordings from the bundled catalog; the section only appears for animals that have some.
     @State private var sounds: TaxonSounds?
@@ -68,6 +69,9 @@ struct AnimalDetailView: View {
                     }
                     if PlantTraitsSection.hasContent(traits: plantTraits, statuses: nativeStatuses, season: season) {
                         PlantTraitsSection(animal: animal, traits: plantTraits, statuses: nativeStatuses, season: season)
+                    }
+                    if !interactions.isEmpty {
+                        InteractionsSection(animal: animal, interactions: interactions)
                     }
                     AnimalTagsRow(animal: animal)
                     sightingsCard
@@ -147,6 +151,7 @@ struct AnimalDetailView: View {
             let loadedTraits = try? await library.traits(for: animal)
             let loadedPlantTraits = try? await library.plantTraits(for: animal)
             let loadedSeason = try? await library.season(for: animal)
+            let loadedInteractions = (try? await library.interactions(for: animal)) ?? []
             let loadedStatuses = (try? await library.nativeStatuses(for: animal)) ?? [:]
             let loadedSounds = try? await library.sounds(for: animal)
             let loadedNames = (try? await library.names(for: animal)) ?? [:]
@@ -159,6 +164,7 @@ struct AnimalDetailView: View {
             traits = loadedTraits
             plantTraits = loadedPlantTraits
             season = loadedSeason ?? nil
+            interactions = loadedInteractions
             nativeStatuses = loadedStatuses
             sounds = loadedSounds
             soundsTaxonID = animal.id

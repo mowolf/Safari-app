@@ -112,6 +112,8 @@ actor AnimalDatabase {
     private let hasPlantTraits: Bool
     /// Months animals are seen (`taxon_season`, `animal_seasons.py`); only in the animal catalog.
     private let hasSeasons: Bool
+    /// Food web from GloBI (`taxon_interaction`, `globi.py`).
+    private let hasInteractions: Bool
     /// `t.domestic` (domestic animals, `domestic_taxa.py`), 0 in catalogs without it.
     private let domesticSQL: String
     private var domesticIDs: Set<Int>?
@@ -149,6 +151,7 @@ actor AnimalDatabase {
         self.introducedSQL = regionTaxonColumns.contains("introduced") ? "rt.introduced" : "NULL"
         self.hasPlantTraits = !Self.columns(of: "plant_trait", in: connection).isEmpty
         self.hasSeasons = !Self.columns(of: "taxon_season", in: connection).isEmpty
+        self.hasInteractions = !Self.columns(of: "taxon_interaction", in: connection).isEmpty
         let traitTableColumns = Self.columns(of: "taxon_trait", in: connection)
         self.hasTraits = !traitTableColumns.isEmpty
         self.hasPlumageVariants = !Self.columns(of: "taxon_plumage", in: connection).isEmpty
@@ -389,6 +392,23 @@ actor AnimalDatabase {
             }.compactMap { $0 }
         }
         return traits
+    }
+
+    /// What a species eats, what eats it, which flowers it visits and what lives on it, most
+    /// records first per relation.
+    func interactions(for taxonID: Int) throws -> [TaxonInteraction] {
+        guard hasInteractions else { return [] }
+        return try query("""
+            SELECT relation, partner_id, partner_kingdom, records FROM taxon_interaction
+            WHERE taxon_id = ?1 ORDER BY relation, records DESC
+            """, bindings: [.int(taxonID)]) { row in
+            InteractionRelation(rawValue: row.string(0)).flatMap { relation in
+                Kingdom(rawValue: row.string(2)).map {
+                    TaxonInteraction(relation: relation, partnerID: Int(row.int(1)), partnerKingdom: $0,
+                                     records: Int(row.int(3)))
+                }
+            }
+        }.compactMap { $0 }
     }
 
     /// The months an animal is seen (nil without enough observations, and for plants).

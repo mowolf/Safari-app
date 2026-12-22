@@ -543,6 +543,30 @@ mainland. Run it at the end, after `domestic_taxa.py` (animals) or `plant_native
     python3 griis.py ../AnimalGuide/Resources/AnimalGuide.sqlite
     python3 griis.py ../AnimalGuide/Resources/PlantGuide.sqlite
 
+### Food web (`globi.py`)
+
+Global Biotic Interactions (GloBI, Zenodo 3950589, CC0) collects species interaction records
+from about 450 datasets (diet studies, museum collections, pollination networks, iNaturalist
+observation fields). `globi.py` reads its `interactions.parquet` (2.4 GB, 24 million records),
+keeps the pairs where both species are in the app (eats/preys on, pollinates/visits flowers
+of, has host/parasite of/parasitoid of/pathogen of) and writes `taxon_interaction` into both
+catalogs, both directions, the 15 partners with the most records per species and relation:
+about 24,000 animals have prey or food plants, 9,500 insects and birds visit known flowers,
+20,000 plants have species living on them. Run it after both catalogs are built (it takes
+seconds once the file is downloaded).
+
+    python3 globi.py ../AnimalGuide/Resources/AnimalGuide.sqlite ../AnimalGuide/Resources/PlantGuide.sqlite
+
+### Animal seasons (`animal_seasons.py`)
+
+The months an animal is seen, from iNaturalist observations per month in its main hemisphere,
+divided by its group's observations per month so that observer effort (everything peaks in
+May) cancels out: Barn Swallow and Common Swift come out as summer visitors, the Peacock
+butterfly with two broods, the Blackbird all year. One request per species with ≥ 1,000
+observations (18,000, about five hours), cached; writes `taxon_season`.
+
+    python3 animal_seasons.py ../AnimalGuide/Resources/AnimalGuide.sqlite
+
 ### Domestic animals (`domestic_taxa.py`)
 
 Domestic animals (cat, dog, cattle, chicken, feral pigeon … listed in

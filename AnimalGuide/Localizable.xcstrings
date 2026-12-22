@@ -3001,6 +3001,16 @@
       },
       "extractionState": "manual"
     },
+    "Eaten By": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefressen von"
+          }
+        }
+      }
+    },
     "Eats": {
       "localizations": {
         "de": {
@@ -3542,6 +3552,36 @@
         }
       }
     },
+    "Flowers Visited By": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blüten besucht von"
+          }
+        }
+      }
+    },
+    "Food web from Global Biotic Interactions (GloBI): diet studies, museum records and iNaturalist observations.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrungsnetz aus Global Biotic Interactions (GloBI): Ernährungsstudien, Museumsbelege und iNaturalist-Beobachtungen."
+          }
+        }
+      }
+    },
+    "Food web: Global Biotic Interactions (GloBI, CC0)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrungsnetz: Global Biotic Interactions (GloBI, CC0)"
+          }
+        }
+      }
+    },
     "For animal pages; small ones are always saved.": {
       "localizations": {
         "de": {
@@ -3808,6 +3848,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gruppen von etwa %@ Tieren"
+          }
+        }
+      }
+    },
+    "Grows On": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wächst auf"
           }
         }
       }
@@ -4542,12 +4592,32 @@
         }
       }
     },
+    "Lives On": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebt auf"
+          }
+        }
+      }
+    },
     "Lives here": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Lebt hier"
+          }
+        }
+      }
+    },
+    "Living On It": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebt darauf"
           }
         }
       }
@@ -8963,6 +9033,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf iNaturalist ansehen"
+          }
+        }
+      }
+    },
+    "Visits Flowers Of": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besucht Blüten von"
           }
         }
       }
