@@ -543,6 +543,14 @@ mainland. Run it at the end, after `domestic_taxa.py` (animals) or `plant_native
     python3 griis.py ../AnimalGuide/Resources/AnimalGuide.sqlite
     python3 griis.py ../AnimalGuide/Resources/PlantGuide.sqlite
 
+### USDA PLANTS characteristics (`usda_plants.py`)
+
+Flower and fruit colour, mature height, toxicity and leaf retention for about 1,800 North
+American plants (public domain, plants.usda.gov), in `plant_trait`. Run after
+`plant_traits.py`.
+
+    python3 usda_plants.py ../AnimalGuide/Resources/PlantGuide.sqlite
+
 ### Xeno-canto recordings (`xeno_canto.py`)
 
 Birds and frogs with fewer than 5 iNaturalist recordings, and all grasshoppers, crickets and

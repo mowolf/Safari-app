@@ -132,6 +132,8 @@ struct SettingsView: View {
                  destination: URL(string: "https://griis.org")!)
             Link("Recordings: Xeno-canto (licence per recording)",
                  destination: URL(string: "https://xeno-canto.org/about/terms")!)
+            Link("Plant characteristics: USDA PLANTS (public domain)",
+                 destination: URL(string: "https://plants.usda.gov")!)
             Link("Reptile ranges: GARD 1.7 (Roll et al. 2017, CC0)",
                  destination: URL(string: "https://doi.org/10.5281/zenodo.6499637")!)
             Link("Food web: Global Biotic Interactions (GloBI, CC0)",

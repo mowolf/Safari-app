@@ -27,6 +27,8 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
   flower visits, what lives on what; partners open across catalogs.
 - Birds and frogs with few iNaturalist recordings, and Orthoptera, also have Xeno-canto ones
   (`xeno_canto.py`, from its GBIF datasets; rerun `apply` after `inat_sounds.py apply`).
+- 1,828 North American plants have USDA PLANTS colour, height, toxicity and leaf facts
+  (`usda_plants.py`).
 - 3,126 reptiles without a geomodel map have GARD expert maps (`gard_ranges.py`).
 - Animal seasons (`animal_seasons.py`, `taxon_season`): "When to See" month strip; the fetch
   takes ~5 h, rerun with `--cached-only` to write what is cached.

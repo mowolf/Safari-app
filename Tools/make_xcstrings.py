@@ -482,6 +482,7 @@ de = {
      "Nahrungsnetz aus Global Biotic Interactions (GloBI): Ernährungsstudien, Museumsbelege und iNaturalist-Beobachtungen.",
  "Food web: Global Biotic Interactions (GloBI, CC0)": "Nahrungsnetz: Global Biotic Interactions (GloBI, CC0)",
  "Recordings: Xeno-canto (licence per recording)": "Tonaufnahmen: Xeno-canto (Lizenz je Aufnahme)",
+ "Plant characteristics: USDA PLANTS (public domain)": "Pflanzenmerkmale: USDA PLANTS (gemeinfrei)",
  "Reptile ranges: GARD 1.7 (Roll et al. 2017, CC0)": "Reptilien-Verbreitung: GARD 1.7 (Roll et al. 2017, CC0)",
  "Introduced and invasive species: GRIIS (IUCN SSC ISSG, CC BY 4.0)": "Eingeführte und invasive Arten: GRIIS (IUCN SSC ISSG, CC BY 4.0)",
  "Plant facts: %@.": "Pflanzenangaben: %@.",

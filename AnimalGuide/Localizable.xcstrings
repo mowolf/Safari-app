@@ -6470,6 +6470,16 @@
         }
       }
     },
+    "Plant characteristics: USDA PLANTS (public domain)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflanzenmerkmale: USDA PLANTS (gemeinfrei)"
+          }
+        }
+      }
+    },
     "Plant facts: %@.": {
       "localizations": {
         "de": {
