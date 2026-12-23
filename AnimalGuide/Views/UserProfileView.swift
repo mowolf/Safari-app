@@ -320,6 +320,7 @@ private struct ProfileFacts: View {
 }
 
 /// The sentences of the profile page.
+@MainActor
 private enum ProfileText {
     static func status(_ profile: UserProfile) -> String {
         switch profile.daysSinceLastSighting {
