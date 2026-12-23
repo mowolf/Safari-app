@@ -8,6 +8,7 @@ import UIKit
 @MainActor
 @Suite("Switching between animals and plants")
 struct KingdomSwitchTests {
+    @MainActor
     @Observable
     final class App {
         var kingdom = Kingdom.animals
