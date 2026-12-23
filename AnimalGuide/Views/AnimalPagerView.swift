@@ -115,18 +115,27 @@ struct AnimalPagerView: View {
 // MARK: - Bottom bar
 
 /// The animal page's bottom bar: tags on the left, seen (bigger) in the middle, similar
-/// animals on the right. Icons only; their names are accessibility labels.
+/// animals on the right. Icons only; their names are accessibility labels. In photo
+/// identification it is `PhotoIDActionBar` instead.
 struct AnimalActionBar: View {
     let animal: Animal
 
+    @Environment(\.photoIDFlow) private var photoIDFlow
+
     var body: some View {
-        GlassEffectContainer {
-            HStack(alignment: .bottom, spacing: 12) {
-                TagBarButton(animal: animal)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                SeenBarButton(animal: animal)
-                SimilarBarButton(animal: animal)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+        Group {
+            if let photoIDFlow {
+                PhotoIDActionBar(animal: animal, flow: photoIDFlow)
+            } else {
+                GlassEffectContainer {
+                    HStack(alignment: .bottom, spacing: 12) {
+                        TagBarButton(animal: animal)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        SeenBarButton(animal: animal)
+                        SimilarBarButton(animal: animal)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
             }
         }
         .padding(.horizontal, 20)
@@ -396,17 +405,26 @@ struct TaxonPhotoViewer: View {
     }
 }
 
-/// One photo of the viewer: shows the medium size at once, then the large one.
-private struct ZoomablePhoto: View {
-    let photo: TaxonPhoto
-    @Binding var isZoomed: Bool
-    let close: () -> Void
+/// One photo of the viewer: shows the medium size at once, then the large one. Or an image
+/// that is already there (the user's photo, when comparing).
+struct ZoomablePhoto: View {
+    private let photo: TaxonPhoto?
+    @Binding private var isZoomed: Bool
+    /// Swiping down closes the viewer; nil where it should not.
+    private let close: (() -> Void)?
 
     @State private var image: UIImage?
     @State private var scale: CGFloat = 1
     @State private var baseScale: CGFloat = 1
     @State private var offset: CGSize = .zero
     @State private var baseOffset: CGSize = .zero
+
+    init(photo: TaxonPhoto? = nil, image: UIImage? = nil, isZoomed: Binding<Bool>, close: (() -> Void)? = nil) {
+        self.photo = photo
+        self.close = close
+        _isZoomed = isZoomed
+        _image = State(initialValue: image)
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -421,7 +439,7 @@ private struct ZoomablePhoto: View {
                         // Zoomed: drag moves the photo (paging is off). Not zoomed: a
                         // vertical drag closes the viewer while sideways ones page.
                         .gesture(pan, including: scale > 1 ? .all : .subviews)
-                        .simultaneousGesture(dismissDrag(in: geometry.size), including: scale > 1 ? .subviews : .all)
+                        .simultaneousGesture(dismissDrag(in: geometry.size), including: scale > 1 || close == nil ? .subviews : .all)
                         .onTapGesture(count: 2) {
                             withAnimation(.snappy) {
                                 setScale(scale > 1 ? 1 : 2.5)
@@ -435,7 +453,8 @@ private struct ZoomablePhoto: View {
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
-        .task(id: photo.url) {
+        .task(id: photo?.url) {
+            guard let photo else { return }
             image = PhotoLoader.cachedImage(for: photo.url)
             if image == nil { image = await PhotoLoader.image(for: photo.url) }
             if let large = photo.largeURL, let loaded = await PhotoLoader.image(for: large) {
@@ -489,7 +508,7 @@ private struct ZoomablePhoto: View {
             .onEnded { value in
                 if value.translation.height > size.height * 0.15,
                    abs(value.translation.height) > abs(value.translation.width) {
-                    close()
+                    close?()
                 } else {
                     withAnimation(.snappy) { offset = .zero }
                 }

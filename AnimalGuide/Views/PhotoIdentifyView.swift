@@ -36,6 +36,9 @@ struct PhotoIdentifyView: View {
     /// Shows the suggestions although none of them is a clear match.
     @State private var showsUnclearGuesses = false
     @State private var sightingAnimal: Animal?
+    /// The suggestion whose species page is open, as a card of its own.
+    @State private var openedResult: PhotoIdentification.Result?
+    @State private var comparedAnimal: Animal?
     /// The animal of a sighting just added, shown in the life list once the editor closes.
     @State private var addedAnimal: Animal?
 
@@ -48,6 +51,11 @@ struct PhotoIdentifyView: View {
         guard hasDate, let photo, let takenAt = photo.takenAt,
               Calendar.current.isDate(takenAt, inSameDayAs: date) else { return nil }
         return photo.takenMinute ?? ClockTime.minutes(of: takenAt)
+    }
+
+    /// What a sighting of a suggestion starts with.
+    private var prefill: SightingPrefill {
+        SightingPrefill(photo: photo, date: hasDate ? date : nil, minute: takenMinute, point: point)
     }
 
     private struct Request: Equatable {
@@ -98,17 +106,23 @@ struct PhotoIdentifyView: View {
                     .compactMap { $0 }.joined(separator: ", ")
             }
             .sheet(item: $sightingAnimal, onDismiss: showAddedSighting) { animal in
-                SightingEditorView(animal: animal, prefill: SightingPrefill(
-                    photo: photo, date: hasDate ? date : nil, minute: takenMinute, point: point), onSave: { addedAnimal = $0 })
+                SightingEditorView(animal: animal, prefill: prefill, onSave: { addedAnimal = $0 })
                     .environment(\.kingdom, animal.group.kingdom)
                     .environment(libraries[animal.group.kingdom])
             }
-            .navigationDestination(for: PhotoIdentification.Result.self) { result in
-                let sameSide = result.kingdom == activeKingdom
-                AnimalLoaderView(taxonID: result.taxonID)
-                    .environment(libraries[result.kingdom])
-                    .environment(\.kingdom, result.kingdom)
-                    .environment(sameSide ? catalog : nil)
+            // A card, not a pushed page: swiping it down returns here instead of closing
+            // photo identification.
+            .sheet(item: $openedResult, onDismiss: showAddedSighting) { result in
+                if let image {
+                    PhotoIDSpeciesView(taxonID: result.taxonID, photo: image, prefill: prefill,
+                                       onSave: { addedAnimal = $0 })
+                        .environment(libraries[result.kingdom])
+                        .environment(\.kingdom, result.kingdom)
+                        .environment(result.kingdom == activeKingdom ? catalog : nil)
+                }
+            }
+            .fullScreenCover(item: $comparedAnimal) { animal in
+                if let image { PhotoCompareView(photo: image, animal: animal) }
             }
         }
     }
@@ -230,7 +244,6 @@ struct PhotoIdentifyView: View {
                 // Suggestions that round to 0 % are noise.
                 ForEach(results.filter { $0.probability >= 0.005 }) { result in
                     resultRow(result)
-                        .opacity(result.probability < 0.5 ? 0.6 : 1)
                 }
             }
         } header: {
@@ -250,8 +263,8 @@ struct PhotoIdentifyView: View {
 
     private func resultRow(_ result: PhotoIdentification.Result) -> some View {
         let animal = animals[result.taxonID]
-        return HStack(spacing: 12) {
-            NavigationLink(value: result) {
+        return HStack(spacing: 8) {
+            Button { openedResult = result } label: {
                 HStack(spacing: 12) {
                     TaxonPhotoView(taxonID: result.taxonID, group: animal?.group ?? .other, style: .thumbnail)
                         .frame(width: 56, height: 56)
@@ -259,7 +272,7 @@ struct PhotoIdentifyView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(animal?.displayName ?? "…")
                             .font(.headline)
-                            .lineLimit(1)
+                            .lineLimit(2)
                         if let animal {
                             Text(animal.scientificName)
                                 .font(.caption)
@@ -267,21 +280,39 @@ struct PhotoIdentifyView: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
+                        MatchPercent(probability: result.probability)
+                        SeenReader(taxonID: result.taxonID) { isSeen in
+                            if isSeen {
+                                CompactLabel(String(localized: "On your life list"), systemImage: "checkmark.circle.fill")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.green)
+                            }
+                        }
                         Text(evidence(result))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
-                            .lineLimit(2)
+                            .lineLimit(3)
                     }
                     Spacer(minLength: 0)
-                    MatchPercent(probability: result.probability)
                 }
+                .opacity(result.probability < 0.5 ? 0.6 : 1)
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
             if let animal {
-                Button {
-                    sightingAnimal = animal
-                } label: {
-                    Image(systemName: "plus.circle.fill")
+                Button { comparedAnimal = animal } label: {
+                    Image(systemName: PhotoCompareView.symbol)
                         .font(.title2)
+                        .frame(width: 44, height: 52)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("Compare with Photo"))
+                Button { sightingAnimal = animal } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 40))
+                        .frame(width: 52, height: 52)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text("Add Sighting"))
@@ -365,11 +396,6 @@ struct PhotoIdentifyView: View {
             results = []
         }
     }
-}
-
-extension PhotoIdentification.Result: Hashable {
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.taxonID == rhs.taxonID }
-    func hash(into hasher: inout Hasher) { hasher.combine(taxonID) }
 }
 
 /// Values a new sighting starts with (from photo identification).

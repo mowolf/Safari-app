@@ -126,6 +126,7 @@ struct CardSeenButton: View {
 
     @Environment(AnimalLibrary.self) private var library
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.photoIDFlow) private var photoIDFlow
     @State private var loadedAnimal: Animal?
     @State private var isOfferingSighting = false
 
@@ -133,7 +134,9 @@ struct CardSeenButton: View {
         Button {
             Task {
                 guard let animal = await resolvedAnimal() else { return }
-                if isSeen {
+                if let photoIDFlow {
+                    photoIDFlow.choose(animal)
+                } else if isSeen {
                     isOfferingSighting = true
                 } else {
                     // No list-wide animation: it can make a long list jump away from the card.
@@ -141,7 +144,7 @@ struct CardSeenButton: View {
                 }
             }
         } label: {
-            Image(systemName: isSeen ? "checkmark.circle.fill" : "binoculars.fill")
+            Image(systemName: isSeen ? "checkmark.circle.fill" : photoIDFlow != nil ? "plus" : "binoculars.fill")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(isSeen ? .white : .primary)
                 .contentTransition(.symbolEffect(.replace))
@@ -152,7 +155,7 @@ struct CardSeenButton: View {
         }
         .buttonStyle(.borderless) // tapping the button must not open the detail page
         .sensoryFeedback(.success, trigger: isSeen) { _, seen in seen }
-        .accessibilityLabel(isSeen ? Text("Add Sighting") : Text("Mark as Seen"))
+        .accessibilityLabel(isSeen || photoIDFlow != nil ? Text("Add Sighting") : Text("Mark as Seen"))
         .sightingOptions(isPresented: $isOfferingSighting, animal: animal ?? loadedAnimal)
     }
 

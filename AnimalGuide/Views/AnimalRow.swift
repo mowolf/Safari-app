@@ -15,6 +15,7 @@ struct AnimalRow: View {
 
     @State private var isOfferingSighting = false
     @Environment(AnimalLibrary.self) private var library
+    @Environment(\.photoIDFlow) private var photoIDFlow
 
     var body: some View {
         HStack(spacing: 12) {
@@ -63,8 +64,8 @@ struct AnimalRow: View {
                 Button("Play Animal Sound") { AnimalSoundControl.toggle(taxonID: animal.id, sound: sound) }
             }
             if let onToggleSeen {
-                if isSeen {
-                    Button("Add Sighting") { isOfferingSighting = true }
+                if isSeen || photoIDFlow != nil {
+                    Button("Add Sighting", action: addSighting)
                 }
                 Button(isSeen ? "Unmark Seen" : "Mark Seen", action: onToggleSeen)
             }
@@ -72,15 +73,20 @@ struct AnimalRow: View {
         .sightingOptions(isPresented: $isOfferingSighting, animal: animal)
     }
 
+    private func addSighting() {
+        if let photoIDFlow { photoIDFlow.choose(animal) } else { isOfferingSighting = true }
+    }
+
     @ViewBuilder
     private var seenIndicator: some View {
         if let onToggleSeen {
             Button {
-                if isSeen { isOfferingSighting = true } else { onToggleSeen() }
+                if isSeen || photoIDFlow != nil { addSighting() } else { onToggleSeen() }
             } label: {
-                Image(systemName: isSeen ? "checkmark.circle.fill" : "circle")
+                Image(systemName: isSeen ? "checkmark.circle.fill" : photoIDFlow != nil ? "plus.circle.fill" : "circle")
                     .font(.title2)
-                    .foregroundStyle(isSeen ? AnyShapeStyle(.green) : AnyShapeStyle(.tertiary))
+                    .foregroundStyle(isSeen ? AnyShapeStyle(.green)
+                                     : photoIDFlow != nil ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                     .contentTransition(.symbolEffect(.replace))
                     .frame(minHeight: 44) // tall tap target without extra horizontal space
                     // Widen the tappable area beyond the icon without adding visible padding.

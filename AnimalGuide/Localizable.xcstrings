@@ -1151,6 +1151,16 @@
         }
       }
     },
+    "Adds a sighting with your photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fügt eine Sichtung mit deinem Foto hinzu"
+          }
+        }
+      }
+    },
     "Adds the animal to your life list": {
       "localizations": {
         "de": {
@@ -2474,6 +2484,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "Compare with Photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Foto vergleichen"
           }
         }
       }
@@ -9347,6 +9367,26 @@
         }
       }
     },
+    "This Is My Animal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist mein Tier"
+          }
+        }
+      }
+    },
+    "This Is My Plant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist meine Pflanze"
+          }
+        }
+      }
+    },
     "This animal is no longer in the catalog.": {
       "localizations": {
         "de": {
@@ -10276,6 +10316,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein Name"
+          }
+        }
+      }
+    },
+    "Your Photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Foto"
           }
         }
       }

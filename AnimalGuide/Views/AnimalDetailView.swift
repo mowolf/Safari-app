@@ -27,6 +27,7 @@ struct AnimalDetailView: View {
     @State private var sounds: TaxonSounds?
     @State private var soundsTaxonID: Int?
     @State private var isAddingSighting = false
+    @Environment(\.photoIDFlow) private var photoIDFlow
     @State private var editingSighting: Sighting?
     /// Asked about first, like the sighting editor's Delete button.
     @State private var deletingSighting: Sighting?
@@ -417,7 +418,9 @@ struct AnimalDetailView: View {
                     }
                 }
 
-                Button { isAddingSighting = true } label: {
+                Button {
+                    if let photoIDFlow { photoIDFlow.choose(animal) } else { isAddingSighting = true }
+                } label: {
                     Label(seenRecord.allSightings.isEmpty ? LocalizedStringKey("Add Date & Location") : "Add Another Sighting",
                           systemImage: "plus")
                         .frame(maxWidth: .infinity)

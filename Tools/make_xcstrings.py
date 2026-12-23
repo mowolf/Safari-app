@@ -499,6 +499,9 @@ de = {
  "Analyzing…": "Wird analysiert …", "Suggestions": "Vorschläge",
  "Suggestions can be wrong. Check the species page before adding a sighting.":
    "Vorschläge können falsch sein. Prüfe die Artseite, bevor du eine Sichtung hinzufügst.",
+ "This Is My Animal": "Das ist mein Tier", "This Is My Plant": "Das ist meine Pflanze",
+ "Adds a sighting with your photo": "Fügt eine Sichtung mit deinem Foto hinzu",
+ "Compare with Photo": "Mit Foto vergleichen", "Your Photo": "Dein Foto",
  "Lives here": "Lebt hier", "In this country, not mapped here": "Im Land, aber nicht hier kartiert",
  "Not known from this country": "Aus diesem Land nicht bekannt",
  "%lld observations nearby at this time of year": "%lld Beobachtungen in der Nähe zu dieser Jahreszeit",
