@@ -2,7 +2,9 @@ import Foundation
 
 /// Shared links resolve by iNaturalist taxon ID using the bundled catalog.
 struct AnimalLink: Hashable, Identifiable {
-    static let host = "animalguide.moritzwolf.com"
+    /// The GitHub Pages site deployed from `web/`.
+    static let host = "mowolf.github.io"
+    static let path = "/Safari-app/animal/"
     let taxonID: Int
 
     var id: Int { taxonID }
@@ -13,7 +15,7 @@ struct AnimalLink: Hashable, Identifiable {
         let rawID: String
         switch (parts.scheme?.lowercased(), parts.host?.lowercased()) {
         case ("https", Self.host):
-            guard parts.path == "/animal/" else { return nil }
+            guard parts.path == Self.path else { return nil }
             let ids = (parts.queryItems ?? []).filter { $0.name == "id" }
             guard ids.count == 1, let value = ids.first?.value else { return nil }
             rawID = value
@@ -32,7 +34,7 @@ struct AnimalLink: Hashable, Identifiable {
         var parts = URLComponents()
         parts.scheme = "https"
         parts.host = host
-        parts.path = "/animal/"
+        parts.path = path
         parts.queryItems = [
             URLQueryItem(name: "id", value: String(animal.id)),
             URLQueryItem(name: "name", value: animal.displayName)

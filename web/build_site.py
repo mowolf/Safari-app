@@ -19,7 +19,7 @@ well_known = site / ".well-known"
 well_known.mkdir(exist_ok=True)
 details = []
 if team:
-    details.append({"appIDs": [f"{team}.com.mowolf.AnimalGuide"], "components": [{"/": "/animal/"}]})
+    details.append({"appIDs": [f"{team}.com.mowolf.AnimalGuide"], "components": [{"/": "/Safari-app/animal/"}]})
 (well_known / "apple-app-site-association").write_text(
     json.dumps({"applinks": {"details": details}}) + "\n", encoding="utf-8"
 )

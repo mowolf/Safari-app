@@ -17,8 +17,7 @@ Everything App Store Connect asks for. Builds upload automatically: every push t
 | `check.sh` | Checks text lengths and screenshot sizes |
 
 The website pages (`web/site/privacy/`, `web/site/support/`) are deployed by the *Deploy Animal Guide
-website* workflow. If the custom domain animalguide.moritzwolf.com is set up later, the github.io
-URLs redirect to it. Regenerate `web/site/privacy/index.html` when `privacy-policy.md` changes.
+website* workflow. Regenerate `web/site/privacy/index.html` when `privacy-policy.md` changes.
 
 ## Settings
 
