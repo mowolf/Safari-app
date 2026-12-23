@@ -32,7 +32,8 @@ base for a safari and wildlife app.
   BioCLIP 2 and weighted by the photo's place and date (range maps, nearby iNaturalist
   observations). It shows *No Clear Match* when nothing fits well, and + adds the sighting
   with the photo, date and place. Suggestions already on the life list are marked, and a
-  suggestion can be compared with the photo (photo above, the species' photos below). Species
+  suggestion can be compared with the photo (photo above, the species' photos below, arrows
+  for the next suggestion or similar species). Species
   pages open as their own card; there, and on every page opened from them, the bottom bar is
   *Similar – This Is My Animal – Compare with Photo* (`PhotoIDFlow`). Similar species come from
   the photo's country, whatever the app has selected; for plants they are the closest relatives. The photo picker shows photos of animals first, with tabs

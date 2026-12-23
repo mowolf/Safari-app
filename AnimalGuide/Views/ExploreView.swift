@@ -22,6 +22,9 @@ struct ExploreView: View {
             if let catalog {
                 RegionExploreView(changeRegion: { isPickingRegion = true })
                     .id(ObjectIdentifier(catalog)) // fresh navigation path per selection
+                    // Not the surrounding one, which is gone before this view when switching
+                    // between animals and plants.
+                    .environment(catalog)
             } else {
                 NavigationStack {
                     ContentUnavailableView {
@@ -107,11 +110,11 @@ extension View {
     func regionDestinations() -> some View {
         navigationDestination(for: BrowseNode.self) { node in
             BrowseDestination(node: node)
-                .inKingdom(node.group?.kingdom)
+                .inKingdom(node.group?.kingdom, requiresCatalog: true)
         }
         .navigationDestination(for: SpeciesList.self) { list in
             AnimalListView(node: list.node)
-                .inKingdom(list.node.group?.kingdom)
+                .inKingdom(list.node.group?.kingdom, requiresCatalog: true)
         }
         .navigationDestination(for: Animal.self) { animal in
             AnimalDetailView(animal: animal)
@@ -123,11 +126,11 @@ extension View {
         }
         .navigationDestination(for: FinderDestination.self) { destination in
             AnimalFinderView(initialCriteria: destination.initialCriteria, similarTo: destination.similarTo)
-                .inKingdom(destination.initialCriteria?.group?.kingdom)
+                .inKingdom(destination.initialCriteria?.group?.kingdom, requiresCatalog: true)
         }
         .navigationDestination(for: FinderResultsDestination.self) { destination in
             AnimalFinderResultsView(criteria: destination.criteria)
-                .inKingdom(destination.criteria.group?.kingdom)
+                .inKingdom(destination.criteria.group?.kingdom, requiresCatalog: true)
         }
     }
 }

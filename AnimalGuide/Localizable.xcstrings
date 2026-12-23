@@ -1041,6 +1041,16 @@
         }
       }
     },
+    "Add Place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort hinzufügen"
+          }
+        }
+      }
+    },
     "Add Sighting": {
       "localizations": {
         "de": {
@@ -5725,6 +5735,16 @@
         }
       }
     },
+    "Next Species": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächste Art"
+          }
+        }
+      }
+    },
     "No Access to Photos": {
       "localizations": {
         "de": {
@@ -7127,6 +7147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frühere Orte"
+          }
+        }
+      }
+    },
+    "Previous Species": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorherige Art"
           }
         }
       }

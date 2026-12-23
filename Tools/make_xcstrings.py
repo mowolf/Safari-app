@@ -502,6 +502,7 @@ de = {
  "This Is My Animal": "Das ist mein Tier", "This Is My Plant": "Das ist meine Pflanze",
  "Adds a sighting with your photo": "Fügt eine Sichtung mit deinem Foto hinzu",
  "Find Similar Plants": "Ähnliche Pflanzen finden", "Related plants in %@": "Verwandte Pflanzen in %@",
+ "Previous Species": "Vorherige Art", "Next Species": "Nächste Art", "Add Place": "Ort hinzufügen",
  "Compare with Photo": "Mit Foto vergleichen", "Your Photo": "Dein Foto",
  "Lives here": "Lebt hier", "In this country, not mapped here": "Im Land, aber nicht hier kartiert",
  "Not known from this country": "Aus diesem Land nicht bekannt",

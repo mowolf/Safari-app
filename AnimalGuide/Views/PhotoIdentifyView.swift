@@ -60,6 +60,15 @@ struct PhotoIdentifyView: View {
         SightingPrefill(photo: photo, date: hasDate ? date : nil, minute: takenMinute, point: point)
     }
 
+    /// Suggestions that round to 0 % are noise.
+    private var shownResults: [PhotoIdentification.Result] {
+        results.filter { $0.probability >= 0.005 }
+    }
+
+    private var suggestedAnimals: [Animal] {
+        shownResults.compactMap { animals[$0.taxonID] }
+    }
+
     private struct Request: Equatable {
         let photo: Data?
         let context: PhotoIdentification.Context
@@ -67,18 +76,25 @@ struct PhotoIdentifyView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                photoSection
-                if photo != nil {
-                    contextSection
-                    resultsSection
+            VStack(spacing: 8) {
+                if let image {
+                    // Stays in view for reference; only the suggestions scroll.
+                    photoHeader(image)
+                    if photo != nil {
+                        contextBar
+                        List { resultsSection }
+                            .listStyle(.insetGrouped)
+                            .contentMargins(.top, 0, for: .scrollContent)
+                    } else {
+                        Spacer()
+                    }
+                } else {
+                    Form { choosePhotoSection }
                 }
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("Identify Photo")
             .navigationBarTitleDisplayMode(.inline)
-            // Photo and the first suggestions fit on one screen.
-            .listSectionSpacing(.compact)
-            .contentMargins(.top, 0, for: .scrollContent)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
@@ -117,11 +133,11 @@ struct PhotoIdentifyView: View {
             .sheet(item: $openedResult, onDismiss: showAddedSighting) { result in
                 if let image {
                     PhotoIDSpeciesView(taxonID: result.taxonID, kingdom: result.kingdom, photo: image,
-                                       catalogs: catalogs, prefill: prefill, onSave: { addedAnimal = $0 })
+                                       suggestions: suggestedAnimals, catalogs: catalogs, prefill: prefill, onSave: { addedAnimal = $0 })
                 }
             }
             .fullScreenCover(item: $comparedAnimal) { animal in
-                if let image { PhotoCompareView(photo: image, animal: animal) }
+                if let image { PhotoCompareView(photo: image, animal: animal, animals: suggestedAnimals) }
             }
         }
     }
@@ -136,74 +152,79 @@ struct PhotoIdentifyView: View {
 
     // MARK: Sections
 
-    @ViewBuilder
-    private var photoSection: some View {
-        if let image {
-            Section {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: 220)
-                    .clipShape(.rect(cornerRadius: 12))
-                    .overlay {
-                        if isLoadingPhoto { ProgressView() }
-                    }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+    private func photoHeader(_ image: UIImage) -> some View {
+        Image(uiImage: image)
+            .resizable()
+            .scaledToFit()
+            .clipShape(.rect(cornerRadius: 12))
+            .frame(maxWidth: .infinity, maxHeight: 220)
+            .overlay {
+                if isLoadingPhoto { ProgressView() }
             }
-        } else {
-            Section {
-                Button {
-                    isPickingPhoto = true
-                } label: {
-                    if isLoadingPhoto {
-                        ProgressView().frame(maxWidth: .infinity)
-                    } else {
-                        Label("Choose Photo", systemImage: "photo.on.rectangle")
-                    }
+            .padding(.horizontal, 16)
+            .accessibilityLabel(Text("Your Photo"))
+    }
+
+    private var choosePhotoSection: some View {
+        Section {
+            Button {
+                isPickingPhoto = true
+            } label: {
+                if isLoadingPhoto {
+                    ProgressView().frame(maxWidth: .infinity)
+                } else {
+                    Label("Choose Photo", systemImage: "photo.on.rectangle")
                 }
-            } footer: {
-                Text("The photo is analyzed on your device. When and where it was taken help to tell similar species apart.")
             }
+        } footer: {
+            Text("The photo is analyzed on your device. When and where it was taken help to tell similar species apart.")
         }
     }
 
-    /// When and where, one row each: filled in from the photo where it has them.
-    private var contextSection: some View {
-        Section {
-            if hasDate {
-                HStack {
-                    DatePicker(selection: $date, in: ...Date.now, displayedComponents: .date) {
-                        Label("Date", systemImage: "calendar")
-                    }
+    /// When and where, in one line: filled in from the photo where it has them.
+    private var contextBar: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                if hasDate {
+                    DatePicker("Date", selection: $date, in: ...Date.now, displayedComponents: .date)
+                        .labelsHidden()
+                        .fixedSize()
                     removeButton("Remove Date") { hasDate = false }
+                } else {
+                    Button("Add Date", systemImage: "calendar") {
+                        date = .now
+                        withAnimation { hasDate = true }
+                    }
+                    .fixedSize()
                 }
-            } else {
-                Button("Add Date", systemImage: "calendar") {
-                    date = .now
-                    withAnimation { hasDate = true }
-                }
-            }
-            HStack {
+                Spacer(minLength: 6)
                 NavigationLink {
                     MapLocationPicker(point: $point)
                 } label: {
-                    LabeledContent {
-                        Text(point == nil ? String(localized: "Not Set") : (placeName ?? point!.formatted))
-                            .lineLimit(1)
-                    } label: {
-                        Label("Where", systemImage: "mappin.and.ellipse")
+                    HStack(spacing: 4) {
+                        Image(systemName: "mappin.and.ellipse")
+                        if let point {
+                            Text(placeName.flatMap { $0.isEmpty ? nil : $0 } ?? point.formatted)
+                        } else {
+                            Text("Add Place")
+                        }
                     }
+                    .lineLimit(1)
+                    .contentShape(.rect)
                 }
+                .accessibilityHint(Text("Where"))
                 if point != nil {
                     removeButton("Remove Place") { point = nil }
                 }
             }
-        } footer: {
+            .font(.subheadline)
             if point == nil {
                 Text("Without a place, species from anywhere in the world are suggested.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
+        .padding(.horizontal, 20)
     }
 
     private func removeButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
@@ -240,8 +261,7 @@ struct PhotoIdentifyView: View {
                     withAnimation { showsUnclearGuesses = true }
                 }
             } else {
-                // Suggestions that round to 0 % are noise.
-                ForEach(results.filter { $0.probability >= 0.005 }) { result in
+                ForEach(shownResults) { result in
                     resultRow(result)
                 }
             }

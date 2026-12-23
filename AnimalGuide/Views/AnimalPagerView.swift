@@ -33,6 +33,11 @@ final class AnimalSequence: Hashable, Sendable {
         if case .animal(let animal)? = entries.first { animal.group.kingdom } else { nil }
     }
 
+    /// The loaded animals of the list.
+    var animals: [Animal] {
+        entries.compactMap { if case .animal(let animal) = $0 { animal } else { nil } }
+    }
+
     static func == (lhs: AnimalSequence, rhs: AnimalSequence) -> Bool { lhs === rhs }
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
@@ -85,7 +90,7 @@ struct AnimalPagerView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             if let currentAnimal {
-                AnimalActionBar(animal: currentAnimal)
+                AnimalActionBar(animal: currentAnimal, sequence: sequence)
             }
         }
         .toolbar {
@@ -124,13 +129,15 @@ struct AnimalPagerView: View {
 /// identification it is `PhotoIDActionBar` instead.
 struct AnimalActionBar: View {
     let animal: Animal
+    /// The list the page was opened from, to go through when comparing with a photo.
+    var sequence: AnimalSequence?
 
     @Environment(\.photoIDFlow) private var photoIDFlow
 
     var body: some View {
         Group {
             if let photoIDFlow {
-                PhotoIDActionBar(animal: animal, flow: photoIDFlow)
+                PhotoIDActionBar(animal: animal, flow: photoIDFlow, sequence: sequence)
             } else {
                 GlassEffectContainer {
                     HStack(alignment: .bottom, spacing: 12) {
