@@ -256,6 +256,18 @@ its button opens the app. Then install a newly
 signed build and tap a shared link from Messages or Notes. This flag is independent of
 `APP_CAPABILITIES`.
 
+## To do
+
+- [ ] **Open shared links directly in the app** (today they open the web page, whose button opens the app):
+  - [ ] Create a public `mowolf/mowolf.github.io` repository with GitHub Pages enabled, and add
+        `.nojekyll` and `.well-known/apple-app-site-association` (copied from the deployed
+        [association file](https://mowolf.github.io/Safari-app/.well-known/apple-app-site-association)).
+  - [ ] Enable **Associated Domains** for `com.mowolf.AnimalGuide` in the Apple Developer portal.
+  - [ ] Set the Actions variable `APP_LINKS=enabled`, run the TestFlight workflow, and tap a shared
+        link in Messages or Notes to check it.
+- [ ] **Show an install button on shared link pages:** set the Actions variable `INSTALL_URL` to the
+      App Store or public TestFlight link, then run **Deploy Animal Guide website**.
+
 ## Future ideas
 
 - **GBIF as a second source.** iNaturalist only has range maps for taxa with enough
