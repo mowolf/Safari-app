@@ -59,9 +59,8 @@ sighting notes and photos, photo identification, domestic animals.
   into an existing list (sightings, photos, unidentified sightings, tags) and the duplicate
   merging of records and wishlists; the iNaturalist/eBird CSV parsing and matching; merging several
   selected regions (`withoutNested`, observation sums, endemics, search); the catalog search index;
-  and photo ID's clear-match rule. Still untested: photo identification's scoring (`identify`
-  needs the Core ML model and the iNaturalist API; extracting the scoring into a pure function
-  would make it testable), the location filter and range lookups, trait loading for several
+  and photo ID's clear-match rule. Still untested: `PhotoIdentification.identify` as a whole
+  (it needs the Core ML model and the iNaturalist API; its scoring is tested), the location filter and range lookups, trait loading for several
   regions, the browse hierarchy (`BrowseNode.nextLevel`), sighting photo processing, the widget
   snapshot and iCloud sync, and UI tests.
 - **App size.** The app is about 700 MB: the catalogs, range maps, names and sounds

@@ -187,6 +187,10 @@ final class AnimalLibrary {
         try await database?.sounds(for: ids) ?? [:]
     }
 
+    func observations(of ids: [Int], inCountry code: String) async throws -> [Int: Int] {
+        try await database?.observations(of: ids, inCountry: code) ?? [:]
+    }
+
     func rangeCountries(for ids: [Int]) async throws -> [Int: Set<String>] {
         try await database?.rangeCountries(for: ids) ?? [:]
     }

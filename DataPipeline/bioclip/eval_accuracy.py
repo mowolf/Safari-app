@@ -47,7 +47,7 @@ def main():
     log_obs = np.log1p(np.array([obs.get(int(t), 0) for t in ids], dtype=np.float32))
     # Country presence: region_taxon of the photo's country (via iNaturalist place ids).
     places = json.loads(args.places.read_text())
-    place_to_region = {v: k for k, v in places.items() if isinstance(v, int)}
+    place_to_region = {v: k for k, v in places.items() if type(v) is int}  # (not the "byname" flags, which are True)
     presence = defaultdict(set)
     for rid, tid in db.execute("SELECT r.id, rt.taxon_id FROM region_taxon rt JOIN region r ON r.key = rt.region_key "
                                "WHERE r.kind = 'country'"):

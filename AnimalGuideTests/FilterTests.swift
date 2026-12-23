@@ -139,6 +139,45 @@ struct LifeListFiltersTests {
 
 @Suite("Photo identification")
 struct PhotoIdentificationTests {
+    private typealias Evidence = PhotoIdentification.Evidence
+
+    private func score(_ evidence: Evidence) -> Float {
+        PhotoIdentification.score(evidence, weights: .init())
+    }
+
+    @Test("Of two look-alikes, the one common in the country wins over the one common elsewhere")
+    func countryCounts() {
+        let local = Evidence(cosine: 0.7, worldwide: 500, inCountry: 400, livesInCountry: true)
+        let foreign = Evidence(cosine: 0.7, worldwide: 90_000, inCountry: 3, livesInCountry: true)
+        #expect(score(local) > score(foreign))
+        // Without a place, only the worldwide count is known.
+        #expect(score(Evidence(cosine: 0.7, worldwide: 500)) < score(Evidence(cosine: 0.7, worldwide: 90_000)))
+    }
+
+    @Test("Nearby sightings count more than the country's")
+    func nearby() {
+        let near = Evidence(cosine: 0.7, inCountry: 50, livesInCountry: true, nearby: 40)
+        let far = Evidence(cosine: 0.7, inCountry: 5_000, livesInCountry: true, nearby: 0)
+        #expect(score(near) > score(far))
+    }
+
+    @Test("Species from elsewhere rank lower, but a clear look still wins")
+    func location() {
+        let here = Evidence(cosine: 0.7, inCountry: 0, livesInCountry: true, inRange: true)
+        let outside = Evidence(cosine: 0.7, inCountry: 0, livesInCountry: true, inRange: false)
+        let abroad = Evidence(cosine: 0.7, inCountry: 0, livesInCountry: false, inRange: false)
+        #expect(score(here) > score(outside) && score(outside) > score(abroad))
+        #expect(score(Evidence(cosine: 0.8, inCountry: 0, livesInCountry: false)) > score(here))
+    }
+
+    @Test("Countries are found without a connection", arguments: [
+        (52.52, 13.40, "DE"), (-1.40, 35.00, "KE"), (-29.50, 28.20, "LS"), (47.27, 11.39, "AT"),
+    ])
+    func country(latitude: Double, longitude: Double, code: String) async {
+        #expect(await CountryShapes.shared.code(at: GeoPoint(latitude: latitude, longitude: longitude)) == code)
+        #expect(await CountryShapes.shared.code(at: GeoPoint(latitude: 30, longitude: -40)) == nil)
+    }
+
     private func result(_ id: Int, probability: Double, cosine: Float) -> PhotoIdentification.Result {
         PhotoIdentification.Result(taxonID: id, kingdom: .animals, probability: probability, cosine: cosine,
                                    inRange: nil, inCountry: nil, nearbyObservations: nil)
@@ -151,8 +190,8 @@ struct PhotoIdentificationTests {
 
     @Test("A confident top suggestion is a clear match")
     func probability() {
-        #expect(PhotoIdentification.isClearMatch([result(1, probability: 0.3, cosine: 0.5)]))
-        #expect(!PhotoIdentification.isClearMatch([result(1, probability: 0.29, cosine: 0.5)]))
+        #expect(PhotoIdentification.isClearMatch([result(1, probability: 0.35, cosine: 0.5)]))
+        #expect(!PhotoIdentification.isClearMatch([result(1, probability: 0.34, cosine: 0.5)]))
     }
 
     @Test("A strong visual match anywhere in the list is a clear match")

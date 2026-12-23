@@ -6,14 +6,18 @@ import Foundation
 ///
 /// Score of a species (log space, softmax at the end):
 ///   100 · cosine                         BioCLIP's own logit
-/// + commonness · log(1 + observations)   commoner species are photographed more often
+/// + commonness · log(1 + n)              n = iNaturalist observations in the photo's country
+///                                        (worldwide without a place): locally common species
+///                                        are photographed more often. Less with a nearby prior.
 /// + location prior                       0 in its range at the point, log(0.3) in the
 ///                                        country but not the range, log(0.01) elsewhere
-/// + nearby prior (online)                nearbyWeight · log(1 + n), n = verifiable iNaturalist
+/// + nearby prior (online)                nearby · log(1 + n), n = verifiable iNaturalist
 ///                                        observations within 50 km in the photo's month ±1
 ///
-/// The weights come from DataPipeline/bioclip/eval_accuracy.py on research-grade iNaturalist
-/// photos; re-check them on a device with PhotoIdentificationSelfTest.
+/// The weights come from research-grade iNaturalist photos (DataPipeline/bioclip/
+/// eval_context.py; results in DataPipeline/README.md). The time of day and the months a
+/// species is seen were measured too and don't help: look-alikes are mostly relatives with the
+/// same habits. Re-check on a device with PhotoIdentificationSelfTest.
 enum PhotoIdentification {
     struct Context: Sendable, Equatable {
         var point: GeoPoint?
@@ -35,10 +39,14 @@ enum PhotoIdentification {
     }
 
     struct Weights: Sendable {
-        var commonness: Float = 0.5
+        /// For worldwide observations, when the country isn't known.
+        var worldwide: Float = 0.5
+        /// For observations in the photo's country, without and with a nearby prior.
+        var country: Float = 0.4
+        var countryWithNearby: Float = 0.1
         var outsideRange: Float = log(0.3)
         var outsideCountry: Float = log(0.01)
-        var nearby: Float = 0.5
+        var nearby: Float = 1
         /// Visual candidates per kingdom considered for re-ranking.
         var candidates = 150
     }
@@ -56,7 +64,35 @@ enum PhotoIdentification {
     }
 
     static let clearCosine: Float = 0.79
-    static let clearProbability = 0.3
+    static let clearProbability = 0.35
+
+    /// What is known about a candidate besides its looks.
+    struct Evidence: Sendable {
+        var cosine: Float
+        var worldwide = 0
+        /// Observations in the photo's country (0 if it doesn't live there); nil without a country.
+        var inCountry: Int?
+        var livesInCountry: Bool?
+        var inRange: Bool?
+        /// Observations near the point; nil offline.
+        var nearby: Int?
+    }
+
+    static func score(_ evidence: Evidence, weights: Weights) -> Float {
+        var score = SpeciesClassifier.logitScale * evidence.cosine
+        if let count = evidence.inCountry {
+            score += (evidence.nearby == nil ? weights.country : weights.countryWithNearby) * log1p(Float(count))
+        } else {
+            score += weights.worldwide * log1p(Float(evidence.worldwide))
+        }
+        switch (evidence.inRange, evidence.livesInCountry) {
+        case (true, _), (nil, true), (nil, nil): break     // in range, or nothing against it
+        case (false, true), (false, nil): score += weights.outsideRange
+        case (_, false): score += weights.outsideCountry
+        }
+        if let nearby = evidence.nearby { score += weights.nearby * log1p(Float(nearby)) }
+        return score
+    }
 
     /// Identifies the species in a photo. `libraries` are the catalogs to search (animals,
     /// plants); each must be loaded. Returns the best `limit` species, best first.
@@ -73,57 +109,71 @@ enum PhotoIdentification {
         // Location: range maps at the point, and the countries each species lives in.
         var inRange: [Int: Bool] = [:]
         var inCountry: [Int: Bool] = [:]
+        var countryCounts: [Int: Int]?
         // Domestic animals: captive observations aren't verifiable, see the nearby prior.
         var domestic: Set<Int> = []
         for library in libraries {
             domestic.formUnion((try? await library.database?.domesticTaxa()) ?? [])
         }
         if let point = context.point {
-            async let place = LocationLookup.place(at: point)
+            var country = await CountryShapes.shared.code(at: point)
+            if country == nil { country = await LocationLookup.place(at: point)?.countryCode?.uppercased() }
             for library in libraries {
                 let ids = matches.filter { $0.kingdom == library.kingdom }.map { $0.taxonID }
                 guard !ids.isEmpty else { continue }
                 let mapped = try await library.database?.taxaWithRangeMaps() ?? []
                 let here = try await library.taxa(at: point, among: Set(ids), tolerance: 0.3)
                 for id in ids where mapped.contains(id) { inRange[id] = here.contains(id) }
-                if let country = await place?.countryCode?.uppercased() {
-                    let countries = try await library.rangeCountries(for: ids)
-                    for id in ids { inCountry[id] = countries[id]?.contains(country) ?? false }
+                if let country {
+                    let counts = try await library.observations(of: ids, inCountry: country)
+                    for id in ids { inCountry[id] = counts[id] != nil }
+                    countryCounts = (countryCounts ?? [:]).merging(counts) { max($0, $1) }
                 }
             }
         }
 
-        func offlineScore(_ match: VisualMatch) -> Float {
-            var score = SpeciesClassifier.logitScale * match.cosine
-            score += weights.commonness * log1p(Float(match.observations))
-            if context.point != nil {
-                switch (inRange[match.taxonID], inCountry[match.taxonID]) {
-                case (true, _), (nil, true), (nil, nil): break     // in range, or nothing against it
-                case (false, true), (false, nil): score += weights.outsideRange
-                case (_, false): score += weights.outsideCountry
-                }
-            }
-            return score
+        // A place the catalog has no list for (a few territories): only the worldwide counts are left.
+        if countryCounts?.isEmpty == true {
+            countryCounts = nil
+            inCountry = [:]
         }
 
-        var scored = matches.map { ($0, offlineScore($0)) }.sorted { $0.1 > $1.1 }
+        var evidence = matches.map { match in
+            Evidence(cosine: match.cosine, worldwide: match.observations,
+                     inCountry: countryCounts.map { $0[match.taxonID] ?? 0 },
+                     livesInCountry: inCountry[match.taxonID], inRange: inRange[match.taxonID])
+        }
+        // Captive animals aren't verifiable on iNaturalist, so domestic ones get the best count
+        // among the leading candidates: pets and livestock live wherever people are.
+        func ranking() -> [Int] {
+            let scores = evidence.map { score($0, weights: weights) }
+            return matches.indices.sorted { scores[$0] > scores[$1] }
+        }
+        func shareBusiest(_ count: WritableKeyPath<Evidence, Int?>, among leading: some Sequence<Int>) {
+            let busiest = leading.filter { !domestic.contains(matches[$0].taxonID) }
+                .compactMap { evidence[$0][keyPath: count] }.max() ?? 0
+            for index in matches.indices where domestic.contains(matches[index].taxonID) {
+                if evidence[index][keyPath: count] != nil { evidence[index][keyPath: count] = busiest }
+            }
+        }
+        if countryCounts != nil { shareBusiest(\.inCountry, among: ranking().prefix(60)) }
+
         // Online: how often each of the leading candidates was observed near the point at
-        // that time of year. Skipped offline or without a place.
+        // that time of year. Skipped offline or without a place, and where nobody has
+        // recorded any of them: the country says more then.
         var nearby: [Int: Int]?
         if let point = context.point {
-            let leading = scored.prefix(60).map { $0.0.taxonID }
-            nearby = await NearbyObservations.counts(for: leading, near: point, around: context.date)
-            if let nearby {
-                // Captive animals aren't verifiable on iNaturalist, so domestic ones get the
-                // best count among the candidates: pets and livestock live wherever people are.
-                let busiest = leading.filter { !domestic.contains($0) }.map { nearby[$0] ?? 0 }.max() ?? 0
-                scored = scored.map { item -> (VisualMatch, Float) in
-                    guard leading.contains(item.0.taxonID) else { return item }
-                    let count = domestic.contains(item.0.taxonID) ? busiest : nearby[item.0.taxonID] ?? 0
-                    return (item.0, item.1 + weights.nearby * log1p(Float(count)))
-                }.sorted { $0.1 > $1.1 }
+            let leading = Array(ranking().prefix(60))
+            nearby = await NearbyObservations.counts(for: leading.map { matches[$0].taxonID }, near: point,
+                                                     around: context.date)
+            if let nearby, nearby.values.contains(where: { $0 > 0 }) {
+                // The others weren't looked up; without a count they would skip the prior's scale.
+                for index in matches.indices { evidence[index].nearby = 0 }
+                for index in leading { evidence[index].nearby = nearby[matches[index].taxonID] ?? 0 }
+                shareBusiest(\.nearby, among: leading)
             }
         }
+        let scored = ranking().map { (matches[$0], score(evidence[$0], weights: weights)) }
 
         let top = Array(scored.prefix(max(limit, 30)))
         let maxScore = top.first?.1 ?? 0

@@ -40,7 +40,7 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
   (`plant_native_status.py`, `plant_phenology.py`, `fungus_traits.py`, `plant_uses.py` →
   `plant_trait`).
 - Photo ID: BioCLIP 2 model compiled at build time from `MLModels/`; searches animals and
-  plants; "No Clear Match" below cosine 0.79 and top 30 %. After a catalog rebuild, sync the
+  plants; "No Clear Match" below cosine 0.79 and top 35 %. After a catalog rebuild, sync the
   embedding tables: `bioclip/add_embeddings.py <catalog> <table> --sync`.
 - Photo picker tabs (Animals, Plants, All) come from Vision labels (`NaturePhotoFilter`; bump its
   `version` when labels or thresholds change). Photos shared from other apps arrive through the

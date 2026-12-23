@@ -430,6 +430,36 @@ and compares the photo with one text embedding per species. Needs a Python venv 
     python3 eval_accuracy.py eval/animals_all.json eval/image_emb.npz animals.npz \
         --database ../../AnimalGuide/Resources/AnimalGuide.sqlite --places ../.cache/inat_country_places.json
 
+#### Place, season and time of day (`eval_context.py`)
+
+How much the photo's place and time help, on 1,299 random research-grade photos of as many
+species (899 animals, 400 plants and fungi; `fetch_context_set.py`), with the photo's own
+observation taken out of all counts. Share with the right species first / among the first five:
+
+| | offline | online (counts within 50 km) |
+|---|---|---|
+| worldwide observation counts (before) | 65.4 % / 85.9 % | 69.7 % / 88.4 % |
+| the country's counts (now) | 68.7 % / 88.1 % | 73.7 % / 90.4 % |
+
+- **Weights:** country 0.4 offline; country 0.1 and nearby 1.0 online. Weights picked on one half of the
+  photos did as well on the other half.
+- **Time of day doesn't help.** How often each of 976 families is photographed at each hour (372,000
+  observations from GBIF), or the catalog's day/night activity, changed the first place of at most 10 photos,
+  as many for the worse as for the better: look-alikes are mostly relatives active at the same hours.
+- **The months a species is seen (`taxon_season`)** don't help either (at most +0.5 points, within
+  chance); the online counts already are those of the photo's month ±1.
+- **"No Clear Match"** needs a best probability of 35 % (was 30 %): the online scores are more
+  confident, also on 106 ordinary photos without a species to find.
+
+The country comes from bundled outlines (`country_shapes.py` → `CountryShapes.json`), so it is
+known offline; they agree with iNaturalist's country for 1,281 of 1,292 photos.
+
+    python3 fetch_context_set.py eval/context
+    python3 eval_context.py embed eval/context
+    python3 eval_context.py candidates eval/context
+    python3 eval_context.py nearby eval/context
+    python3 eval_context.py report eval/context
+
 ### Range maps from several geomodel versions (`update_ranges.py`)
 
 Every geomodel version loses the antimeridian-crossing piece of some near-global ranges
