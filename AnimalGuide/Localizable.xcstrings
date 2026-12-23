@@ -1061,6 +1061,16 @@
         }
       }
     },
+    "Add Time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uhrzeit hinzufügen"
+          }
+        }
+      }
+    },
     "Add a sighting?": {
       "localizations": {
         "de": {
@@ -5945,6 +5955,16 @@
         }
       }
     },
+    "Nocturnal, and usually noticed by the beam of its flashlight.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachtaktiv und meist am Strahl der Taschenlampe zu erkennen."
+          }
+        }
+      }
+    },
     "Nonbreeding Plumage": {
       "localizations": {
         "de": {
@@ -7471,6 +7491,16 @@
         }
       }
     },
+    "Remove Time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uhrzeit entfernen"
+          }
+        }
+      }
+    },
     "Remove filter %@": {
       "localizations": {
         "de": {
@@ -8877,6 +8907,16 @@
         }
       }
     },
+    "Stirs at dawn and dusk, when others are still asleep or already home.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regt sich in der Dämmerung, wenn andere noch schlafen oder schon zu Hause sind."
+          }
+        }
+      }
+    },
     "Stop Animal Sound": {
       "localizations": {
         "de": {
@@ -9373,6 +9413,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Drossel bis Star"
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uhrzeit"
           }
         }
       }

@@ -48,7 +48,9 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
   `public.image` document type in Info.plist; `RootView` opens both. TestFlight leaves the
   extension out until the variable `APP_SHARE_EXTENSION` is `enabled` (README → Share extension).
 - Profile page (`UserProfile`, `UserProfileView`): the user described like a species, from the life
-  list. Sightings keep only the day, so it knows weekdays and months but not the time of day.
+  list.
+- Sighting times (`Sighting.minuteOfDay`, wall clock at the place) are off in TestFlight builds until the
+  iCloud field is deployed and the variable `SIGHTING_TIME` is `enabled` (README → Sighting times).
 - Sounds: `inat_sounds.py fetch --missing` fetches only species missing from the committed list.
 - Device testing: iPhone "iPhone1" (UDID `00008150-00041D303CF0401C`). Photo-ID self-test:
   launch with `-PhotoIDSelfTest -PhotoIDFolder <folder in Documents>` (see

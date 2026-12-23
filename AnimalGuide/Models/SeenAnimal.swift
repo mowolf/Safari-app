@@ -45,7 +45,7 @@ final class SeenAnimal {
     var sortedSightings: [Sighting] {
         allSightings.sorted { lhs, rhs in
             switch (lhs.date, rhs.date) {
-            case let (l?, r?): l > r
+            case let (l?, r?): l == r ? (lhs.minuteOfDay ?? -1) > (rhs.minuteOfDay ?? -1) : l > r
             case (_?, nil): true
             case (nil, _?): false
             case (nil, nil): lhs.createdAt > rhs.createdAt
@@ -90,7 +90,11 @@ final class Sighting {
     var backupID: UUID?
     /// Explicitly queued for identification. A nil animal link can also occur during sync.
     var needsIdentification = false
+    /// The day, at midnight.
     var date: Date?
+    /// The time on the clock at the sighting's place, in minutes since midnight; nil when unknown.
+    /// Apart from `date`, so a sighting from a trip keeps its time back home.
+    var minuteOfDay: Int?
     /// ISO 3166-1 alpha-2 country code.
     var countryCode: String?
     /// Free-text place, e.g. "Masai Mara".
@@ -105,6 +109,11 @@ final class Sighting {
     @Relationship(deleteRule: .cascade, inverse: \SightingPhoto.sighting)
     var photos: [SightingPhoto]? = []
 
+    /// Whether this build records times. iCloud's production database refuses records with a field
+    /// it doesn't know, so TestFlight builds leave the time out until the field is deployed there
+    /// (see README → Sighting times).
+    static let savesTime = Bundle.main.object(forInfoDictionaryKey: "SightingTime") as? String == "enabled"
+
     init(date: Date? = nil, countryCode: String? = nil, location: String? = nil,
          latitude: Double? = nil, longitude: Double? = nil) {
         self.backupID = UUID()
@@ -115,6 +124,9 @@ final class Sighting {
         self.longitude = longitude
         self.createdAt = .now
     }
+
+    /// "7:45 AM"
+    var timeDescription: String? { minuteOfDay.map(ClockTime.formatted) }
 
     var countryName: String? {
         countryCode.map { Locale.current.localizedString(forRegionCode: $0) ?? $0 }
@@ -134,6 +146,35 @@ final class Sighting {
     var placeDescription: String? {
         let parts = [location, countryName].compactMap { $0 }.filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+}
+
+/// Times of day as minutes since midnight.
+enum ClockTime {
+    static func minutes(of date: Date, calendar: Calendar = .current) -> Int {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
+    /// The first time in a text, as camera metadata and observation exports write it:
+    /// "2026:08:03 07:45:10", "07:45 PM", "Sat May 25 2019 10:31:41 GMT-0400".
+    static func minutes(in text: String) -> Int? {
+        guard let match = text.firstMatch(of: /(?:^|[^0-9:])([0-9]{1,2}):([0-9]{2})(?::[0-9]{2})?(?![0-9:])(?:\.[0-9]+)?(?:\s*([AaPp])\.?[Mm])?/),
+              var hour = Int(match.1), let minute = Int(match.2), minute < 60 else { return nil }
+        if let half = match.3?.lowercased() {
+            guard (1...12).contains(hour) else { return nil }
+            hour = hour % 12 + (half == "p" ? 12 : 0)
+        }
+        return hour < 24 ? hour * 60 + minute : nil
+    }
+
+    static func formatted(_ minutes: Int) -> String {
+        date(minutes).formatted(date: .omitted, time: .shortened)
+    }
+
+    /// That time today, for time pickers.
+    static func date(_ minutes: Int, calendar: Calendar = .current) -> Date {
+        calendar.date(bySettingHour: minutes / 60 % 24, minute: minutes % 60, second: 0, of: .now) ?? .now
     }
 }
 

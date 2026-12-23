@@ -78,7 +78,7 @@ struct UserProfileView: View {
                               sightings: $0.allSightings.count)
         }
         let events = sightings.map {
-            UserProfile.Event(date: $0.date, taxonID: $0.animal?.taxonID, country: $0.countryCode,
+            UserProfile.Event(date: $0.date, minute: $0.minuteOfDay, taxonID: $0.animal?.taxonID, country: $0.countryCode,
                               point: $0.point, photos: $0.photos?.count ?? 0)
         }
         var traits: [Int: AnimalTraits] = [:]
@@ -295,6 +295,11 @@ private struct ProfileFacts: View {
 
     @ViewBuilder
     private var habits: some View {
+        if let activity = profile.activity {
+            FactView(title: "Time of Day", systemImage: activity.symbol, color: color) {
+                Text(activity.title)
+            }
+        }
         if let rhythm = profile.rhythm {
             FactView(title: "Active", systemImage: "clock", color: color) {
                 Text(ProfileText.rhythm(rhythm))
@@ -385,6 +390,11 @@ private enum ProfileText {
         case .weekdays?: sentences.append(String(localized: "Slips out during the week, when the trails are quiet."))
         case .anyDay?: sentences.append(String(localized: "Can turn up outdoors on any day of the week."))
         case nil: break
+        }
+        switch profile.activity {
+        case .twilight?: sentences.append(String(localized: "Stirs at dawn and dusk, when others are still asleep or already home."))
+        case .night?: sentences.append(String(localized: "Nocturnal, and usually noticed by the beam of its flashlight."))
+        case .day?, nil: break
         }
         switch profile.migration {
         case .sedentary?: sentences.append(String(localized: "It is loyal to its home country."))

@@ -69,6 +69,13 @@ struct UserProfileTests {
         #expect(profile.mostSeen?.sightings == 6)
     }
 
+    @Test("The time of day needs a few timed sightings")
+    func activity() {
+        let nights = [22 * 60, 23 * 60, 60, 6 * 60, 12 * 60].map { UserProfile.Event(date: day(8, 1), minute: $0) }
+        #expect(make([], nights).activity == .night)
+        #expect(make([], Array(nights.prefix(4))).activity == nil)
+    }
+
     @Test("Places give the home range and migration")
     func places() throws {
         let berlin = GeoPoint(latitude: 52.52, longitude: 13.40)

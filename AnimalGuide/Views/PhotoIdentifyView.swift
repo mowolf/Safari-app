@@ -43,6 +43,13 @@ struct PhotoIdentifyView: View {
         PhotoIdentification.Context(point: point, date: hasDate ? date : nil)
     }
 
+    /// The photo's time of day, unless another day was set by hand.
+    private var takenMinute: Int? {
+        guard hasDate, let photo, let takenAt = photo.takenAt,
+              Calendar.current.isDate(takenAt, inSameDayAs: date) else { return nil }
+        return photo.takenMinute ?? ClockTime.minutes(of: takenAt)
+    }
+
     private struct Request: Equatable {
         let photo: Data?
         let context: PhotoIdentification.Context
@@ -92,7 +99,7 @@ struct PhotoIdentifyView: View {
             }
             .sheet(item: $sightingAnimal, onDismiss: showAddedSighting) { animal in
                 SightingEditorView(animal: animal, prefill: SightingPrefill(
-                    photo: photo, date: hasDate ? date : nil, point: point), onSave: { addedAnimal = $0 })
+                    photo: photo, date: hasDate ? date : nil, minute: takenMinute, point: point), onSave: { addedAnimal = $0 })
                     .environment(\.kingdom, animal.group.kingdom)
                     .environment(libraries[animal.group.kingdom])
             }
@@ -369,6 +376,8 @@ extension PhotoIdentification.Result: Hashable {
 struct SightingPrefill {
     var photo: SightingPhotoProcessing.Processed?
     var date: Date?
+    /// Minutes since midnight.
+    var minute: Int?
     var point: GeoPoint?
 }
 

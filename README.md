@@ -92,7 +92,7 @@ base for a safari and wildlife app.
   include these sightings and their photos.
 - **Profile.** The person button in the life list opens a page about you, laid out like an animal page:
   your photos, a scientific name after your favourite group, facts (life list size, habitat, home range,
-  active days, months), a map of your sightings and a not entirely serious description.
+  active days, time of day, months), a map of your sightings and a not entirely serious description.
 - **Home screen widget.** Shows how many animals of the selected region you have seen
   (small, medium and lock screen sizes); the medium size adds photos of the latest animals.
   The app writes the widget's data into a shared App Group container.
@@ -259,6 +259,17 @@ out until its App ID exists (the app then only offers "Open in Animal Guide" fur
 2. In GitHub, *Settings → Secrets and variables → Actions → Variables*, add
    `APP_SHARE_EXTENSION` with the value `enabled`, and run the TestFlight workflow.
 
+### Sighting times
+
+Sightings can keep the time of day (`Sighting.minuteOfDay`, synced as `CD_minuteOfDay`). iCloud's
+production database refuses records with a field it doesn't know, so TestFlight builds leave times
+out until the field is deployed; builds from Xcode record them:
+
+1. Import the schema into development: `xcrun cktool import-schema --team-id A6XJ4R7PFK
+   --container-id iCloud.com.mowolf.AnimalGuide --environment development --file CloudKit/schema.ckdb`.
+2. In the CloudKit Console, **Deploy Schema Changes** to production.
+3. Set the Actions variable `SIGHTING_TIME` to `enabled` and run the TestFlight workflow.
+
 ### Shared animal links
 
 Animal pages share `https://mowolf.github.io/Safari-app/animal/?id=4954&name=Grey%20Heron`.
@@ -280,6 +291,12 @@ signed build and tap a shared link from Messages or Notes. This flag is independ
   - [ ] Open the new ID, **App Groups → Configure**, and assign `group.com.mowolf.AnimalGuide`.
   - [ ] Last, set the Actions variable `APP_SHARE_EXTENSION=enabled` and run the TestFlight workflow. Then share
         a photo from Photos to Animal Guide and check that it opens in Identify Photo.
+- [ ] **Turn on sighting times** (see [Sighting times](#sighting-times)): deploy the iCloud schema, then set the
+      Actions variable `SIGHTING_TIME=enabled` and run the TestFlight workflow. Times aren't recorded until then.
+- [ ] **Review the profile page on the phone:**
+  - [ ] The photo at the top sits right under the status bar, and your photos can be swiped.
+  - [ ] The small map shows all your sightings at first; the corner button opens it full screen.
+  - [ ] The German texts are funny enough and read well.
 - [ ] **Open shared links directly in the app** (today they open the web page, whose button opens the app):
   - [ ] Create a public `mowolf/mowolf.github.io` repository with GitHub Pages enabled, and add
         `.nojekyll` and `.well-known/apple-app-site-association` (copied from the deployed

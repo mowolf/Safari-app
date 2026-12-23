@@ -29,6 +29,9 @@
 			</array>
 		</dict>
 	</array>
+	<!-- "enabled" records the time of sightings (README → Sighting times). -->
+	<key>SightingTime</key>
+	<string>$(SIGHTING_TIME)</string>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<!-- Lets CloudKit wake the app with silent pushes so life list changes sync. -->

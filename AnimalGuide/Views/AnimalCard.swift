@@ -222,11 +222,12 @@ private struct SightingOptions: ViewModifier {
 }
 
 extension ModelContext {
-    /// Records today's date at once, then the position and place once they are known
+    /// Records today's date and the time at once, then the position and place once they are known
     /// (left empty if location access is off).
     @MainActor
     func addCurrentSighting(to animal: Animal) throws {
         let sighting = Sighting(date: Calendar.current.startOfDay(for: .now))
+        if Sighting.savesTime { sighting.minuteOfDay = ClockTime.minutes(of: .now) }
         try saveSightingChanges { try insertSighting(sighting, for: animal) }
         Task {
             guard let point = try? await LocationLookup.currentPosition() else { return }

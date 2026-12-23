@@ -12,9 +12,11 @@ struct UserProfile: Sendable {
         let sightings: Int
     }
 
-    /// A recorded sighting. Dates have no time of day: the app only keeps the day.
+    /// A recorded sighting.
     struct Event: Sendable {
         var date: Date?
+        /// Minutes since midnight.
+        var minute: Int?
         var taxonID: Int?
         var country: String?
         var point: GeoPoint?
@@ -50,6 +52,8 @@ struct UserProfile: Sendable {
     /// January first, 0–9 as a share of the busiest month. Empty without dates.
     private(set) var months: [Int] = []
     private(set) var rhythm: Rhythm?
+    /// The time of day most sightings are from.
+    private(set) var activity: Activity?
     /// 1 (Sunday) – 7, as in `Calendar`.
     private(set) var busiestWeekday: Int?
     private(set) var firstDay: Date?
@@ -128,6 +132,15 @@ struct UserProfile: Sendable {
         if widest >= 1000 { homeRangeKilometers = widest / 1000 }
     }
 
+    /// By the clock: dawn and dusk are the two hours around 6 and 19 o'clock.
+    static func activity(atMinute minute: Int) -> Activity {
+        switch minute {
+        case (5 * 60)..<(7 * 60), (18 * 60)..<(20 * 60): .twilight
+        case (7 * 60)..<(18 * 60): .day
+        default: .night
+        }
+    }
+
     /// One point per grid cell of `step` degrees.
     private static func thinned(_ points: [GeoPoint], step: Double) -> [GeoPoint] {
         var cells: Set<GeoPoint> = []
@@ -155,6 +168,11 @@ struct UserProfile: Sendable {
             bestDay = (best, species[best, default: 0])
         }
 
+        let times = events.compactMap(\.minute)
+        if times.count >= Self.minimumForHabits {
+            let counts = Dictionary(grouping: times, by: Self.activity(atMinute:)).mapValues(\.count)
+            activity = Activity.allCases.max { counts[$0, default: 0] < counts[$1, default: 0] }
+        }
         guard dated.count >= Self.minimumForHabits else { return }
         var monthCounts = Array(repeating: 0, count: 12)
         var weekdayCounts: [Int: Int] = [:]

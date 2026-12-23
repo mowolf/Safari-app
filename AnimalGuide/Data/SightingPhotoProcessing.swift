@@ -15,6 +15,8 @@ enum SightingPhotoProcessing {
         let thumbnailData: Data?
         /// From the photo's metadata, when present.
         let takenAt: Date?
+        /// The camera's clock when the photo was taken, in minutes since midnight.
+        let takenMinute: Int?
         let location: GeoPoint?
     }
 
@@ -26,6 +28,7 @@ enum SightingPhotoProcessing {
         return Processed(imageData: image,
                          thumbnailData: jpeg(from: source, maxPixelSize: thumbnailPixelSize, quality: 0.7),
                          takenAt: properties.flatMap(captureDate),
+                         takenMinute: properties.flatMap(captureText).flatMap(ClockTime.minutes(in:)),
                          location: properties.flatMap(gpsPosition))
     }
 
@@ -55,9 +58,14 @@ enum SightingPhotoProcessing {
         return CGImageDestinationFinalize(destination) ? data as Data : nil
     }
 
+    /// "2026:08:03 07:45:10", on the camera's clock.
+    private static func captureText(_ properties: [CFString: Any]) -> String? {
+        (properties[kCGImagePropertyExifDictionary] as? [CFString: Any])?[kCGImagePropertyExifDateTimeOriginal] as? String
+    }
+
     private static func captureDate(_ properties: [CFString: Any]) -> Date? {
         guard let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any],
-              let text = exif[kCGImagePropertyExifDateTimeOriginal] as? String else { return nil }
+              let text = captureText(properties) else { return nil }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         // The camera's local time; its UTC offset (e.g. "+03:00") is stored separately when

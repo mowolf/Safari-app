@@ -10,6 +10,7 @@ struct ObservationCSV: Sendable {
         let scientificName: String?
         let label: String?
         let date: Date?
+        let minuteOfDay: Int?
         let country: String?
         let place: String?
         let latitude: Double?
@@ -104,6 +105,8 @@ struct ObservationCSV: Sendable {
 
             return Observation(id: Self.stableID(source), taxonID: taxonID, scientificName: scientific,
                                label: label, date: dateText.flatMap { date.date(from: String($0.prefix(10))) },
+                               // iNaturalist's own time column is in UTC; the text as entered is local.
+                               minuteOfDay: field(isEBird ? "time" : "observed_on_string").flatMap(ClockTime.minutes(in:)),
                                country: country, place: place, latitude: longitude == nil ? nil : latitude,
                                longitude: latitude == nil ? nil : longitude, notes: notes)
         }

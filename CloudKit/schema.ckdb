@@ -47,6 +47,7 @@ DEFINE SCHEMA
         CD_location            STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_latitude            DOUBLE QUERYABLE SORTABLE,
         CD_longitude           DOUBLE QUERYABLE SORTABLE,
+        CD_minuteOfDay         INT64 QUERYABLE SORTABLE,
         CD_notes               STRING QUERYABLE SEARCHABLE SORTABLE,
         "___createTime"        TIMESTAMP,
         "___createdBy"         REFERENCE,

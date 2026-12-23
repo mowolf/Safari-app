@@ -43,7 +43,8 @@ extension ObservationCSV {
             }
             let addedAt = observation.date ?? .now
             let item = LifeListArchive.SightingEntry(
-                backupID: observation.id, date: observation.date, countryCode: observation.country,
+                backupID: observation.id, date: observation.date,
+                minuteOfDay: observation.minuteOfDay, countryCode: observation.country,
                 location: observation.place, latitude: observation.latitude, longitude: observation.longitude,
                 createdAt: addedAt, notes: notes
             )

@@ -20,6 +20,8 @@ struct LifeListArchive: Codable, Sendable {
     struct SightingEntry: Codable, Sendable {
         var backupID: UUID?
         var date: Date?
+        /// Added in later exports.
+        var minuteOfDay: Int?
         var countryCode: String?
         var location: String?
         var latitude: Double?
@@ -28,10 +30,11 @@ struct LifeListArchive: Codable, Sendable {
         var notes: String?
         var photos: [PhotoEntry]?
 
-        init(backupID: UUID, date: Date?, countryCode: String?, location: String?, latitude: Double?,
+        init(backupID: UUID, date: Date?, minuteOfDay: Int? = nil, countryCode: String?, location: String?, latitude: Double?,
              longitude: Double?, createdAt: Date, notes: String?) {
             self.backupID = backupID
             self.date = date
+            self.minuteOfDay = minuteOfDay
             self.countryCode = countryCode
             self.location = location
             self.latitude = latitude
@@ -44,6 +47,7 @@ struct LifeListArchive: Codable, Sendable {
         init(_ sighting: Sighting) {
             backupID = sighting.backupID
             date = sighting.date
+            minuteOfDay = sighting.minuteOfDay
             countryCode = sighting.countryCode
             location = sighting.location
             latitude = sighting.latitude
@@ -59,6 +63,7 @@ struct LifeListArchive: Codable, Sendable {
             let sighting = Sighting(date: date, countryCode: countryCode, location: location,
                                     latitude: latitude, longitude: longitude)
             sighting.backupID = backupID
+            if Sighting.savesTime { sighting.minuteOfDay = minuteOfDay }
             if let createdAt { sighting.createdAt = createdAt }
             sighting.notes = notes
             return sighting

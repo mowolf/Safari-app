@@ -21,6 +21,10 @@ struct SightingEditorView: View {
     @State private var didLoad = false
     @State private var hasDate = true
     @State private var date = Date.now
+    /// Minutes since midnight; nil without a time.
+    @State private var minute: Int?
+    /// The time is still the current one a new sighting starts with, not chosen or from a photo.
+    @State private var isDefaultMinute = false
     @State private var countryCode: String?
     @State private var location = ""
     @State private var point: GeoPoint?
@@ -45,6 +49,7 @@ struct SightingEditorView: View {
     private struct Draft: Equatable {
         var animalID: Int?
         var date: Date?
+        var minute: Int?
         var countryCode: String?
         var location: String
         var point: GeoPoint?
@@ -55,6 +60,7 @@ struct SightingEditorView: View {
     private var draft: Draft {
         Draft(animalID: identifiedAnimal?.id,
               date: hasDate ? Calendar.current.startOfDay(for: date) : nil,
+              minute: hasDate ? minute : nil,
               countryCode: countryCode,
               location: location.trimmingCharacters(in: .whitespacesAndNewlines),
               point: point,
@@ -90,6 +96,11 @@ struct SightingEditorView: View {
                     if hasDate {
                         // Compact keeps location, notes and photos within reach; the calendar opens on tap.
                         DatePicker("Seen on", selection: $date, in: ...Date.now, displayedComponents: .date)
+                            .onChange(of: date) {
+                                // The current time says nothing about another day.
+                                if isDefaultMinute, !Calendar.current.isDateInToday(date) { minute = nil }
+                            }
+                        if Sighting.savesTime { timeRow }
                     }
                 }
                 SightingPhotosSection(photos: $photos, day: hasDate ? date : nil, onPicked: usePhotoMetadata)
@@ -205,6 +216,32 @@ struct SightingEditorView: View {
         }
     }
 
+    /// The time of day, or a button to add one.
+    @ViewBuilder
+    private var timeRow: some View {
+        if let minute {
+            HStack {
+                DatePicker("Time", selection: Binding(
+                    get: { ClockTime.date(minute) },
+                    set: { self.minute = ClockTime.minutes(of: $0); isDefaultMinute = false }
+                ), displayedComponents: .hourAndMinute)
+                Button {
+                    withAnimation { self.minute = nil }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("Remove Time"))
+            }
+        } else {
+            Button("Add Time") {
+                withAnimation { minute = ClockTime.minutes(of: .now) }
+                isDefaultMinute = false
+            }
+        }
+    }
+
     private var isLocating: Bool { locationRequest != nil }
 
     private func load() {
@@ -212,6 +249,8 @@ struct SightingEditorView: View {
         didLoad = true
         defer { initialDraft = draft }
         guard let sighting else {
+            minute = ClockTime.minutes(of: .now)
+            isDefaultMinute = true
             if let prefill {
                 if let photo = prefill.photo {
                     photos = [EditorPhoto(source: .new(photo), thumbnail: photo.thumbnailData.flatMap(UIImage.init(data:)))]
@@ -220,6 +259,8 @@ struct SightingEditorView: View {
                     hasDate = true
                     date = day
                 }
+                minute = prefill.minute
+                isDefaultMinute = false
                 point = prefill.point
                 didUsePhotoMetadata = true
             }
@@ -227,6 +268,7 @@ struct SightingEditorView: View {
         }
         hasDate = sighting.date != nil
         date = sighting.date ?? .now
+        minute = sighting.minuteOfDay
         countryCode = sighting.countryCode
         location = sighting.location ?? ""
         point = sighting.point
@@ -241,11 +283,13 @@ struct SightingEditorView: View {
             withAnimation { point = location }
         }
         guard sighting == nil, !didUsePhotoMetadata,
-              let takenAt = added.lazy.compactMap(\.takenAt).first else { return }
+              let dated = added.first(where: { $0.takenAt != nil }), let takenAt = dated.takenAt else { return }
         didUsePhotoMetadata = true
         if Calendar.current.isDateInToday(date), takenAt <= .now {
             hasDate = true
             date = takenAt
+            minute = dated.takenMinute ?? ClockTime.minutes(of: takenAt)
+            isDefaultMinute = false
         }
     }
 
@@ -325,6 +369,7 @@ struct SightingEditorView: View {
                     modelContext.insert(target)
                 }
                 target.date = hasDate ? Calendar.current.startOfDay(for: date) : nil
+                if Sighting.savesTime { target.minuteOfDay = hasDate ? minute : nil }
                 target.countryCode = countryCode
                 target.location = place.isEmpty ? nil : place
                 target.latitude = point?.latitude
@@ -442,6 +487,7 @@ struct SightingRow: View {
                 HStack(spacing: 6) {
                     if let date = sighting.date {
                         Text(date, format: .dateTime.day().month(.wide).year())
+                        if let time = sighting.timeDescription { Text(verbatim: time) }
                     } else {
                         Text("No date")
                     }

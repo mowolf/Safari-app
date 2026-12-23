@@ -318,6 +318,12 @@ de = {
  "Shows the %lld animals of this group": "Zeigt die %lld Tiere dieser Gruppe",
  "Filled in with the features of %@. Animals that live in %@ are ranked by how well they match; change or remove features to widen the search.":
    "Ausgefüllt mit den Merkmalen von %1$@. Die Tiere, die in %2$@ leben, werden danach sortiert, wie gut sie passen; ändere oder entferne Merkmale, um die Suche zu erweitern.",
+ # Sighting time
+ "Add Time": "Uhrzeit hinzufügen",
+ "Remove Time": "Uhrzeit entfernen",
+ "Time": "Uhrzeit",
+ "Stirs at dawn and dusk, when others are still asleep or already home.": "Regt sich in der Dämmerung, wenn andere noch schlafen oder schon zu Hause sind.",
+ "Nocturnal, and usually noticed by the beam of its flashlight.": "Nachtaktiv und meist am Strahl der Taschenlampe zu erkennen.",
  # Profile page
  "Profile": "Profil",
  "Edit Name": "Namen bearbeiten",

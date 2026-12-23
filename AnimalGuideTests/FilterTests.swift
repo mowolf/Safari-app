@@ -209,6 +209,23 @@ struct PhotoPickerTests {
     }
 }
 
+@Suite("Clock times")
+struct ClockTimeTests {
+    @Test("The local time is read from photos and exports", arguments: [
+        ("2026:08:03 07:45:10", 465), ("07:45 PM", 1185), ("12:05 AM", 5), ("12:05 pm", 725),
+        ("Sat May 25 2019 10:31:41 GMT-0400 (EDT)", 631), ("2019-05-25T10:31:41-04:00", 631),
+        ("2019/05/25 6:02 PM CEST", 1082),
+    ])
+    func read(text: String, minutes: Int) {
+        #expect(ClockTime.minutes(in: text) == minutes)
+    }
+
+    @Test("Text without a time gives none", arguments: ["2019-05-25", "", "25:10", "2026:08:03"])
+    func none(text: String) {
+        #expect(ClockTime.minutes(in: text) == nil)
+    }
+}
+
 @Suite("Catalog search index")
 struct CatalogIndexTests {
     private func matches(_ name: String, _ query: String, vocabulary names: [String] = []) -> Bool {

@@ -457,6 +457,7 @@ enum PhotoLibrary {
         return SightingPhotoProcessing.Processed(imageData: processed.imageData,
                                                  thumbnailData: processed.thumbnailData,
                                                  takenAt: libraryDate ?? processed.takenAt,
+                                                 takenMinute: processed.takenMinute,
                                                  location: libraryLocation ?? processed.location)
     }
 }
