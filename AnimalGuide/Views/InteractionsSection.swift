@@ -8,7 +8,6 @@ struct InteractionsSection: View {
     let interactions: [TaxonInteraction]
 
     @Environment(\.catalogLibraries) private var libraries
-    @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
     @State private var partners: [Int: Animal] = [:]
     @State private var loadedFor: Int?
 
@@ -73,9 +72,7 @@ struct InteractionsSection: View {
     private func link(to partner: Animal, kingdom: Kingdom) -> some View {
         NavigationLink {
             AnimalDetailView(animal: partner)
-                .environment(libraries[kingdom])
-                .environment(\.kingdom, kingdom)
-                .environment(kingdom == animal.group.kingdom ? catalog : nil)
+                .inKingdom(kingdom)
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 TaxonPhotoView(taxonID: partner.id, group: partner.group)

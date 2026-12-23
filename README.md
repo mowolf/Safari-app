@@ -34,7 +34,8 @@ base for a safari and wildlife app.
   with the photo, date and place. Suggestions already on the life list are marked, and a
   suggestion can be compared with the photo (photo above, the species' photos below). Species
   pages open as their own card; there, and on every page opened from them, the bottom bar is
-  *Similar – This Is My Animal – Compare with Photo* (`PhotoIDFlow`). The photo picker shows photos of animals first, with tabs
+  *Similar – This Is My Animal – Compare with Photo* (`PhotoIDFlow`). Similar species come from
+  the photo's country, whatever the app has selected; for plants they are the closest relatives. The photo picker shows photos of animals first, with tabs
   for plants and for all photos. A photo can also be opened from another app's share sheet
   (*Open in Animal Guide*).
 - **Animal details.** Each animal page has its range map drawn on Apple Maps (stored in the

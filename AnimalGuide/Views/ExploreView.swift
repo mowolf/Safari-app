@@ -107,21 +107,27 @@ extension View {
     func regionDestinations() -> some View {
         navigationDestination(for: BrowseNode.self) { node in
             BrowseDestination(node: node)
+                .inKingdom(node.group?.kingdom)
         }
         .navigationDestination(for: SpeciesList.self) { list in
             AnimalListView(node: list.node)
+                .inKingdom(list.node.group?.kingdom)
         }
         .navigationDestination(for: Animal.self) { animal in
             AnimalDetailView(animal: animal)
+                .inKingdom(animal.group.kingdom)
         }
         .navigationDestination(for: AnimalPage.self) { page in
             AnimalPagerView(page: page)
+                .inKingdom(page.sequence.kingdom)
         }
         .navigationDestination(for: FinderDestination.self) { destination in
             AnimalFinderView(initialCriteria: destination.initialCriteria, similarTo: destination.similarTo)
+                .inKingdom(destination.initialCriteria?.group?.kingdom)
         }
         .navigationDestination(for: FinderResultsDestination.self) { destination in
             AnimalFinderResultsView(criteria: destination.criteria)
+                .inKingdom(destination.criteria.group?.kingdom)
         }
     }
 }

@@ -28,6 +28,11 @@ final class AnimalSequence: Hashable, Sendable {
         entries = taxonIDs.map(Entry.taxon)
     }
 
+    /// Nil for lists of ids, which are always of the catalog on show.
+    var kingdom: Kingdom? {
+        if case .animal(let animal)? = entries.first { animal.group.kingdom } else { nil }
+    }
+
     static func == (lhs: AnimalSequence, rhs: AnimalSequence) -> Bool { lhs === rhs }
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
@@ -182,42 +187,73 @@ struct TagBarButton: View {
     }
 }
 
-/// Opens the animals that look and live like this one in the selected regions.
+/// Opens the animals that look and live like this one in the selected regions, or in the
+/// photo's country in photo identification (there, for plants, their closest relatives).
 struct SimilarBarButton: View {
     let animal: Animal
 
     @Environment(AnimalLibrary.self) private var library
     @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
+    @Environment(\.photoIDFlow) private var photoIDFlow
     @State private var traits: AnimalTraits?
 
     var body: some View {
-        // The finder works on animal features; plants have none yet.
-        if let catalog, !catalog.animals.isEmpty, library.kingdom == .animals {
-            NavigationLink(value: FinderResultsDestination(criteria: FinderCriteria(similarTo: animal, traits: traits))) {
-                SimilarAnimalsSymbol()
-                    .font(.title3)
-                    .frame(width: 44, height: 44)
+        if let catalog, !catalog.animals.isEmpty {
+            // The finder works on animal features; plants have none yet.
+            if library.kingdom == .animals {
+                NavigationLink(value: FinderResultsDestination(criteria: FinderCriteria(similarTo: animal, traits: traits))) {
+                    SimilarSpeciesSymbol()
+                        .font(.title3)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.glass)
+                .accessibilityLabel(Text("Find Similar Animals"))
+                .accessibilityHint(Text("Animals in \(catalog.displayName) that look and live like this one, in the animal finder."))
+                .task(id: animal.id) {
+                    traits = try? await library.traits(for: animal)
+                }
+            } else if photoIDFlow != nil, let relatives = relatives(in: catalog) {
+                NavigationLink(value: SpeciesList(node: relatives)) {
+                    SimilarSpeciesSymbol(systemImage: "leaf.fill")
+                        .font(.title3)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.glass)
+                .accessibilityLabel(Text("Find Similar Plants"))
+                .accessibilityHint(Text("Related plants in \(catalog.displayName)"))
             }
-            .buttonStyle(.glass)
-            .accessibilityLabel(Text("Find Similar Animals"))
-            .accessibilityHint(Text("Animals in \(catalog.displayName) that look and live like this one, in the animal finder."))
-            .task(id: animal.id) {
-                traits = try? await library.traits(for: animal)
-            }
+        } else if photoIDFlow != nil, catalog?.isLoading == true {
+            ProgressView()
+                .frame(width: 44, height: 44)
+        }
+    }
+
+    /// The species' family in the region, or its order when it is the only one of its family.
+    private func relatives(in catalog: RegionCatalog) -> BrowseNode? {
+        var nodes: [BrowseNode] = []
+        var node = BrowseNode(group: animal.group)
+        for rank in TaxonRank.allCases {
+            node = node.child(rank: rank, value: rank.value(of: animal))
+            if rank != .className, rank.value(of: animal) != nil { nodes.append(node) }
+        }
+        return nodes.last { node in
+            catalog.animals(in: node).contains { $0.id != animal.id }
         }
     }
 }
 
-/// A magnifier with a paw print in its lens: find animals like this one. Kept apart from
-/// the Identify tab's sparkle magnifier so the two don't read as the same action.
-struct SimilarAnimalsSymbol: View {
+/// A magnifier with a paw print (or a leaf) in its lens: find species like this one. Kept apart
+/// from the Identify tab's sparkle magnifier so the two don't read as the same action.
+struct SimilarSpeciesSymbol: View {
+    var systemImage = "pawprint.fill"
+
     var body: some View {
         Image(systemName: "magnifyingglass")
             .overlay {
                 GeometryReader { proxy in
                     let side = min(proxy.size.width, proxy.size.height)
                     // The lens sits up and to the left of the symbol's centre.
-                    Image(systemName: "pawprint.fill")
+                    Image(systemName: systemImage)
                         .resizable()
                         .scaledToFit()
                         .frame(width: side * 0.34, height: side * 0.34)

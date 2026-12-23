@@ -6,8 +6,90 @@ import SwiftUI
 struct PhotoIDFlow {
     /// The photo being identified.
     let photo: UIImage
+    /// The animals and plants of the country the photo was taken in.
+    let catalogs: PhotoIDCatalogs
     /// "This is my animal": opens the sighting editor with the photo, its date and place.
     let choose: @MainActor (Animal) -> Void
+}
+
+/// The species of the photo's country, for similar species and the links on species pages:
+/// whatever regions, and whichever of animals and plants, the rest of the app shows. Without a
+/// place, those of the regions selected in the app.
+@MainActor
+@Observable
+final class PhotoIDCatalogs {
+    private(set) var byKingdom: [Kingdom: RegionCatalog] = [:]
+    @ObservationIgnored private var point: GeoPoint?
+    /// What the app shows, reused without a place instead of loading it again.
+    @ObservationIgnored private var appCatalog: RegionCatalog?
+    @ObservationIgnored private var appKingdom: Kingdom?
+
+    /// Call before a species page opens; another place starts over.
+    func prepare(point: GeoPoint?, appCatalog: RegionCatalog?, appKingdom: Kingdom) {
+        if point != self.point { byKingdom = [:] }
+        self.point = point
+        self.appCatalog = appCatalog
+        self.appKingdom = appKingdom
+    }
+
+    func load(_ kingdom: Kingdom, library: AnimalLibrary?) async {
+        guard byKingdom[kingdom] == nil, let library else { return }
+        let point = point
+        await library.load()
+        var regions: [Region] = []
+        if let point, let code = await CountryShapes.shared.code(at: point),
+           let country = library.regionsByID["country:\(code)"] {
+            regions = [country]
+        }
+        // Another page may have been faster, or the place may have changed meanwhile.
+        guard byKingdom[kingdom] == nil, point == self.point else { return }
+        if regions.isEmpty {
+            if kingdom == appKingdom, let appCatalog {
+                byKingdom[kingdom] = appCatalog
+                return
+            }
+            let selected = UserDefaults.standard.string(forKey: "selectedRegionIDs") ?? Region.worldID
+            regions = library.withoutNested(selected.split(separator: ",").compactMap { library.regionsByID[String($0)] })
+        }
+        guard !regions.isEmpty else { return }
+        let catalog = RegionCatalog(regions: regions)
+        byKingdom[kingdom] = catalog
+        // Its own task: leaving the page must not stop it halfway.
+        Task { await catalog.load(using: library) }
+    }
+}
+
+extension View {
+    /// The library and regional species for a page of this kingdom, which may be the other one
+    /// than the app shows. In photo identification the species of the photo's country.
+    func inKingdom(_ kingdom: Kingdom?) -> some View {
+        modifier(KingdomEnvironment(kingdom: kingdom))
+    }
+}
+
+private struct KingdomEnvironment: ViewModifier {
+    /// Nil keeps the surrounding one.
+    let kingdom: Kingdom?
+
+    @Environment(\.kingdom) private var current
+    @Environment(\.catalogLibraries) private var libraries
+    @Environment(\.photoIDFlow) private var photoIDFlow
+    @Environment(AnimalLibrary.self) private var library
+    @Environment(RegionCatalog.self) private var catalog: RegionCatalog?
+
+    private var shown: Kingdom { kingdom ?? current }
+
+    private var shownCatalog: RegionCatalog? {
+        if let photoIDFlow { return photoIDFlow.catalogs.byKingdom[shown] }
+        return shown == current ? catalog : nil
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .environment(libraries[shown] ?? library)
+            .environment(\.kingdom, shown)
+            .environment(shownCatalog)
+    }
 }
 
 extension EnvironmentValues {
@@ -19,7 +101,9 @@ extension EnvironmentValues {
 /// returns to the suggestions.
 struct PhotoIDSpeciesView: View {
     let taxonID: Int
+    let kingdom: Kingdom
     let photo: UIImage
+    let catalogs: PhotoIDCatalogs
     let prefill: SightingPrefill
     /// Called with the animal once its sighting was saved; the card then closes itself.
     let onSave: (Animal) -> Void
@@ -32,6 +116,7 @@ struct PhotoIDSpeciesView: View {
     var body: some View {
         NavigationStack {
             AnimalLoaderView(taxonID: taxonID)
+                .inKingdom(kingdom)
                 .regionDestinations()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -40,7 +125,7 @@ struct PhotoIDSpeciesView: View {
                 }
         }
         // On the stack, so that every page pushed later has it too.
-        .environment(\.photoIDFlow, PhotoIDFlow(photo: photo, choose: { chosenAnimal = $0 }))
+        .environment(\.photoIDFlow, PhotoIDFlow(photo: photo, catalogs: catalogs, choose: { chosenAnimal = $0 }))
         .sheet(item: $chosenAnimal, onDismiss: { if didSave { dismiss() } }) { animal in
             SightingEditorView(animal: animal, prefill: prefill, onSave: {
                 didSave = true
@@ -58,12 +143,13 @@ struct PhotoIDActionBar: View {
     let animal: Animal
     let flow: PhotoIDFlow
 
+    @Environment(\.catalogLibraries) private var libraries
     @State private var isComparing = false
 
     var body: some View {
         GlassEffectContainer {
             HStack(spacing: 12) {
-                // Keeps its room when there is nothing similar to offer (plants).
+                // Keeps its room when there is nothing similar to offer.
                 Color.clear
                     .frame(height: 54)
                     .overlay(alignment: .leading) { SimilarBarButton(animal: animal) }
@@ -87,6 +173,10 @@ struct PhotoIDActionBar: View {
                         .buttonStyle(.glass)
                     }
             }
+        }
+        .task(id: animal.id) {
+            let kingdom = animal.group.kingdom
+            await flow.catalogs.load(kingdom, library: libraries[kingdom])
         }
         .fullScreenCover(isPresented: $isComparing) {
             PhotoCompareView(photo: flow.photo, animal: animal)

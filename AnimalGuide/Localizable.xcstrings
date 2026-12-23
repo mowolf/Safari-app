@@ -3632,6 +3632,16 @@
         }
       }
     },
+    "Find Similar Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ähnliche Pflanzen finden"
+          }
+        }
+      }
+    },
     "Find endemic animals that live nowhere else": {
       "localizations": {
         "de": {
@@ -7437,6 +7447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Regionen"
+          }
+        }
+      }
+    },
+    "Related plants in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwandte Pflanzen in %@"
           }
         }
       }

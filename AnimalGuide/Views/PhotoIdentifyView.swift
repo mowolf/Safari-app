@@ -39,6 +39,8 @@ struct PhotoIdentifyView: View {
     /// The suggestion whose species page is open, as a card of its own.
     @State private var openedResult: PhotoIdentification.Result?
     @State private var comparedAnimal: Animal?
+    /// The species of the photo's country, kept while suggestions are opened and closed.
+    @State private var catalogs = PhotoIDCatalogs()
     /// The animal of a sighting just added, shown in the life list once the editor closes.
     @State private var addedAnimal: Animal?
 
@@ -114,11 +116,8 @@ struct PhotoIdentifyView: View {
             // photo identification.
             .sheet(item: $openedResult, onDismiss: showAddedSighting) { result in
                 if let image {
-                    PhotoIDSpeciesView(taxonID: result.taxonID, photo: image, prefill: prefill,
-                                       onSave: { addedAnimal = $0 })
-                        .environment(libraries[result.kingdom])
-                        .environment(\.kingdom, result.kingdom)
-                        .environment(result.kingdom == activeKingdom ? catalog : nil)
+                    PhotoIDSpeciesView(taxonID: result.taxonID, kingdom: result.kingdom, photo: image,
+                                       catalogs: catalogs, prefill: prefill, onSave: { addedAnimal = $0 })
                 }
             }
             .fullScreenCover(item: $comparedAnimal) { animal in
@@ -264,7 +263,10 @@ struct PhotoIdentifyView: View {
     private func resultRow(_ result: PhotoIdentification.Result) -> some View {
         let animal = animals[result.taxonID]
         return HStack(spacing: 8) {
-            Button { openedResult = result } label: {
+            Button {
+                catalogs.prepare(point: point, appCatalog: catalog, appKingdom: activeKingdom)
+                openedResult = result
+            } label: {
                 HStack(spacing: 12) {
                     TaxonPhotoView(taxonID: result.taxonID, group: animal?.group ?? .other, style: .thumbnail)
                         .frame(width: 56, height: 56)
