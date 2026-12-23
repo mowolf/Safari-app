@@ -34,6 +34,7 @@ struct RootView: View {
     @State private var identifyTool: IdentifyTool?
     @State private var isPickingIdentifyPhoto = false
     @State private var isAddingSighting = false
+    @Environment(\.scenePhase) private var scenePhase
     /// A photo opened from another app's share sheet, waiting to be identified.
     @State private var pendingPhoto: SharedPhoto?
     @State private var tabBarVisibility = TabBarVisibility()
@@ -139,7 +140,13 @@ struct RootView: View {
         .onOpenURL { url in
             if url.isFileURL {
                 Task { pendingPhoto = await Task.detached { SharedPhoto(url: url) }.value }
+            } else if url == SharedPhotoInbox.openURL {
+                takeSharedPhoto()
             } else if let link = AnimalLink(url: url), link != presentedAnimalLink { pendingAnimalLink = link }
+        }
+        // Also without the link, in case the share extension could not open the app.
+        .onChange(of: scenePhase, initial: true) {
+            if scenePhase == .active { takeSharedPhoto() }
         }
         .environment(library)
         .environment(\.kingdom, kingdom)
@@ -165,6 +172,11 @@ struct RootView: View {
     private struct PendingPhotoKey: Equatable {
         let photo: UUID?
         let isAddingSighting: Bool
+    }
+
+    /// Takes the photo the share extension left, if there is one.
+    private func takeSharedPhoto() {
+        if let photo = SharedPhotoInbox.waiting().flatMap(SharedPhoto.init(url:)) { pendingPhoto = photo }
     }
 
     /// Opens a shared photo in photo identification. Other cards make way for it, except a

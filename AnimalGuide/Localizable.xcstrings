@@ -2488,6 +2488,16 @@
         }
       }
     },
+    "Could Not Open Photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto konnte nicht geöffnet werden"
+          }
+        }
+      }
+    },
     "Could Not Save Sighting": {
       "localizations": {
         "de": {
@@ -6080,6 +6090,16 @@
         }
       }
     },
+    "Open Animal Guide to identify it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne Animal Guide, um es zu bestimmen."
+          }
+        }
+      }
+    },
     "Open country": {
       "localizations": {
         "de": {
@@ -6306,6 +6326,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Foto"
+          }
+        }
+      }
+    },
+    "Photo Ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto bereit"
           }
         }
       }

@@ -84,6 +84,14 @@ jobs:
           rm -rf "$RUNNER_TEMP/AnimalGuide.xcarchive/Products/Applications/AnimalGuide.app/PlugIns/AnimalGuideWidget.appex"
           echo "Built without widget and iCloud sync (APP_CAPABILITIES is not 'enabled')." >> "$GITHUB_STEP_SUMMARY"
 
+      # The share extension needs its own App ID (see README → Share extension). Until the
+      # repository variable APP_SHARE_EXTENSION is set to "enabled", ship without it.
+      - name: Remove the share extension (App ID not set up yet)
+        if: vars.APP_CAPABILITIES != 'enabled' || vars.APP_SHARE_EXTENSION != 'enabled'
+        run: |
+          rm -rf "$RUNNER_TEMP/AnimalGuide.xcarchive/Products/Applications/AnimalGuide.app/PlugIns/AnimalGuideShare.appex"
+          echo "Built without the share extension (APP_SHARE_EXTENSION is not 'enabled')." >> "$GITHUB_STEP_SUMMARY"
+
       # Export preserves entitlements found on the ad-hoc signed archive. The website
       # association can ship independently of the widget and CloudKit capabilities.
       - name: Add entitlements to the archive
@@ -110,10 +118,12 @@ jobs:
               plistlib.dump(entitlements, output)
           PYTHON
           if [[ "$APP_CAPABILITIES" == "enabled" ]]; then
-            codesign --force --sign - --timestamp=none \
-              --entitlements AnimalGuideWidget/AnimalGuideWidget.entitlements \
-              "$APP/PlugIns/AnimalGuideWidget.appex"
-            codesign -d --entitlements - "$APP/PlugIns/AnimalGuideWidget.appex"
+            for name in AnimalGuideWidget AnimalGuideShare; do
+              [[ -d "$APP/PlugIns/$name.appex" ]] || continue
+              codesign --force --sign - --timestamp=none \
+                --entitlements "$name/$name.entitlements" "$APP/PlugIns/$name.appex"
+              codesign -d --entitlements - "$APP/PlugIns/$name.appex"
+            done
           fi
           codesign --force --sign - --timestamp=none --entitlements "$ENTITLEMENTS" "$APP"
           codesign -d --entitlements - "$APP"

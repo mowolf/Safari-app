@@ -164,7 +164,8 @@ AnimalGuide/
   Resources/AnimalNames.sqlite  Animal names in other languages (attached to the catalog)
   Resources/AnimalSounds.sqlite Lists of iNaturalist recordings (attached to the catalog)
 AnimalGuideWidget/            Home screen and lock screen widget (WidgetKit extension)
-Shared/                       Code used by the app and the widget (widget snapshot)
+AnimalGuideShare/             "Animal Guide" in the share sheet: opens a photo in Identify Photo
+Shared/                       Code used by the app and its extensions (widget snapshot, shared photo)
 DataPipeline/                 Python script that builds both SQLite files from iNaturalist data
 ```
 
@@ -243,6 +244,17 @@ device). In the [developer portal](https://developer.apple.com/account/resources
 
 The archive is built unsigned, so the workflow ad-hoc signs it with the entitlement files before
 exporting; otherwise the export would drop the entitlements.
+
+### Share extension (one-time setup)
+
+The share extension puts Animal Guide in the share sheet's row of apps. TestFlight builds leave it
+out until its App ID exists (the app then only offers "Open in Animal Guide" further down the sheet):
+
+1. In the [developer portal](https://developer.apple.com/account/resources/identifiers/list),
+   **App IDs → +**: `com.mowolf.AnimalGuide.Share` with *App Groups*. Then open the new ID and
+   assign the group `group.com.mowolf.AnimalGuide` under *App Groups → Configure*.
+2. In GitHub, *Settings → Secrets and variables → Actions → Variables*, add
+   `APP_SHARE_EXTENSION` with the value `enabled`, and run the TestFlight workflow.
 
 ### Shared animal links
 

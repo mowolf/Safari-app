@@ -1,6 +1,6 @@
 # Regenerates AnimalGuide/Localizable.xcstrings (German UI strings, plurals and
-# Natural Earth region names) and the widget's catalog:
-#   python3 Tools/make_xcstrings.py AnimalGuide/Localizable.xcstrings AnimalGuideWidget/Localizable.xcstrings
+# Natural Earth region names) and the catalogs of the widget and the share extension:
+#   python3 Tools/make_xcstrings.py AnimalGuide/Localizable.xcstrings AnimalGuideWidget/Localizable.xcstrings AnimalGuideShare/Localizable.xcstrings
 import json, sys
 de = {
  "Selected": "Ausgewählt", "Choose Regions": "Regionen wählen", "Remove %@": "%@ entfernen",
@@ -318,6 +318,9 @@ de = {
  "Shows the %lld animals of this group": "Zeigt die %lld Tiere dieser Gruppe",
  "Filled in with the features of %@. Animals that live in %@ are ranked by how well they match; change or remove features to widen the search.":
    "Ausgefüllt mit den Merkmalen von %1$@. Die Tiere, die in %2$@ leben, werden danach sortiert, wie gut sie passen; ändere oder entferne Merkmale, um die Suche zu erweitern.",
+ # Share extension
+ "Could Not Open Photo": "Foto konnte nicht geöffnet werden", "Photo Ready": "Foto bereit",
+ "Open Animal Guide to identify it.": "Öffne Animal Guide, um es zu bestimmen.",
  # Widget
  "Life List Progress": "Fortschritt deiner Liste",
  "How many animals of your region you have seen, and the latest ones.": "Wie viele Tiere deiner Region du gesehen hast, und die neuesten.",
@@ -585,11 +588,12 @@ json.dump({"sourceLanguage": "en", "strings": dict(sorted(strings.items())), "ve
           open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 print(len(strings), "strings")
 
-# The widget extension has its own catalog with just its strings.
+# The widget and the share extension have their own catalogs with just their strings.
 widget_keys = ["Life List Progress", "How many animals of your region you have seen, and the latest ones.",
                "of %lld seen", "%lld of %lld seen", "animal seen", "animals seen", "%lld animal seen",
                "%lld animals seen", "Animals you mark as seen appear here.", "Life List"]
-if len(sys.argv) > 2:
-    json.dump({"sourceLanguage": "en", "strings": {k: strings[k] for k in sorted(widget_keys)}, "version": "1.0"},
-              open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-    print(len(widget_keys), "widget strings")
+share_keys = ["Could Not Open Photo", "Photo Ready", "Open Animal Guide to identify it.", "Done"]
+for path, keys, name in zip(sys.argv[2:], (widget_keys, share_keys), ("widget", "share extension")):
+    json.dump({"sourceLanguage": "en", "strings": {k: strings[k] for k in sorted(keys)}, "version": "1.0"},
+              open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print(len(keys), name, "strings")

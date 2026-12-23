@@ -192,6 +192,21 @@ struct PhotoPickerTests {
         #expect(!FileManager.default.fileExists(atPath: file.path))
         #expect(SharedPhoto(url: file) == nil)
     }
+
+    @Test("The share extension's inbox holds the latest photo until it is read")
+    func inbox() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "\(UUID())/Inbox")
+        #expect(SharedPhotoInbox.waiting(in: folder) == nil)
+        #expect(!SharedPhotoInbox.save(Data([1]), in: nil))
+        #expect(SharedPhotoInbox.save(Data([1]), in: folder))
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).jpg")
+        try Data([2]).write(to: file)
+        #expect(SharedPhotoInbox.save(file, in: folder))
+        let waiting = try #require(SharedPhotoInbox.waiting(in: folder))
+        #expect(SharedPhoto(url: waiting)?.data == Data([2]))
+        #expect(SharedPhotoInbox.waiting(in: folder) == nil)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
 }
 
 @Suite("Catalog search index")

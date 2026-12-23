@@ -31,15 +31,15 @@ enum PickedPhoto: Equatable {
     }
 }
 
-/// A photo another app opened in this one ("Open in Animal Guide" in the share sheet; the image
-/// document type in Info.plist).
+/// A photo shared to this app: through the share extension (`SharedPhotoInbox`) or opened as a file
+/// (the image document type in Info.plist).
 struct SharedPhoto: Equatable, Sendable, Identifiable {
     let id = UUID()
     let data: Data
 
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
 
-    /// Reads the file and deletes iOS's copy of it in Documents/Inbox. Nil if it can't be read.
+    /// Reads the file and deletes the copy made for the app in an Inbox folder. Nil if it can't be read.
     init?(url: URL) {
         guard url.isFileURL else { return nil }
         let isScoped = url.startAccessingSecurityScopedResource()

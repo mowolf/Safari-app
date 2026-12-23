@@ -44,7 +44,9 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
   embedding tables: `bioclip/add_embeddings.py <catalog> <table> --sync`.
 - Photo picker tabs (Animals, Plants, All) come from Vision labels (`NaturePhotoFilter`; bump its
   `version` when labels or thresholds change). Photos shared from other apps arrive through the
-  `public.image` document type in Info.plist and `onOpenURL` in `RootView`.
+  share extension (`AnimalGuideShare`, via `SharedPhotoInbox` in the App Group) or the
+  `public.image` document type in Info.plist; `RootView` opens both. TestFlight leaves the
+  extension out until the variable `APP_SHARE_EXTENSION` is `enabled` (README → Share extension).
 - Sounds: `inat_sounds.py fetch --missing` fetches only species missing from the committed list.
 - Device testing: iPhone "iPhone1" (UDID `00008150-00041D303CF0401C`). Photo-ID self-test:
   launch with `-PhotoIDSelfTest -PhotoIDFolder <folder in Documents>` (see
