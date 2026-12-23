@@ -63,7 +63,7 @@ sighting notes and photos, photo identification, domestic animals.
   (it needs the Core ML model and the iNaturalist API; its scoring is tested), the location filter and range lookups, trait loading for several
   regions, the browse hierarchy (`BrowseNode.nextLevel`), sighting photo processing, the widget
   snapshot and iCloud sync, and UI tests.
-- **App size.** The app is about 700 MB: the catalogs, range maps, names and sounds
+- **App size.** The app is about 760 MB: the catalogs, range maps, names and sounds
   (about 300 MB) plus the photo-ID model (about 300 MB) and its species tables (80 MB).
   Over 200 MB the App Store asks before downloading on mobile data; consider on-demand
   resources (e.g. the model on first use of Identify Photo) or trimming invertebrates.

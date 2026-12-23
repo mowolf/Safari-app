@@ -41,7 +41,9 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
   `plant_trait`).
 - Photo ID: BioCLIP 2 model compiled at build time from `MLModels/`; searches animals and
   plants; "No Clear Match" below cosine 0.79 and top 35 %. After a catalog rebuild, sync the
-  embedding tables: `bioclip/add_embeddings.py <catalog> <table> --sync`.
+  embedding tables: `bioclip/add_embeddings.py <catalog> <table> --sync`, and rebuild
+  `LocalCounts.bin` (`local_counts.py`: how often each species is seen around a place, so photo ID
+  is as good offline as online).
 - Photo picker tabs (Animals, Plants, All) come from Vision labels (`NaturePhotoFilter`; bump its
   `version` when labels or thresholds change). Photos shared from other apps arrive through the
   share extension (`AnimalGuideShare`, via `SharedPhotoInbox` in the App Group) or the
@@ -64,4 +66,4 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
 - Akrotiri and Dhekelia still share one iNaturalist place (no own place for either).
 - Natural Earth draws Crimea in Russia, iNaturalist counts it in Ukraine; `check_ranges.py`
   allows 1.5° around a map for that.
-- App is ~740 MB (TODO.md → App size).
+- App is ~760 MB (TODO.md → App size).

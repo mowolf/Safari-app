@@ -27,7 +27,7 @@ Licences can change; check again before adding in-app purchases.
 |---|---|---|---|---|
 | iNaturalist taxonomy (DwC-A) | names, classification, common names | No restriction claimed: "Taxonomic information should not represent creative work and thus may not be subject to intellectual property restrictions" | Yes | `eml.xml` in the archive |
 | iNaturalist Open Range Maps | range maps, which animals live where | CC BY 4.0 | Yes, credit iNaturalist | iNaturalist range map page |
-| iNaturalist observation counts (API) | sorting by how often animals are seen; flowering, fruiting and mushroom seasons and animal seasons (observations per month) | Counts of CC0/CC BY/CC BY-NC observations; numbers, not creative work | Yes | — |
+| iNaturalist observation counts (API and open data) | sorting by how often animals are seen; flowering, fruiting and mushroom seasons and animal seasons (observations per month); how often a species is seen around a place (photo ID) | Counts of CC0/CC BY/CC BY-NC observations; numbers, not creative work | Yes | — |
 | WCVP, World Checklist of Vascular Plants (Kew) | plant growth forms ("All Trees"), native and introduced plants per country (distributions) | CC BY 4.0 | Yes, credit Kew | catalogueoflife.org/data/dataset/2232, GBIF |
 | GRIIS, Global Register of Introduced and Invasive Species (IUCN SSC ISSG) | introduced and invasive animals and plants per country | CC BY 4.0 (289 country lists), CC0 (3) | Yes, credit GRIIS | griis.org, GBIF |
 | GloBI, Global Biotic Interactions (Zenodo 3950589) | food web: what eats what, flower visits, hosts and parasites | CC0 (the data product; GloBI asks to credit the original datasets, listed in its citations file) | Yes, credit GloBI | globalbioticinteractions.org, Zenodo |

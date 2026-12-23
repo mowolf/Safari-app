@@ -439,9 +439,11 @@ observation taken out of all counts. Share with the right species first / among 
 | | offline | online (counts within 50 km) |
 |---|---|---|
 | worldwide observation counts (before) | 65.4 % / 85.9 % | 69.7 % / 88.4 % |
-| the country's counts (now) | 68.7 % / 88.1 % | 73.7 % / 90.4 % |
+| the country's counts | 68.7 % / 88.1 % | 73.8 % / 90.4 % |
+| bundled counts around the place (now) | 74.4 % / 89.4 % | 74.1 % / 90.8 % |
 
-- **Weights:** country 0.4 offline; country 0.1 and nearby 1.0 online. Weights picked on one half of the
+- **Weights:** bundled local counts 1.0 offline, 0.5 each for them and the nearby ones online. Without
+  local counts (open sea, unvisited places): country 0.4 offline; country 0.1 and nearby 1.0 online. Weights picked on one half of the
   photos did as well on the other half.
 - **Time of day doesn't help.** How often each of 976 families is photographed at each hour (372,000
   observations from GBIF), or the catalog's day/night activity, changed the first place of at most 10 photos,
@@ -454,6 +456,25 @@ observation taken out of all counts. Share with the right species first / among 
 The country comes from bundled outlines (`country_shapes.py` → `CountryShapes.json`), so it is
 known offline; they agree with iNaturalist's country for 1,281 of 1,292 photos.
 
+##### Counts around the place (`local_counts.py` → `LocalCounts.bin`)
+
+211 million observations from [iNaturalist's open data](https://github.com/inaturalist/inaturalist-open-data)
+in a quadtree of 0.5° to 4° cells; the script describes the format. Compared offline, with 2 or more
+observations per species and cell (first / first five):
+
+| | Size | |
+|---|---|---|
+| fixed 2° cells | 7 MB | 71.9 % / 89.0 % |
+| fixed 1° cells | 12 MB | 72.2 % / 89.5 % |
+| fixed 0.5° cells | 20 MB | 72.7 % / 89.2 % |
+| **0.5° to 4°, split above 50,000 observations** | **17 MB** | **73.6 % / 89.5 %** |
+| 0.25° to 16°, split above 100,000 | 16 MB | 73.5 % / 89.2 % |
+
+(Weights fitted on one half of the photos and tested on the other; the table above uses the app's weights.)
+
+    python3 local_counts.py fetch
+    python3 local_counts.py build
+    cd bioclip
     python3 fetch_context_set.py eval/context
     python3 eval_context.py embed eval/context
     python3 eval_context.py candidates eval/context

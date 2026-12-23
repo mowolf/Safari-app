@@ -8,11 +8,15 @@ import Foundation
 ///   100 · cosine                         BioCLIP's own logit
 /// + commonness · log(1 + n)              n = iNaturalist observations in the photo's country
 ///                                        (worldwide without a place): locally common species
-///                                        are photographed more often. Less with a nearby prior.
+///                                        are photographed more often. Little or nothing once
+///                                        closer counts are known.
 /// + location prior                       0 in its range at the point, log(0.3) in the
 ///                                        country but not the range, log(0.01) elsewhere
+/// + local prior                          local · log(1 + n), n = observations in the bundled
+///                                        50-400 km cell around the point (LocalCounts)
 /// + nearby prior (online)                nearby · log(1 + n), n = verifiable iNaturalist
 ///                                        observations within 50 km in the photo's month ±1
+///                                        With both, each counts half.
 ///
 /// The weights come from research-grade iNaturalist photos (DataPipeline/bioclip/
 /// eval_context.py; results in DataPipeline/README.md). The time of day and the months a
@@ -41,12 +45,16 @@ enum PhotoIdentification {
     struct Weights: Sendable {
         /// For worldwide observations, when the country isn't known.
         var worldwide: Float = 0.5
-        /// For observations in the photo's country, without and with a nearby prior.
+        /// For observations in the photo's country: alone, and with only the nearby prior.
         var country: Float = 0.4
         var countryWithNearby: Float = 0.1
+        /// For the bundled counts around the point: alone, and together with `nearby`.
+        var local: Float = 1
+        var localWithNearby: Float = 0.5
         var outsideRange: Float = log(0.3)
         var outsideCountry: Float = log(0.01)
         var nearby: Float = 1
+        var nearbyWithLocal: Float = 0.5
         /// Visual candidates per kingdom considered for re-ranking.
         var candidates = 150
     }
@@ -74,13 +82,18 @@ enum PhotoIdentification {
         var inCountry: Int?
         var livesInCountry: Bool?
         var inRange: Bool?
+        /// Observations in the bundled cell around the point; nil where it has none of the candidates.
+        var local: Int?
         /// Observations near the point; nil offline.
         var nearby: Int?
     }
 
     static func score(_ evidence: Evidence, weights: Weights) -> Float {
         var score = SpeciesClassifier.logitScale * evidence.cosine
-        if let count = evidence.inCountry {
+        if let local = evidence.local {
+            // The cell says it all: the country's or the world's counts add nothing to it.
+            score += (evidence.nearby == nil ? weights.local : weights.localWithNearby) * log1p(Float(local))
+        } else if let count = evidence.inCountry {
             score += (evidence.nearby == nil ? weights.country : weights.countryWithNearby) * log1p(Float(count))
         } else {
             score += weights.worldwide * log1p(Float(evidence.worldwide))
@@ -90,7 +103,9 @@ enum PhotoIdentification {
         case (false, true), (false, nil): score += weights.outsideRange
         case (_, false): score += weights.outsideCountry
         }
-        if let nearby = evidence.nearby { score += weights.nearby * log1p(Float(nearby)) }
+        if let nearby = evidence.nearby {
+            score += (evidence.local == nil ? weights.nearby : weights.nearbyWithLocal) * log1p(Float(nearby))
+        }
         return score
     }
 
@@ -158,9 +173,18 @@ enum PhotoIdentification {
         }
         if countryCounts != nil { shareBusiest(\.inCountry, among: ranking().prefix(60)) }
 
+        // The bundled counts around the point, unless it has none of the candidates (open sea,
+        // places without observers): the country says more then.
+        if let point = context.point, let local = await LocalCounts.shared.counts(at: point),
+           matches.contains(where: { local[$0.taxonID] != nil }) {
+            let leading = Array(ranking().prefix(60))
+            for index in matches.indices { evidence[index].local = local[matches[index].taxonID] ?? 0 }
+            shareBusiest(\.local, among: leading)
+        }
+
         // Online: how often each of the leading candidates was observed near the point at
         // that time of year. Skipped offline or without a place, and where nobody has
-        // recorded any of them: the country says more then.
+        // recorded any of them.
         var nearby: [Int: Int]?
         if let point = context.point {
             let leading = Array(ranking().prefix(60))

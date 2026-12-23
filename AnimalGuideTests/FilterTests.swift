@@ -170,6 +170,32 @@ struct PhotoIdentificationTests {
         #expect(score(Evidence(cosine: 0.8, inCountry: 0, livesInCountry: false)) > score(here))
     }
 
+    @Test("Counts around the point replace the country's, and share with the nearby ones")
+    func localCounts() {
+        let weights = PhotoIdentification.Weights()
+        let common = Evidence(cosine: 0.7, worldwide: 10, inCountry: 5, livesInCountry: true, local: 200)
+        let elsewhere = Evidence(cosine: 0.7, worldwide: 90_000, inCountry: 9_000, livesInCountry: true, local: 2)
+        #expect(score(common) > score(elsewhere))
+        var online = common
+        online.nearby = 200
+        // Half of each: the same count from both sources scores like one of them.
+        #expect(abs(score(online) - score(common)) < 0.01)
+        #expect(weights.localWithNearby + weights.nearbyWithLocal == weights.local)
+    }
+
+    @Test("The bundled counts know what is seen where")
+    func bundledCounts() async throws {
+        let lion = 41964, blackbird = 12716
+        let mara = try #require(await LocalCounts.shared.counts(at: GeoPoint(latitude: -1.5, longitude: 35.1)))
+        let berlin = try #require(await LocalCounts.shared.counts(at: GeoPoint(latitude: 52.52, longitude: 13.40)))
+        #expect(mara[lion, default: 0] > 100)
+        #expect(berlin[lion] == nil)
+        #expect(berlin[blackbird, default: 0] > 100)
+        // Corners of the world stay within the grid.
+        _ = await LocalCounts.shared.counts(at: GeoPoint(latitude: 90, longitude: 180))
+        _ = await LocalCounts.shared.counts(at: GeoPoint(latitude: -90, longitude: -180))
+    }
+
     @Test("Countries are found without a connection", arguments: [
         (52.52, 13.40, "DE"), (-1.40, 35.00, "KE"), (-29.50, 28.20, "LS"), (47.27, 11.39, "AT"),
     ])

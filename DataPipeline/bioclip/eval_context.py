@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Accuracy of photo identification as the app scores it (PhotoIdentification.swift): the
-visual match plus observation counts worldwide, in the country and near the place, and the range
-maps. Uses the app's own tables, and photos from fetch_context_set.py in its folder:
+visual match plus observation counts worldwide, in the country, in the bundled cell around the
+place (LocalCounts.bin) and near the place (online), and the range maps. Uses the app's own tables, and photos from fetch_context_set.py in its folder:
 
     python3 eval_context.py embed eval/context        # needs torch; about 0.5 s per photo
     python3 eval_context.py candidates eval/context   # the 150 best looking species per kingdom
@@ -121,6 +121,8 @@ def visual_and_range(row):
 
 
 def report(folder, rows):
+    from local_counts import LocalCounts
+    bundled = LocalCounts()
     near = json.loads((folder / "nearby.json").read_text()) if (folder / "nearby.json").exists() else {}
     prepared = []
     for row in rows:
@@ -139,22 +141,34 @@ def report(folder, rows):
 
         found = near.get(str(row["item"]["obs_id"]), {})
         country = prior([x["country"] for x in c]) if c[0]["lives"] is not None else None
-        prepared.append((own, fixed, worldwide, country, leading * prior([found.get(str(x["taxon"]), 0) for x in c])))
+        cell = bundled.at(row["item"]["lat"], row["item"]["lon"]) or {}
+        local = np.array([cell.get(x["taxon"], 0) for x in c])
+        local[own & (local <= 2)] = 0   # its own observation would leave less than the 2 a cell keeps
+        prepared.append((own, fixed, worldwide, country, prior(local) if local.any() else None,
+                         leading * prior([found.get(str(x["taxon"]), 0) for x in c])))
 
-    def ranks(world, land, close):
+    def ranks(online, use_country, use_local):
         result = []
-        for own, fixed, worldwide, country, around in prepared:
-            score = fixed + close * around + (world * worldwide + land * country if country is not None else 0.5 * worldwide)
+        for own, fixed, worldwide, country, local, around in prepared:
+            online_here = online and around.any()
+            if use_local and local is not None:
+                score = fixed + (0.5 * local + 0.5 * around if online_here else local)
+            elif use_country and country is not None:
+                score = fixed + (0.1 * country + around if online_here else 0.4 * country)
+            else:
+                score = fixed + 0.5 * worldwide + 0.5 * around * online_here
             result.append((score > score[own][0]).sum() if own.any() else 10**9)
         return np.array(result)
 
     print(f"{len(rows)} photos")
-    for name, weights in (("offline, worldwide counts", (0.5, 0, 0)), ("offline, the country's counts", (0, 0.4, 0)),
-                          ("online, worldwide counts", (0.5, 0, 0.5)), ("online, the country's counts", (0, 0.1, 1))):
-        if weights[2] and not near:
+    for online in (False, True):
+        if online and not near:
             continue
-        r = ranks(*weights)
-        print(f"  {name:32s} world/country/nearby {weights}  top1 {np.mean(r < 1) * 100:.1f}%  top5 {np.mean(r < 5) * 100:.1f}%")
+        for name, *use in (("worldwide counts", False, False), ("the country's counts", True, False),
+                           ("counts around the place", True, True)):
+            r = ranks(online, *use)
+            print(f"  {'online' if online else 'offline'}, {name:25s} top1 {np.mean(r < 1) * 100:.1f}%  "
+                  f"top5 {np.mean(r < 5) * 100:.1f}%")
 
 
 def main():
