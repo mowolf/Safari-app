@@ -586,6 +586,26 @@ actor AnimalDatabase {
             """, bindings: [.int(taxonID)], map: Self.region)
     }
 
+    /// iNaturalist observations in a country of those of the taxa that live there (the others
+    /// are left out).
+    func observations(of ids: [Int], inCountry code: String) throws -> [Int: Int] {
+        var counts: [Int: Int] = [:]
+        for start in stride(from: 0, to: ids.count, by: 500) {
+            try Task.checkCancellation()
+            let batch = ids[start..<min(start + 500, ids.count)]
+            let placeholders = batch.map { _ in "?" }.joined(separator: ",")
+            let rows = try query("""
+                SELECT rt.taxon_id, \(regionObservationsSQL)
+                FROM region_taxon rt
+                JOIN region r ON r.key = rt.region_key
+                WHERE r.kind = 'country' AND r.iso_code = ? COLLATE NOCASE
+                    AND rt.taxon_id IN (\(placeholders))
+                """, bindings: [.text(code)] + batch.map { .int($0) }) { ($0.int(0), $0.int(1)) }
+            for (id, count) in rows { counts[id] = max(counts[id] ?? 0, count) }
+        }
+        return counts
+    }
+
     /// Uses the same bundled country membership as the Explore catalog.
     func rangeCountries(for ids: [Int]) throws -> [Int: Set<String>] {
         var countries: [Int: Set<String>] = [:]
