@@ -201,7 +201,7 @@ struct PhotoCompareView: View {
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
-                // On top of each other, or side by side when the screen is wide.
+                // On top of each other, or side by side on a wide iPad.
                 let layout = geometry.size.width > geometry.size.height
                     ? AnyLayout(HStackLayout(spacing: 2)) : AnyLayout(VStackLayout(spacing: 2))
                 layout {
