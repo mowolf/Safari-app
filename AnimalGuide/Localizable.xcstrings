@@ -1452,16 +1452,6 @@
         }
       }
     },
-    "Animals & Plants": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiere & Pflanzen"
-          }
-        }
-      }
-    },
     "Animals and plants are recognized on your device. Photos where they are small or hard to make out are only shown under All.": {
       "localizations": {
         "de": {
@@ -5445,12 +5435,22 @@
         }
       }
     },
-    "No Photos of Animals or Plants": {
+    "No Photos of Animals": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Fotos von Tieren oder Pflanzen"
+            "value": "Keine Fotos von Tieren"
+          }
+        }
+      }
+    },
+    "No Photos of Plants": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Fotos von Pflanzen"
           }
         }
       }

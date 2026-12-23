@@ -31,7 +31,9 @@ base for a safari and wildlife app.
 - **Identify Photo.** Pick a photo and get species suggestions, worked out on the device with
   BioCLIP 2 and weighted by the photo's place and date (range maps, nearby iNaturalist
   observations). It shows *No Clear Match* when nothing fits well, and + adds the sighting
-  with the photo, date and place.
+  with the photo, date and place. The photo picker shows photos of animals first, with tabs
+  for plants and for all photos. A photo can also be opened from another app's share sheet
+  (*Open in Animal Guide*).
 - **Animal details.** Each animal page has its range map drawn on Apple Maps (stored in the
   app, so it works offline; tap it to open a full-screen map), the countries in its range,
   a photo and Wikipedia summary loaded from the iNaturalist API, its taxonomy, and a link to

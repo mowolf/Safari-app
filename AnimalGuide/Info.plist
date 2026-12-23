@@ -13,6 +13,24 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Offers the app for photos in the share sheet; they open in Identify Photo. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Photo</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.image</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
 	<!-- Lets CloudKit wake the app with silent pushes so life list changes sync. -->
 	<key>UIBackgroundModes</key>
 	<array>

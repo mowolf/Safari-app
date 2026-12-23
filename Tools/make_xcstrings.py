@@ -352,9 +352,9 @@ de = {
    "Erlaube Animal Guide in den Einstellungen, deine Fotos zu lesen, um die Fotos dieses Tages zu sehen, oder wähle aus allen Fotos.",
  "No Photos on This Day": "Keine Fotos an diesem Tag",
  "Only the photos you shared with Animal Guide are shown.": "Es werden nur die Fotos angezeigt, die du für Animal Guide freigegeben hast.",
- "Animals & Plants": "Tiere & Pflanzen", "No Photos": "Keine Fotos",
+ "No Photos": "Keine Fotos",
  "Looking for animals and plants… %lld of %lld": "Suche nach Tieren und Pflanzen … %lld von %lld",
- "No Photos of Animals or Plants": "Keine Fotos von Tieren oder Pflanzen",
+ "No Photos of Animals": "Keine Fotos von Tieren", "No Photos of Plants": "Keine Fotos von Pflanzen",
  "Animals and plants are recognized on your device. Photos where they are small or hard to make out are only shown under All.":
    "Tiere und Pflanzen werden auf deinem Gerät erkannt. Fotos, auf denen sie klein oder schwer zu erkennen sind, erscheinen nur unter „Alle“.",
  "Allow Animal Guide to read your photos in Settings to find your photos of animals and plants, or pick from all photos.":

@@ -3,20 +3,28 @@ import Photos
 import UIKit
 import Vision
 
-/// Which library photos show an animal, plant or fungus, so the photo picker can offer those
-/// first. Uses the Vision framework's built-in scene classifier on a small thumbnail (on the
-/// device, a few milliseconds per photo) and remembers each photo's verdict by its local
-/// identifier and modification date, so a photo is only looked at once.
+/// Which library photos show an animal and which a plant or fungus, so the photo picker can
+/// offer those first. Uses the Vision framework's built-in scene classifier on a small
+/// thumbnail (on the device, a few milliseconds per photo) and remembers each photo's verdict
+/// by its local identifier and modification date, so a photo is only looked at once.
 actor NaturePhotoFilter {
     static let shared = NaturePhotoFilter()
 
     /// Bump when the labels or thresholds change: earlier verdicts are then discarded.
-    private static let version = 1
+    private static let version = 2
 
     struct Verdict: Codable, Sendable {
         /// The photo's modification date (seconds since 1970) when it was classified.
         var modified: Double
-        var showsNature: Bool
+        var contents: Contents
+    }
+
+    /// What a photo shows; both for a bird in a tree, neither for a car.
+    struct Contents: Codable, Sendable, Equatable {
+        var animals = false
+        var plants = false
+
+        func shows(_ kingdom: Kingdom) -> Bool { kingdom == .animals ? animals : plants }
     }
 
     private var verdicts: [String: Verdict]?
@@ -32,9 +40,9 @@ actor NaturePhotoFilter {
         loaded()
     }
 
-    func record(_ showsNature: Bool, for localIdentifier: String, modified: Double) {
+    func record(_ contents: Contents, for localIdentifier: String, modified: Double) {
         _ = loaded()
-        verdicts?[localIdentifier] = Verdict(modified: modified, showsNature: showsNature)
+        verdicts?[localIdentifier] = Verdict(modified: modified, contents: contents)
         unsavedCount += 1
         if unsavedCount >= 500 { save() }
     }
@@ -52,6 +60,9 @@ actor NaturePhotoFilter {
         if let url = Self.cacheURL, let data = try? Data(contentsOf: url),
            let decoded = try? JSONDecoder().decode([String: Verdict].self, from: data) {
             all = decoded
+        } else if let old = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
+            // Version 1 did not tell animals and plants apart.
+            try? FileManager.default.removeItem(at: old.appending(path: "NaturePhotoFilter-v1.json"))
         }
         verdicts = all
         return all
@@ -63,10 +74,8 @@ actor NaturePhotoFilter {
 
     // MARK: Classification
 
-    /// Vision labels that mean an animal, plant or fungus, with the confidence each needs.
-    /// Trees, grass and foliage are in most outdoor photos, so plants need more.
-    private static let thresholds: [String: Float] = {
-        var thresholds: [String: Float] = [:]
+    /// Vision labels that mean an animal, with the confidence each needs.
+    private static let animalThresholds: [String: Float] = {
         let animals = ["animal", "bird", "mammal", "insect", "reptile", "amphibian", "fish", "arachnid",
                        "spider", "crustacean", "mollusk", "invertebrate", "butterfly", "bee", "ladybug",
                        "dragonfly", "beetle", "caterpillar", "snail", "frog", "toad", "lizard", "snake",
@@ -75,7 +84,13 @@ actor NaturePhotoFilter {
                        "ape", "rodent", "squirrel", "rabbit", "fox", "wolf", "whale", "dolphin", "seal",
                        "shark", "jellyfish", "starfish", "crab", "owl", "duck", "goose", "swan", "parrot",
                        "penguin", "raptor", "songbird", "chicken", "pigeon", "hummingbird", "flamingo"]
-        for label in animals { thresholds[label] = 0.15 }
+        return Dictionary(uniqueKeysWithValues: animals.map { ($0, 0.15) })
+    }()
+
+    /// Vision labels that mean a plant or fungus. Trees, grass and foliage are in most outdoor
+    /// photos, so they need more.
+    private static let plantThresholds: [String: Float] = {
+        var thresholds: [String: Float] = [:]
         let plantsAndFungi = ["flower", "mushroom", "fungus", "cactus", "succulent", "orchid", "sunflower",
                               "rose", "tulip", "daisy", "lily", "fern", "moss", "blossom", "berry"]
         for label in plantsAndFungi { thresholds[label] = 0.2 }
@@ -85,18 +100,22 @@ actor NaturePhotoFilter {
         return thresholds
     }()
 
-    /// Whether the photo shows an animal, plant or fungus; nil when no thumbnail is on the
+    static func contents(of labels: [(name: String, confidence: Float)]) -> Contents {
+        func reaches(_ thresholds: [String: Float]) -> Bool {
+            labels.contains { label in thresholds[label.name].map { label.confidence >= $0 } ?? false }
+        }
+        return Contents(animals: reaches(animalThresholds), plants: reaches(plantThresholds))
+    }
+
+    /// Whether the photo shows an animal, and a plant or fungus; nil when no thumbnail is on the
     /// device or Vision fails. Synchronous and slow-ish: call it off the main actor.
-    static func showsNature(localIdentifier: String) -> Bool? {
+    static func contents(localIdentifier: String) -> Contents? {
         guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil).firstObject,
               let image = thumbnail(of: asset), let cgImage = image.cgImage else { return nil }
         let request = VNClassifyImageRequest()
         let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation(of: image), options: [:])
         guard (try? handler.perform([request])) != nil, let observations = request.results else { return nil }
-        return observations.contains { observation in
-            guard let threshold = thresholds[observation.identifier] else { return false }
-            return observation.confidence >= threshold
-        }
+        return contents(of: observations.map { ($0.identifier, $0.confidence) })
     }
 
     private final class ImageBox: @unchecked Sendable {

@@ -2,16 +2,18 @@ import Photos
 import PhotosUI
 import SwiftUI
 
-/// A photo picked from the library: through PhotoKit (the app's own picker) or, after
-/// "Show All Photos", the system picker.
+/// A photo picked from the library, through PhotoKit (the app's own picker) or, after
+/// "Show All Photos", the system picker; or one opened in the app from another app's share sheet.
 enum PickedPhoto: Equatable {
     case asset(PHAsset)
     case item(PhotosPickerItem)
+    case shared(SharedPhoto)
 
     var id: String {
         switch self {
         case .asset(let asset): "asset-\(asset.localIdentifier)"
         case .item(let item): "item-\(item.itemIdentifier ?? "")"
+        case .shared(let photo): "shared-\(photo.id)"
         }
     }
 
@@ -23,13 +25,37 @@ enum PickedPhoto: Equatable {
         case .item(let item):
             guard let data = try? await item.loadTransferable(type: Data.self) else { return nil }
             return await Task.detached { SightingPhotoProcessing.process(data) }.value
+        case .shared(let photo):
+            return await Task.detached { SightingPhotoProcessing.process(photo.data) }.value
+        }
+    }
+}
+
+/// A photo another app opened in this one ("Open in Animal Guide" in the share sheet; the image
+/// document type in Info.plist).
+struct SharedPhoto: Equatable, Sendable, Identifiable {
+    let id = UUID()
+    let data: Data
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+    /// Reads the file and deletes iOS's copy of it in Documents/Inbox. Nil if it can't be read.
+    init?(url: URL) {
+        guard url.isFileURL else { return nil }
+        let isScoped = url.startAccessingSecurityScopedResource()
+        defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        self.data = data
+        if url.deletingLastPathComponent().lastPathComponent == "Inbox" {
+            try? FileManager.default.removeItem(at: url)
         }
     }
 }
 
 extension View {
-    /// Picks photos from the library, showing the photos of animals, plants and fungi first
-    /// (and only those of `day`, when given). "Show All Photos" opens the system picker.
+    /// Picks photos from the library, showing the photos of animals first (of plants and fungi
+    /// when the app shows those; and only those of `day`, when given). "Show All Photos" opens the
+    /// system picker.
     func libraryPhotoPicker(isPresented: Binding<Bool>, day: Date? = nil, maxSelection: Int = 1,
                             onPick: @escaping ([PickedPhoto]) -> Void) -> some View {
         modifier(LibraryPhotoPickerModifier(isPresented: isPresented, day: day,
@@ -78,9 +104,9 @@ private struct LibraryPhotoPickerModifier: ViewModifier {
     }
 }
 
-/// The library's photos read through PhotoKit, by default only those showing an animal,
-/// plant or fungus (found on the device by `NaturePhotoFilter`, newest first and filling in
-/// while the library is looked through). With a `day`, only that day's photos. The system
+/// The library's photos read through PhotoKit: only those showing an animal, only those
+/// showing a plant or fungus, or all (found on the device by `NaturePhotoFilter`, newest first
+/// and filling in while the library is looked through). With a `day`, only that day's photos. The system
 /// photo picker can filter neither by content nor by date; "Show All Photos" falls back to it.
 struct LibraryPhotoPicker: View {
     let day: Date?
@@ -93,10 +119,17 @@ struct LibraryPhotoPicker: View {
     @State private var assets: PHFetchResult<PHAsset>?
     @State private var scan: NaturePhotoScan?
     @State private var didLoad = false
-    /// Every photo instead of only those of animals and plants.
-    @State private var showsEverything = false
+    @Environment(\.kingdom) private var kingdom
+    /// The tab chosen here; until then the one of the app's animals/plants switch.
+    @State private var chosenFilter: Filter?
     /// In the order they were tapped.
     @State private var selection: [PHAsset] = []
+
+    private enum Filter: Hashable {
+        case only(Kingdom), everything
+    }
+
+    private var filter: Filter { chosenFilter ?? .only(kingdom) }
 
     private var title: String {
         if let day { return day.formatted(date: .long, time: .omitted) }
@@ -134,12 +167,13 @@ struct LibraryPhotoPicker: View {
 
     private var filterBar: some View {
         VStack(spacing: 6) {
-            Picker("Show", selection: $showsEverything) {
-                Text("Animals & Plants").tag(false)
-                Text("All").tag(true)
+            Picker("Show", selection: Binding { filter } set: { chosenFilter = $0 }) {
+                Text("Animals").tag(Filter.only(.animals))
+                Text("Plants").tag(Filter.only(.plants))
+                Text("All").tag(Filter.everything)
             }
             .pickerStyle(.segmented)
-            if !showsEverything, let scan, !scan.isFinished {
+            if filter != .everything, let scan, !scan.isFinished {
                 ProgressView(value: Double(scan.checkedCount), total: Double(max(scan.total, 1))) {
                     Text("Looking for animals and plants… \(scan.checkedCount) of \(scan.total)")
                         .font(.caption)
@@ -173,21 +207,10 @@ struct LibraryPhotoPicker: View {
                     .buttonStyle(.glassProminent)
             }
         } else if let assets, assets.count > 0 {
-            if showsEverything {
-                grid(assets, indexes: Array(0..<assets.count))
-            } else if let scan, !scan.matches.isEmpty {
-                grid(assets, indexes: scan.matches)
-            } else if let scan, !scan.isFinished {
-                ProgressView()
+            if case .only(let shown) = filter {
+                filteredGrid(assets, showing: shown)
             } else {
-                ContentUnavailableView {
-                    Label("No Photos of Animals or Plants", systemImage: "leaf")
-                } description: {
-                    Text("Animals and plants are recognized on your device. Photos where they are small or hard to make out are only shown under All.")
-                } actions: {
-                    Button("Show All") { showsEverything = true }
-                        .buttonStyle(.glassProminent)
-                }
+                grid(assets, indexes: Array(0..<assets.count))
             }
         } else {
             ContentUnavailableView {
@@ -199,6 +222,25 @@ struct LibraryPhotoPicker: View {
                 }
             } actions: {
                 Button("Show All Photos", action: showAll)
+                    .buttonStyle(.glassProminent)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func filteredGrid(_ assets: PHFetchResult<PHAsset>, showing kingdom: Kingdom) -> some View {
+        if let indexes = scan?.matches[kingdom], !indexes.isEmpty {
+            grid(assets, indexes: indexes)
+        } else if let scan, !scan.isFinished {
+            ProgressView()
+        } else {
+            ContentUnavailableView {
+                Label(kingdom == .animals ? LocalizedStringKey("No Photos of Animals") : "No Photos of Plants",
+                      systemImage: kingdom == .animals ? "pawprint" : "leaf")
+            } description: {
+                Text("Animals and plants are recognized on your device. Photos where they are small or hard to make out are only shown under All.")
+            } actions: {
+                Button("Show All") { chosenFilter = .everything }
                     .buttonStyle(.glassProminent)
             }
         }
@@ -290,8 +332,8 @@ struct LibraryPhotoPicker: View {
 @MainActor @Observable
 final class NaturePhotoScan {
     let assets: PHFetchResult<PHAsset>
-    /// Indexes into `assets` of the photos showing animals or plants, in fetch order.
-    private(set) var matches: [Int] = []
+    /// Indexes into `assets` of the photos showing animals, and plants or fungi, in fetch order.
+    private(set) var matches: [Kingdom: [Int]] = [:]
     private(set) var checkedCount = 0
     private(set) var isFinished = false
     var total: Int { assets.count }
@@ -305,7 +347,7 @@ final class NaturePhotoScan {
 
     func run() async {
         let remembered = await NaturePhotoFilter.shared.allVerdicts()
-        var found: [Int] = []
+        var found: [Kingdom: [Int]] = [:]
         var checked = 0
         for index in 0..<assets.count {
             let asset = assets.object(at: index)
@@ -313,7 +355,9 @@ final class NaturePhotoScan {
                 checked += 1
             } else if let verdict = remembered[asset.localIdentifier],
                       verdict.modified == NaturePhotoFilter.modificationStamp(of: asset) {
-                if verdict.showsNature { found.append(index) }
+                for kingdom in Kingdom.allCases where verdict.contents.shows(kingdom) {
+                    found[kingdom, default: []].append(index)
+                }
                 checked += 1
             } else {
                 pending.append(index)
@@ -343,15 +387,15 @@ final class NaturePhotoScan {
             let asset = assets.object(at: index)
             let id = asset.localIdentifier
             let modified = NaturePhotoFilter.modificationStamp(of: asset)
-            let verdict = await Task.detached(priority: .userInitiated) {
-                NaturePhotoFilter.showsNature(localIdentifier: id)
+            let contents = await Task.detached(priority: .userInitiated) {
+                NaturePhotoFilter.contents(localIdentifier: id)
             }.value
             checkedCount += 1
-            guard let verdict else { continue }
-            await NaturePhotoFilter.shared.record(verdict, for: id, modified: modified)
-            if verdict {
-                let position = matches.firstIndex { $0 > index } ?? matches.count
-                matches.insert(index, at: position)
+            guard let contents else { continue }
+            await NaturePhotoFilter.shared.record(contents, for: id, modified: modified)
+            for kingdom in Kingdom.allCases where contents.shows(kingdom) {
+                let known = matches[kingdom] ?? []
+                matches[kingdom, default: []].insert(index, at: known.firstIndex { $0 > index } ?? known.count)
             }
         }
     }

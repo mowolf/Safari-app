@@ -172,6 +172,28 @@ struct PhotoIdentificationTests {
     }
 }
 
+@Suite("Photo picker and shared photos")
+struct PhotoPickerTests {
+    @Test("Animals and plants are told apart")
+    func contents() {
+        #expect(NaturePhotoFilter.contents(of: [("bird", 0.2), ("tree", 0.3)]) == .init(animals: true, plants: false))
+        #expect(NaturePhotoFilter.contents(of: [("foliage", 0.9)]) == .init(animals: false, plants: true))
+        #expect(NaturePhotoFilter.contents(of: [("bee", 0.5), ("flower", 0.5)]) == .init(animals: true, plants: true))
+        #expect(NaturePhotoFilter.contents(of: [("car", 1), ("bird", 0.1)]) == .init(animals: false, plants: false))
+    }
+
+    @Test("A shared photo is read and its copy in the inbox deleted")
+    func sharedPhoto() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "\(UUID())/Inbox")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "photo.jpg")
+        try Data([1, 2, 3]).write(to: file)
+        #expect(SharedPhoto(url: file)?.data == Data([1, 2, 3]))
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        #expect(SharedPhoto(url: file) == nil)
+    }
+}
+
 @Suite("Catalog search index")
 struct CatalogIndexTests {
     private func matches(_ name: String, _ query: String, vocabulary names: [String] = []) -> Bool {

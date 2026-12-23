@@ -34,6 +34,8 @@ struct RootView: View {
     @State private var identifyTool: IdentifyTool?
     @State private var isPickingIdentifyPhoto = false
     @State private var isAddingSighting = false
+    /// A photo opened from another app's share sheet, waiting to be identified.
+    @State private var pendingPhoto: SharedPhoto?
     @State private var tabBarVisibility = TabBarVisibility()
     @State private var reselections: [TabID: Int] = [:]
     /// The device's bottom safe area (home indicator), to set the bar as low as it is wide.
@@ -113,6 +115,9 @@ struct RootView: View {
                     LinkedAnimalView(link: link)
                 }
                 .task(id: pendingAnimalLink) { openPendingAnimal() }
+                .task(id: PendingPhotoKey(photo: pendingPhoto?.id, isAddingSighting: isAddingSighting)) {
+                    await openPendingPhoto()
+                }
                 .environment(catalog)
                 .providesSeenStore(seenStore)
                 .task(id: CatalogKey(regions: selectedRegionIDs, kingdom: kingdom)) { await updateCatalog() }
@@ -132,7 +137,9 @@ struct RootView: View {
             }
         }
         .onOpenURL { url in
-            if let link = AnimalLink(url: url), link != presentedAnimalLink { pendingAnimalLink = link }
+            if url.isFileURL {
+                Task { pendingPhoto = await Task.detached { SharedPhoto(url: url) }.value }
+            } else if let link = AnimalLink(url: url), link != presentedAnimalLink { pendingAnimalLink = link }
         }
         .environment(library)
         .environment(\.kingdom, kingdom)
@@ -153,6 +160,25 @@ struct RootView: View {
     private struct CatalogKey: Equatable {
         let regions: String
         let kingdom: Kingdom
+    }
+
+    private struct PendingPhotoKey: Equatable {
+        let photo: UUID?
+        let isAddingSighting: Bool
+    }
+
+    /// Opens a shared photo in photo identification. Other cards make way for it, except a
+    /// sighting being written: then the photo opens once that is closed.
+    private func openPendingPhoto() async {
+        guard let photo = pendingPhoto, !isAddingSighting else { return }
+        isPickingIdentifyPhoto = false
+        presentedAnimalLink = nil
+        identifyTool = nil
+        // A card can only open once the last one has gone.
+        try? await Task.sleep(for: .milliseconds(600))
+        guard !Task.isCancelled else { return }
+        pendingPhoto = nil
+        identifyTool = .photo(.shared(photo))
     }
 
     private func openPendingAnimal() {
@@ -352,8 +378,8 @@ private struct IdentifyToolSheets: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // Only the photos of animals and plants at first; "All" and the system picker
-            // are a tap away.
+            // Only the photos of animals at first; plants, all photos and the system picker are
+            // a tap away.
             .libraryPhotoPicker(isPresented: $isPickingPhoto) { picked in
                 if let photo = picked.first { tool = .photo(photo) }
             }

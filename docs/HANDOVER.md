@@ -42,6 +42,9 @@ Read `CLAUDE.md` first (commit to `main`, push, check the `Build` workflow; Germ
 - Photo ID: BioCLIP 2 model compiled at build time from `MLModels/`; searches animals and
   plants; "No Clear Match" below cosine 0.79 and top 30 %. After a catalog rebuild, sync the
   embedding tables: `bioclip/add_embeddings.py <catalog> <table> --sync`.
+- Photo picker tabs (Animals, Plants, All) come from Vision labels (`NaturePhotoFilter`; bump its
+  `version` when labels or thresholds change). Photos shared from other apps arrive through the
+  `public.image` document type in Info.plist and `onOpenURL` in `RootView`.
 - Sounds: `inat_sounds.py fetch --missing` fetches only species missing from the committed list.
 - Device testing: iPhone "iPhone1" (UDID `00008150-00041D303CF0401C`). Photo-ID self-test:
   launch with `-PhotoIDSelfTest -PhotoIDFolder <folder in Documents>` (see
