@@ -599,7 +599,9 @@ keeps the pairs where both species are in the app (eats/preys on, pollinates/vis
 of, has host/parasite of/parasitoid of/pathogen of) and writes `taxon_interaction` into both
 catalogs, both directions, the 15 partners with the most records per species and relation:
 about 24,000 animals have prey or food plants, 9,500 insects and birds visit known flowers,
-20,000 plants have species living on them. Run it after both catalogs are built (it takes
+20,000 plants have species living on them. Some records are the wrong way round ("red oak has
+host oak disco", "dog parasite of flea"); `direction` swaps or drops them by group, and where
+a host pair is recorded both ways the direction with more records wins. Run it after both catalogs are built (it takes
 seconds once the file is downloaded).
 
     python3 globi.py ../AnimalGuide/Resources/AnimalGuide.sqlite ../AnimalGuide/Resources/PlantGuide.sqlite

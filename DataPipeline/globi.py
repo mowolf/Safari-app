@@ -8,7 +8,8 @@ collections, diet and pollination studies).
 
 Reads `interactions.parquet` from the GloBI data release on Zenodo (concept record 3950589,
 2.4 GB, downloaded to `.cache/globi/`). Keeps records between two species of the app's
-catalogs (matched on the species name) of these types (flower visits only from an animal to a plant):
+catalogs (matched on the species name) of these types; records the wrong way round are swapped or
+dropped (see `direction`):
 
     eats, preysOn                                  -> eats / eaten_by
     pollinates, visitsFlowersOf                    -> visits_flowers / flowers_visited_by
@@ -47,6 +48,40 @@ RELATIONS = {
 }
 
 
+FUNGI = {"Fungi", "Lichens"}
+VERTEBRATES = {"Mammalia", "Aves", "Reptilia", "Amphibia", "Actinopterygii"}
+CARNIVOROUS_PLANTS = {"Sarraceniaceae", "Droseraceae", "Nepenthaceae", "Lentibulariaceae",
+                      "Cephalotaceae", "Byblidaceae", "Drosophyllaceae", "Roridulaceae"}
+
+
+def direction(relation: str, source: tuple, target: tuple) -> int:
+    """1 if the record can be right as it is, -1 if source and target are swapped ("red oak
+    has host oak disco", "dog parasite of flea"), 0 if it makes no sense either way.
+    Sources and targets are (kingdom, id, observations, iconic group, family)."""
+    a, b = source[3], target[3]
+    green = source[0] == "plants" and a not in FUNGI
+    if relation == "visits_flowers":
+        # Also reversed records ("monarch visited by red valerian"): dropped, not swapped.
+        return 1 if (source[0], target[0]) == ("animals", "plants") else 0
+    if relation == "lives_on":
+        if green and target[0] == "animals":
+            return 0 if b in VERTEBRATES else -1    # "Ricinus communis" on a bird is a louse
+        if green and b in FUNGI:
+            return -1
+        if a in VERTEBRATES and (b in FUNGI or b in ("Insecta", "Arachnida")):
+            return -1
+        if a == "Mammalia" and b in VERTEBRATES:
+            return 0    # shared viruses, not hosts
+    if relation == "eats":
+        if green and target[0] == "animals":
+            return 1 if source[4] in CARNIVOROUS_PLANTS else -1
+        if green:
+            return 0
+        if a in FUNGI and b == "Mollusca":
+            return -1
+    return 1
+
+
 def interactions() -> pa.Table:
     path = CACHE / "interactions.parquet"
     if not path.exists():
@@ -75,28 +110,50 @@ def main() -> None:
     paths = {"animals": args.animals, "plants": args.plants}
 
     catalogs = {"animals": sqlite3.connect(args.animals), "plants": sqlite3.connect(args.plants)}
-    taxa: dict[str, tuple[str, int, int]] = {}      # name -> (kingdom, id, observations)
+    taxa: dict[str, tuple] = {}      # name -> (kingdom, id, observations, iconic group, family)
+    homonyms = set()    # in both catalogs ("Ficus variegata" is a fig and a sea snail)
     for kingdom, db in catalogs.items():
-        for tid, name, observations in db.execute(
-                "SELECT id, scientific_name, observation_count FROM taxon WHERE rank = 'species'"):
-            taxa.setdefault(name, (kingdom, tid, observations or 0))
+        for tid, name, observations, group, family in db.execute(
+                "SELECT id, scientific_name, observation_count, iconic_group, family FROM taxon WHERE rank = 'species'"):
+            if name in taxa and taxa[name][0] != kingdom:
+                homonyms.add(name)
+            taxa.setdefault(name, (kingdom, tid, observations or 0, group, family))
+    for name in homonyms:
+        del taxa[name]
+    log(f"{len(homonyms)} names in both catalogs left out")
 
     grouped = interactions()
     log(f"{grouped.num_rows:,} species pairs and types in GloBI")
-    pairs: dict[tuple[int, str, int], list] = {}     # (taxon, relation, partner) -> [kingdoms, records]
+    directed: dict[tuple[str, tuple, tuple], int] = defaultdict(int)    # (relation, source, target) -> records
+    swapped = dropped = 0
     for source, kind, target, count in zip(*(grouped[c].to_pylist() for c in
                                              ("sourceTaxonSpeciesName", "interactionTypeName", "targetTaxonSpeciesName",
                                               "count_all"))):
         a, b = taxa.get(source), taxa.get(target)
         if not a or not b or a[1] == b[1]:
             continue
-        forward, backward = RELATIONS[kind]
-        if forward == "visits_flowers" and (a[0], b[0]) != ("animals", "plants"):
-            continue   # reversed records ("monarch visited by red valerian")
-        for (me, rel, other) in ((a, forward, b), (b, backward, a)):
-            key = (me[1], rel, other[1])
-            entry = pairs.setdefault(key, [me[0], other[0], other[2], 0])
-            entry[3] += count
+        relation = RELATIONS[kind][0]
+        way = direction(relation, a, b)
+        if way == 0:
+            dropped += 1
+            continue
+        if way < 0:
+            a, b = b, a
+            swapped += 1
+        directed[(relation, a, b)] += count
+    # Hosts are never mutual, and neither is eating between a fungus and an animal: when both
+    # directions are recorded, the one with fewer records is a mistake. Animals do eat each other.
+    minority = [(relation, a, b) for (relation, a, b), count in directed.items()
+                if (relation == "lives_on" or a[0] != b[0]) and directed.get((relation, b, a), 0) > count]
+    for key in minority:
+        del directed[key]
+    log(f"Directions: {swapped:,} swapped, {dropped:,} impossible, {len(minority):,} contradicted by more records")
+
+    pairs: dict[tuple[int, str, int], list] = {}     # (taxon, relation, partner) -> [kingdoms, records]
+    backward = dict(RELATIONS.values())
+    for (forward, a, b), count in directed.items():
+        for (me, rel, other) in ((a, forward, b), (b, backward[forward], a)):
+            pairs[(me[1], rel, other[1])] = [me[0], other[0], other[2], count]
     by_taxon: dict[tuple[int, str], list] = defaultdict(list)
     for (tid, rel, partner), (kingdom, partner_kingdom, observations, records) in pairs.items():
         by_taxon[(tid, rel)].append((records, observations, partner, partner_kingdom, kingdom))
