@@ -190,7 +190,7 @@ struct AnimalDetailView: View {
     // MARK: Sections
 
     /// Height of the window's top safe area (status bar, Dynamic Island), which the page ignores.
-    private static var statusBarInset: CGFloat {
+    static var statusBarInset: CGFloat {
         let windows = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows)

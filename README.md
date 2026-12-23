@@ -90,6 +90,9 @@ base for a safari and wildlife app.
   photos and notes offline, with or without choosing an animal. Open **Unidentified
   Sightings** in the life list to identify it later using the bundled catalog. Backups
   include these sightings and their photos.
+- **Profile.** The person button in the life list opens a page about you, laid out like an animal page:
+  your photos, a scientific name after your favourite group, facts (life list size, habitat, home range,
+  active days, months), a map of your sightings and a not entirely serious description.
 - **Home screen widget.** Shows how many animals of the selected region you have seen
   (small, medium and lock screen sizes); the medium size adds photos of the latest animals.
   The app writes the widget's data into a shared App Group container.
@@ -272,6 +275,11 @@ signed build and tap a shared link from Messages or Notes. This flag is independ
 
 ## To do
 
+- [ ] **Put Animal Guide in the share sheet's row of apps** (see [Share extension](#share-extension-one-time-setup)):
+  - [ ] Register the App ID `com.mowolf.AnimalGuide.Share` with **App Groups** in the Apple Developer portal.
+  - [ ] Open the new ID, **App Groups → Configure**, and assign `group.com.mowolf.AnimalGuide`.
+  - [ ] Last, set the Actions variable `APP_SHARE_EXTENSION=enabled` and run the TestFlight workflow. Then share
+        a photo from Photos to Animal Guide and check that it opens in Identify Photo.
 - [ ] **Open shared links directly in the app** (today they open the web page, whose button opens the app):
   - [ ] Create a public `mowolf/mowolf.github.io` repository with GitHub Pages enabled, and add
         `.nojekyll` and `.well-known/apple-app-site-association` (copied from the deployed

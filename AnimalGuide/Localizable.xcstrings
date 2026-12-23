@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ across": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ weit"
+          }
+        }
+      }
+    },
     "%@ downloaded": {
       "localizations": {
         "de": {
@@ -501,6 +511,46 @@
         }
       }
     },
+    "%lld photos": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photo"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photos"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Foto"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Fotos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld plants": {
       "localizations": {
         "en": {
@@ -837,6 +887,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allesfresser"
+          }
+        }
+      }
+    },
+    "A generalist that stops for anything that crawls, flies or grows.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Generalist, der für alles stehen bleibt, was krabbelt, fliegt oder wächst."
+          }
+        }
+      }
+    },
+    "A specialist, drawn to one group above all: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Spezialist mit einer klaren Vorliebe: %@."
           }
         }
       }
@@ -1675,6 +1745,16 @@
         }
       }
     },
+    "Best Day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bester Tag"
+          }
+        }
+      }
+    },
     "Best Match": {
       "localizations": {
         "de": {
@@ -1971,6 +2051,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kann stechen"
+          }
+        }
+      }
+    },
+    "Can turn up outdoors on any day of the week.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kann an jedem Wochentag im Freien auftauchen."
           }
         }
       }
@@ -2318,6 +2408,16 @@
         }
       }
     },
+    "Collects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sammelt"
+          }
+        }
+      }
+    },
     "Colour": {
       "localizations": {
         "de": {
@@ -2554,6 +2654,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vom Aussterben bedroht"
+          }
+        }
+      }
+    },
+    "Crosses borders now and then": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überquert ab und zu Grenzen"
           }
         }
       }
@@ -3087,6 +3197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen bearbeiten"
           }
         }
       }
@@ -3962,6 +4082,56 @@
         }
       }
     },
+    "Harmless when approached slowly, and easily distracted by rustling leaves.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harmlos, wenn man sich langsam nähert, und leicht abzulenken durch raschelndes Laub."
+          }
+        }
+      }
+    },
+    "Has met %lld threatened species.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Has met %lld threatened species."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Has met %lld threatened species."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ist %lld bedrohten Art begegnet."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ist %lld bedrohten Arten begegnet."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Head and body": {
       "localizations": {
         "de": {
@@ -4008,6 +4178,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hält Winterschlaf oder fällt in Starre"
+          }
+        }
+      }
+    },
+    "Hibernation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winterschlaf"
           }
         }
       }
@@ -4118,6 +4298,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kolibri"
+          }
+        }
+      }
+    },
+    "Hunted with eyes and camera only.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur mit Augen und Kamera gejagt."
           }
         }
       }
@@ -4382,6 +4572,56 @@
         }
       }
     },
+    "It covers long distances to find new species.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legt weite Strecken zurück, um neue Arten zu finden."
+          }
+        }
+      }
+    },
+    "It is easily recognized by the camera in front of its face.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leicht zu erkennen an der Kamera vor dem Gesicht."
+          }
+        }
+      }
+    },
+    "It is loyal to its home country.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleibt seinem Heimatland treu."
+          }
+        }
+      }
+    },
+    "It leaves its home range now and then to look for new species.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlässt ab und zu sein Revier, um neue Arten zu suchen."
+          }
+        }
+      }
+    },
+    "It would rather watch than take photos.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schaut lieber zu, als Fotos zu machen."
+          }
+        }
+      }
+    },
     "Its recorded sightings will be deleted too.": {
       "localizations": {
         "de": {
@@ -4432,6 +4672,16 @@
         }
       }
     },
+    "Keeps coming back to one species: %@, with %lld sightings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kehrt immer wieder zu einer Art zurück: %1$@, mit %2$lld Sichtungen."
+          }
+        }
+      }
+    },
     "Kingfisher": {
       "localizations": {
         "de": {
@@ -4472,12 +4722,62 @@
         }
       }
     },
+    "Largest animal seen: %@ (%@). Smallest: %@ (%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größtes gesehenes Tier: %1$@ (%2$@). Kleinstes: %3$@ (%4$@)."
+          }
+        }
+      }
+    },
     "Last Added": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zuletzt hinzugefügt"
+          }
+        }
+      }
+    },
+    "Last seen outdoors %lld days ago.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Last seen outdoors yesterday."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Last seen outdoors %lld days ago."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Gestern zuletzt im Freien gesehen."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zuletzt vor %lld Tagen im Freien gesehen."
+                }
+              }
+            }
           }
         }
       }
@@ -4672,6 +4972,16 @@
         }
       }
     },
+    "Little is known about this species. It has not been seen watching animals or plants yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über diese Art ist wenig bekannt. Sie wurde noch nie beim Beobachten von Tieren oder Pflanzen gesehen."
+          }
+        }
+      }
+    },
     "Lives": {
       "localizations": {
         "de": {
@@ -4778,6 +5088,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ortsfilter verwenden dieselben Verbreitungsgebiete wie die Tierbestimmung."
+          }
+        }
+      }
+    },
+    "Long-distance migrant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langstreckenzieher"
           }
         }
       }
@@ -5101,6 +5421,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Am ähnlichsten"
+          }
+        }
+      }
+    },
+    "Most often on %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am häufigsten am %@"
           }
         }
       }
@@ -5849,6 +6179,16 @@
         }
       }
     },
+    "Observed since %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beobachtet seit %@"
+          }
+        }
+      }
+    },
     "Oceania": {
       "localizations": {
         "de": {
@@ -5960,12 +6300,42 @@
         }
       }
     },
+    "On any day of the week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An jedem Wochentag"
+          }
+        }
+      }
+    },
     "On the ground": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Am Boden"
+          }
+        }
+      }
+    },
+    "On weekdays": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter der Woche"
+          }
+        }
+      }
+    },
+    "On weekends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Wochenende"
           }
         }
       }
@@ -6711,6 +7081,26 @@
         }
       }
     },
+    "Prey": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beute"
+          }
+        }
+      }
+    },
+    "Profile": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
+          }
+        }
+      }
+    },
     "Psychoactive": {
       "localizations": {
         "de": {
@@ -6911,6 +7301,16 @@
         }
       }
     },
+    "Record sightings with a date to find out more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfasse Sichtungen mit Datum, um mehr zu erfahren."
+          }
+        }
+      }
+    },
     "Recordings: Animal Sound Archive, Museum für Naturkunde Berlin (licence per recording)": {
       "localizations": {
         "de": {
@@ -6947,6 +7347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rot"
+          }
+        }
+      }
+    },
+    "Red List of Observers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rote Liste der Beobachter"
           }
         }
       }
@@ -7477,6 +7887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesehen am"
+          }
+        }
+      }
+    },
+    "Seen outdoors today.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute im Freien gesehen."
           }
         }
       }
@@ -8182,6 +8602,16 @@
         }
       }
     },
+    "Slips out during the week, when the trails are quiet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schleicht unter der Woche hinaus, wenn die Wege leer sind."
+          }
+        }
+      }
+    },
     "Small": {
       "localizations": {
         "de": {
@@ -8343,6 +8773,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spatz oder kleiner"
+          }
+        }
+      }
+    },
+    "Spends the week in its burrow and comes out on weekends.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbringt die Woche im Bau und kommt am Wochenende heraus."
           }
         }
       }
@@ -8513,6 +8953,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vorschläge können falsch sein. Prüfe die Artseite, bevor du eine Sichtung hinzufügst."
+          }
+        }
+      }
+    },
+    "Survived %lld species that sting, bite or are poisonous.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Survived %lld species that stings, bites or is poisonous."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Survived %lld species that sting, bite or are poisonous."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Hat %lld Art überlebt, die sticht, beißt oder giftig ist."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Hat %lld Arten überlebt, die stechen, beißen oder giftig sind."
+                }
+              }
+            }
           }
         }
       }
@@ -9470,6 +9950,16 @@
         }
       }
     },
+    "Where you recorded sightings with a location.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo du Sichtungen mit Ort erfasst hast."
+          }
+        }
+      }
+    },
     "Where you saw it": {
       "localizations": {
         "de": {
@@ -9640,6 +10130,16 @@
         }
       }
     },
+    "You": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du"
+          }
+        }
+      }
+    },
     "You can also import iNaturalist and eBird observation CSVs.": {
       "localizations": {
         "de": {
@@ -9716,6 +10216,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Liste"
+          }
+        }
+      }
+    },
+    "Your Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Name"
           }
         }
       }
@@ -9936,6 +10446,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "unter der Erde"
+          }
+        }
+      }
+    },
+    "without a sighting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ohne Sichtung"
           }
         }
       }

@@ -169,8 +169,11 @@ struct AnimalTraitsSection: View {
             }
             if !traits.biomes.isEmpty {
                 fact("Biomes in Its Range", systemImage: "globe.europe.africa") {
-                    BiomeBar(shares: traits.biomes)
-                        .padding(.top, 2)
+                    ShareBar(shares: traits.biomes.map {
+                        .init(id: $0.biome.rawValue, title: $0.biome.title, color: $0.biome.color,
+                              percent: $0.percent, showsPercent: $0.biome.isMeasured)
+                    })
+                    .padding(.top, 2)
                 }
             }
             if !traits.notes.isEmpty {
@@ -212,21 +215,7 @@ struct AnimalTraitsSection: View {
 
     private func fact<Content: View>(_ title: LocalizedStringKey, systemImage: String,
                                      @ViewBuilder content: () -> Content) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Image(systemName: systemImage)
-                .font(.caption)
-                .foregroundStyle(animal.group.color)
-                .frame(width: 16)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 1) { content() }
-                    .font(.subheadline)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .combine)
+        FactView(title: title, systemImage: systemImage, color: animal.group.color, content: content)
     }
 
     // MARK: Text
@@ -385,48 +374,6 @@ struct AnimalTraitsSection: View {
         }
         return measurement.formatted(.measurement(width: .abbreviated, usage: .asProvided,
                                                   numberFormatStyle: .number.precision(.significantDigits(1...3))))
-    }
-}
-
-/// Stacked bar of the biomes in a range with a legend.
-private struct BiomeBar: View {
-    let shares: [BiomeShare]
-
-    private var shown: [BiomeShare] { Array(shares.prefix(5)) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            GeometryReader { proxy in
-                let total = max(1, shown.map(\.percent).reduce(0, +))
-                HStack(spacing: 2) {
-                    ForEach(shown, id: \.biome) { share in
-                        Rectangle()
-                            .fill(share.biome.color)
-                            .frame(width: max(2, (proxy.size.width - CGFloat(shown.count - 1) * 2)
-                                              * CGFloat(share.percent) / CGFloat(total)))
-                    }
-                }
-                .clipShape(.capsule)
-            }
-            .frame(height: 10)
-            .accessibilityHidden(true)
-
-            FlowLayout(spacing: 10) {
-                ForEach(shown, id: \.biome) { share in
-                    HStack(spacing: 4) {
-                        Circle().fill(share.biome.color).frame(width: 8, height: 8)
-                        Text(share.biome.title)
-                        if share.biome.isMeasured {
-                            Text(share.percent, format: .percent)
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
-                        }
-                    }
-                    .font(.caption)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        }
     }
 }
 

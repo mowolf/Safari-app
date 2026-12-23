@@ -290,8 +290,14 @@ struct LifeListView: View {
             .navigationDestination(for: AnimalTag.self) { tag in
                 TagDetailView(tag: tag)
             }
+            .navigationDestination(for: UserProfileRoute.self) { _ in
+                UserProfileView()
+            }
             .regionDestinations() // related and similar animals from animal pages
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Profile", systemImage: "person.crop.circle") { path.append(UserProfileRoute()) }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     ListLayoutButton()
                 }

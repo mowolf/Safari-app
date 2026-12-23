@@ -225,21 +225,7 @@ struct PlantTraitsSection: View {
 
     private func fact<Content: View>(_ title: LocalizedStringKey, systemImage: String,
                                      @ViewBuilder content: () -> Content) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Image(systemName: systemImage)
-                .font(.caption)
-                .foregroundStyle(animal.group.color)
-                .frame(width: 16)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 1) { content() }
-                    .font(.subheadline)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .combine)
+        FactView(title: title, systemImage: systemImage, color: animal.group.color, content: content)
     }
 
     // MARK: Sources
@@ -280,7 +266,7 @@ private extension NativeStatus {
 }
 
 /// Twelve bars, January first, each as high as the month's share of the peak.
-private struct MonthStrip: View {
+struct MonthStrip: View {
     let values: [Int]
     let color: Color
 
