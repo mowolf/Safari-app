@@ -12,7 +12,8 @@ struct KingdomSwitchTests {
     final class App {
         var kingdom = Kingdom.animals
         var catalog: RegionCatalog?
-        @ObservationIgnored var pageUpdates = 0
+        @ObservationIgnored let library = AnimalLibrary()
+        @ObservationIgnored var isPageShown = false
     }
 
     /// Like the species lists, it can't do without a catalog.
@@ -21,8 +22,9 @@ struct KingdomSwitchTests {
         @Environment(RegionCatalog.self) private var catalog
 
         var body: some View {
-            let _ = app.pageUpdates += 1
             Text(catalog.displayName)
+                .onAppear { app.isPageShown = true }
+                .onDisappear { app.isPageShown = false }
         }
     }
 
@@ -33,7 +35,7 @@ struct KingdomSwitchTests {
             Page(app: app)
                 .inKingdom(.animals, requiresCatalog: true)
                 .environment(\.kingdom, app.kingdom)
-                .environment(AnimalLibrary())
+                .environment(app.library)
                 .environment(app.catalog)
         }
     }
@@ -50,18 +52,17 @@ struct KingdomSwitchTests {
         defer { window.isHidden = true }
 
         try await Task.sleep(for: .milliseconds(300))
-        let first = app.pageUpdates
-        #expect(first > 0)
+        #expect(app.isPageShown)
 
-        // Without the guard this stops the app with "No Observable object of type RegionCatalog".
+        // The page is still updated once before it goes. Without the guard this stops the app with "No Observable object of type RegionCatalog".
         app.kingdom = .plants
         app.catalog = nil
         try await Task.sleep(for: .milliseconds(300))
-        #expect(app.pageUpdates == first)
+        #expect(!app.isPageShown)
 
         app.kingdom = .animals
         app.catalog = RegionCatalog(regions: [kenya])
         try await Task.sleep(for: .milliseconds(300))
-        #expect(app.pageUpdates > first)
+        #expect(app.isPageShown)
     }
 }
