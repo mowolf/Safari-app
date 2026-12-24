@@ -43,7 +43,10 @@ jobs:
       - name: Take screenshots
         timeout-minutes: 25
         run: |
-          appstore/screenshots/watch.sh appstore/screenshots/recordings &
+          # Its output goes to a file: a background process holding the log would keep the step open.
+          mkdir -p appstore/screenshots/recordings
+          appstore/screenshots/watch.sh appstore/screenshots/recordings > appstore/screenshots/recordings/memory.log 2>&1 &
+          trap "kill $!" EXIT
           STEPS=shots appstore/screenshots/take.sh $DEVICES
 
       - uses: actions/upload-artifact@v4
