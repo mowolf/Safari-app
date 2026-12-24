@@ -38,6 +38,17 @@ shot() { # shot <udid> <lang> <file> <wait> [launch arguments]
 STEPS=${STEPS:-build boot shots}
 does() { [[ " $STEPS " == *" $1 "* ]]; }
 
+# Waits, for at most 12 minutes, until the machine has done the work of the simulator's first start.
+settle() {
+    local load i
+    for i in $(seq 1 48); do
+        load=$(sysctl -n vm.loadavg | awk '{ print int($2) }')
+        [ $((i % 4)) != 1 ] || echo "$(date +%T) load $load"
+        [ "$load" -ge 12 ] || return 0
+        sleep 15
+    done
+}
+
 failed=0
 [ $# -gt 0 ] || set -- iphone ipad
 for device in "$@"; do
@@ -55,12 +66,17 @@ for device in "$@"; do
     fi
     if does boot; then
     echo "$(date +%T) $device: start the simulator"
-    limit 120 xcrun simctl boot "$udid" 2>/dev/null || true
+    # Without widgets, indexing and the like, which can overload a small machine after the first start.
+    limit 120 xcrun simctl boot "$udid" --disabledJob=com.apple.chronod --disabledJob=com.apple.searchd \
+        --disabledJob=com.apple.spotlightknowledged --disabledJob=com.apple.suggestd \
+        --disabledJob=com.apple.photoanalysisd --disabledJob=com.apple.mediaanalysisd \
+        --disabledJob=com.apple.assistantd || limit 120 xcrun simctl boot "$udid" 2>/dev/null || true
     limit 600 xcrun simctl bootstatus "$udid"
     limit 60 xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
         --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
     echo "$(date +%T) $device: install"
     limit 600 xcrun simctl install "$udid" "$DD/Build/Products/Debug-iphonesimulator/AnimalGuide.app"
+    settle
     fi
     does shots || continue
     for lang in ${LANGS:-en de}; do

@@ -19,7 +19,7 @@ jobs:
   screenshots:
     name: Take screenshots
     runs-on: xcode-27  # GitHub image with Xcode 27 on macOS 27
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       DEVICES: ${{ inputs.devices }}
       LANGS: ${{ inputs.langs }}
@@ -37,7 +37,7 @@ jobs:
         run: STEPS=build appstore/screenshots/take.sh $DEVICES
 
       - name: Start the simulators
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: STEPS=boot appstore/screenshots/take.sh $DEVICES
 
       # A few screens at a time, each group saved at once: a frozen machine saves nothing more.
