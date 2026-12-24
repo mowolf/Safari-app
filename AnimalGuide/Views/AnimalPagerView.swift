@@ -56,6 +56,7 @@ struct AnimalPagerView: View {
     @State private var position: Int?
     /// The animal on screen, for the toolbar (pages loaded by id fill it in).
     @State private var loadedAnimal: Animal?
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     init(page: AnimalPage) {
         sequence = page.sequence
@@ -64,6 +65,11 @@ struct AnimalPagerView: View {
     }
 
     private var currentIndex: Int { position ?? 0 }
+
+    private func step(_ offset: Int) {
+        guard sequence.entries.indices.contains(currentIndex + offset) else { return }
+        withAnimation { position = currentIndex + offset }
+    }
 
     private var currentAnimal: Animal? {
         guard sequence.entries.indices.contains(currentIndex) else { return nil }
@@ -94,6 +100,17 @@ struct AnimalPagerView: View {
             }
         }
         .toolbar {
+            // A mouse can't swipe: buttons, and the arrow keys.
+            if sizeClass == .regular && sequence.entries.count > 1 {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Previous Species", systemImage: "chevron.left") { step(-1) }
+                        .keyboardShortcut(.leftArrow, modifiers: [])
+                        .disabled(currentIndex == 0)
+                    Button("Next Species", systemImage: "chevron.right") { step(1) }
+                        .keyboardShortcut(.rightArrow, modifiers: [])
+                        .disabled(currentIndex >= sequence.entries.count - 1)
+                }
+            }
             if let currentAnimal {
                 ToolbarItem(placement: .topBarTrailing) {
                     AnimalCopyNameButton(animal: currentAnimal)
@@ -151,6 +168,9 @@ struct AnimalActionBar: View {
             }
         }
         .padding(.horizontal, 20)
+        // Within reach of each other in a wide window.
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
         // Sit close to the home indicator, like a tab bar.
         .padding(.bottom, -14)
         .id(animal.id)

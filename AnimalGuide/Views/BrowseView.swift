@@ -190,14 +190,12 @@ struct BrowseView: View {
         }
         return Group {
             Section(kingdom.key("Animal Groups", "Plant Groups")) {
-                ForEach(AnimalGroup.allCases.filter { count[$0] != nil }) { group in
-                    NavigationLink(value: BrowseNode(group: group)) {
-                        TaxonNodeRow(title: group.title,
-                                     subtitle: nil,
-                                     icon: .group(group, photoID: firstID[group]),
-                                     count: count[group, default: 0],
-                                     seenCount: seenCount[group, default: 0])
-                    }
+                nodeRows(AnimalGroup.allCases.filter { count[$0] != nil }) { BrowseNode(group: $0) } label: { group in
+                    TaxonNodeRow(title: group.title,
+                                 subtitle: nil,
+                                 icon: .group(group, photoID: firstID[group]),
+                                 count: count[group, default: 0],
+                                 seenCount: seenCount[group, default: 0])
                 }
             }
             // Growth forms cut across the groups: oaks are flowering plants, pines conifers.
@@ -219,17 +217,28 @@ struct BrowseView: View {
 
     private func levelSection(_ level: BrowseNode.Level, seen: Set<Int>) -> some View {
         Section(level.rank.pluralTitle) {
-            ForEach(level.children) { child in
+            nodeRows(level.children) { node.child(rank: level.rank, value: $0.value) } label: { child in
                 let taxon = library.higherTaxon(level.rank, child.value)
-                NavigationLink(value: node.child(rank: level.rank, value: child.value)) {
-                    TaxonNodeRow(title: taxon?.displayName ?? child.value ?? String(localized: "Unclassified"),
-                                 subtitle: taxon?.commonName != nil ? taxon?.scientificName : nil,
-                                 icon: .taxon(child.animals.first?.id ?? taxon?.id,
-                                              node.group ?? child.animals.first?.group ?? .other),
-                                 count: child.animals.count,
-                                 seenCount: child.animals.lazy.filter { seen.contains($0.id) }.count)
-                }
+                TaxonNodeRow(title: taxon?.displayName ?? child.value ?? String(localized: "Unclassified"),
+                             subtitle: taxon?.commonName != nil ? taxon?.scientificName : nil,
+                             icon: .taxon(child.animals.first?.id ?? taxon?.id,
+                                          node.group ?? child.animals.first?.group ?? .other),
+                             count: child.animals.count,
+                             seenCount: child.animals.lazy.filter { seen.contains($0.id) }.count)
             }
+        }
+    }
+
+    /// Rows that open a node, or tiles side by side in a wide window.
+    private func nodeRows<Item: Identifiable>(_ items: [Item], node: @escaping (Item) -> BrowseNode,
+                                              @ViewBuilder label: @escaping (Item) -> some View) -> some View {
+        AdaptiveRows(items: items) { item in
+            label(item)
+                .padding(12)
+                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+                .opensInStack(node(item))
+        } row: { item in
+            NavigationLink(value: node(item)) { label(item) }
         }
     }
 }

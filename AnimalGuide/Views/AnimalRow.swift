@@ -109,7 +109,12 @@ extension View {
         swipeActions(edge: .leading, allowsFullSwipe: true) {
             SeenToggleButton(isSeen: isSeen, action: toggle)
         }
-        .contextMenu {
+        .seenMenu(for: animal, isSeen: isSeen, toggle: toggle)
+    }
+
+    /// The context menu of `seenActions` alone, for cards in a grid (which have no swipe actions).
+    func seenMenu(for animal: Animal, isSeen: Bool, toggle: @escaping () -> Void) -> some View {
+        contextMenu {
             StopSoundMenuButton(taxonID: animal.id)
             SeenToggleButton(isSeen: isSeen, action: toggle)
             WishlistToggleButton(animal: animal)

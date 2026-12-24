@@ -7,11 +7,16 @@ enum ListLayout: String {
     case list, cards
 
     static let storageKey = "listLayout"
+
+    /// Until the user chooses: cards on iPad and Mac, where they form a grid, rows on iPhone.
+    @MainActor static var standard: ListLayout {
+        UIDevice.current.userInterfaceIdiom == .pad ? .cards : .list
+    }
 }
 
 /// Toolbar button that switches every animal list between rows and cards.
 struct ListLayoutButton: View {
-    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
+    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.standard
 
     var body: some View {
         Button(layout == .list ? LocalizedStringKey("Show as Cards") : LocalizedStringKey("Show as List"),

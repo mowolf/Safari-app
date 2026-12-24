@@ -46,7 +46,7 @@ struct AnimalListView: View {
     @AppStorage("hideSeen") private var hideSeen = false
     @AppStorage("onlyNamed") private var onlyNamed = false
     @AppStorage("listSortOrder") private var sortOrder = SortOrder.mostObserved
-    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
+    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.standard
 
     /// Lists this long get an A–Z index when sorted by name.
     private static let indexThreshold = 40
@@ -282,19 +282,31 @@ struct AnimalListView: View {
 
 
 
+    private func card(_ animal: Animal, isSeen: Bool, tags: [AnimalTag]) -> some View {
+        AnimalCard(animal: animal,
+                   isSeen: isSeen,
+                   showsGroup: node.group == nil,
+                   isEndemic: catalog.isEndemic(animal),
+                   tags: tags)
+    }
+
     private func rows(_ animals: [Animal], tagsByTaxon: [Int: [AnimalTag]],
                       sequence: AnimalSequence) -> some View {
-        ForEach(animals) { animal in
+        AdaptiveRows(items: animals, usesGrid: layout == .cards) { animal in
+            SeenReader(taxonID: animal.id) { isSeen in
+                card(animal, isSeen: isSeen, tags: tagsByTaxon[animal.id] ?? [])
+                    .opensInStack(AnimalPage(sequence: sequence, taxonID: animal.id))
+                    .seenMenu(for: animal, isSeen: isSeen) {
+                        modelContext.toggleSeen(animal) { pendingUnmark = $0 }
+                    }
+            }
+        } row: { animal in
             let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
             let page = AnimalPage(sequence: sequence, taxonID: animal.id)
             let animalTags = tagsByTaxon[animal.id] ?? []
             SeenReader(taxonID: animal.id) { isSeen in
                 if layout == .cards {
-                    AnimalCard(animal: animal,
-                               isSeen: isSeen,
-                               showsGroup: node.group == nil,
-                               isEndemic: catalog.isEndemic(animal),
-                               tags: animalTags)
+                    card(animal, isSeen: isSeen, tags: animalTags)
                         .animalCardRow(value: page)
                         .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
                 } else {

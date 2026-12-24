@@ -43,6 +43,7 @@ struct AnimalDetailView: View {
     @State private var nameVariants: [String: [String]] = [:]
     @State private var isShowingOtherNames = false
     @AppStorage("showsTaxonomy") private var showsTaxonomy = false
+    @State private var pageWidth: CGFloat = 0
     #if SCREENSHOTS
     @State private var screenshotScroll = ScrollPosition()
     @State private var screenshotSectionY: CGFloat?
@@ -57,42 +58,64 @@ struct AnimalDetailView: View {
 
     private var seenRecord: SeenAnimal? { seenRecords.first }
 
+    private var isTwoColumn: Bool { WideLayout.hasTwoColumns(width: pageWidth) }
+
+    /// Below each other, or side by side on a wide page. One layout, so resizing the window
+    /// keeps what is open.
+    private var columnsLayout: AnyLayout {
+        isTwoColumn ? AnyLayout(HStackLayout(alignment: .top, spacing: 28))
+                    : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+    }
+
+    /// What the animal is: names, features, food web.
+    @ViewBuilder
+    private var factsColumn: some View {
+        header
+            .screenshotScrollTarget("facts")
+        if let traits, !traits.isEmpty {
+            AnimalTraitsSection(animal: animal, traits: traits)
+        }
+        if PlantTraitsSection.hasContent(traits: plantTraits, statuses: nativeStatuses, season: season) {
+            PlantTraitsSection(animal: animal, traits: plantTraits, statuses: nativeStatuses, season: season)
+        }
+        if !interactions.isEmpty {
+            InteractionsSection(animal: animal, interactions: interactions)
+        }
+    }
+
+    /// The user's sightings, where it lives, sounds and further reading.
+    @ViewBuilder
+    private var placesColumn: some View {
+        AnimalTagsRow(animal: animal)
+        sightingsCard
+            .screenshotScrollTarget("range")
+        if let range {
+            RangeMapCard(animal: animal, range: range, countryCount: countries.count)
+        }
+        if !countries.isEmpty {
+            distribution
+        }
+        if let sounds, soundsTaxonID == animal.id, !sounds.playable.isEmpty {
+            AnimalSoundsSection(taxonID: animal.id, sounds: sounds)
+                .id(animal.id)
+                .transition(.opacity)
+        }
+        about
+        taxonomy
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 hero
 
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                        .screenshotScrollTarget("facts")
-                    if let traits, !traits.isEmpty {
-                        AnimalTraitsSection(animal: animal, traits: traits)
-                    }
-                    if PlantTraitsSection.hasContent(traits: plantTraits, statuses: nativeStatuses, season: season) {
-                        PlantTraitsSection(animal: animal, traits: plantTraits, statuses: nativeStatuses, season: season)
-                    }
-                    if !interactions.isEmpty {
-                        InteractionsSection(animal: animal, interactions: interactions)
-                    }
-                    AnimalTagsRow(animal: animal)
-                    sightingsCard
-                        .screenshotScrollTarget("range")
-                    if let range {
-                        RangeMapCard(animal: animal, range: range, countryCount: countries.count)
-                    }
-                    if !countries.isEmpty {
-                        distribution
-                    }
-                    if let sounds, soundsTaxonID == animal.id, !sounds.playable.isEmpty {
-                        AnimalSoundsSection(taxonID: animal.id, sounds: sounds)
-                            .id(animal.id)
-                            .transition(.opacity)
-                    }
-                    about
-                    taxonomy
+                columnsLayout {
+                    VStack(alignment: .leading, spacing: 16) { factsColumn }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 16) { placesColumn }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.horizontal)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, isTwoColumn ? 24 : 16)
             }
             .padding(.bottom, 32)
             #if SCREENSHOTS
@@ -108,6 +131,7 @@ struct AnimalDetailView: View {
             if let screenshotSectionY { screenshotScroll.scrollTo(y: screenshotSectionY - 110) }
         }
         #endif
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
         .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
@@ -204,7 +228,7 @@ struct AnimalDetailView: View {
         let topInset = max(0, Self.statusBarInset - 10)
         return HeroPhotoStrip(taxonID: animal.id, group: animal.group, photos: heroPhotos, selection: $heroIndex)
             .frame(maxWidth: .infinity)
-            .frame(height: 300)
+            .frame(height: WideLayout.heroHeight(width: pageWidth))
             .clipped()
             .contentShape(.rect)
             .onTapGesture {

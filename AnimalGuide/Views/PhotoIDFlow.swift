@@ -129,9 +129,10 @@ struct PhotoIDSpeciesView: View {
     @Environment(\.catalogLibraries) private var libraries
     @State private var chosenAnimal: Animal?
     @State private var didSave = false
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             AnimalLoaderView(taxonID: taxonID)
                 .inKingdom(kingdom)
                 .regionDestinations()
@@ -141,6 +142,7 @@ struct PhotoIDSpeciesView: View {
                     }
                 }
         }
+        .providesCardGrid(path: $path)
         // On the stack, so that every page pushed later has it too.
         .environment(\.photoIDFlow, PhotoIDFlow(
             photo: photo, suggestions: suggestions, catalogs: catalogs, choose: { chosenAnimal = $0 }))

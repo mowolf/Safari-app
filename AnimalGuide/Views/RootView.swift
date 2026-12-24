@@ -43,7 +43,7 @@ struct RootView: View {
     @State private var bottomSafeArea: CGFloat = 0
 
     /// Plants have no features to filter by yet.
-    private var featureFilter: (() -> Void)? {
+    private var featureFilter: (@MainActor () -> Void)? {
         kingdom == .animals ? { chooseIdentifyFeatures() } : nil
     }
 
@@ -118,6 +118,18 @@ struct RootView: View {
                 .task(id: pendingAnimalLink) { openPendingAnimal() }
                 .task(id: PendingPhotoKey(photo: pendingPhoto?.id, isAddingSighting: isAddingSighting)) {
                     await openPendingPhoto()
+                }
+                .focusedSceneValue(\.appActions, AppActions(
+                    explore: { selectedTab = .explore },
+                    lifeList: { selectedTab = .lifeList },
+                    addSighting: { isAddingSighting = true },
+                    identifyPhoto: { isPickingIdentifyPhoto = true },
+                    filterByFeatures: featureFilter))
+                // A photo dragged here from Photos, Files or Finder.
+                .dropDestination(for: DroppedPhoto.self) { photos, _ in
+                    guard let dropped = photos.first else { return false }
+                    pendingPhoto = dropped.photo
+                    return true
                 }
                 .environment(catalog)
                 .providesSeenStore(seenStore)
@@ -221,9 +233,10 @@ struct RootView: View {
 private struct LinkedAnimalView: View {
     let link: AnimalLink
     @Environment(\.dismiss) private var dismiss
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             AnimalLoaderView(taxonID: link.taxonID)
                 .regionDestinations()
                 .toolbar {
@@ -232,6 +245,7 @@ private struct LinkedAnimalView: View {
                     }
                 }
         }
+        .providesCardGrid(path: $path)
     }
 }
 
@@ -387,6 +401,8 @@ private struct IdentifyToolSheets: ViewModifier {
     @Binding var tool: IdentifyTool?
     @Binding var isPickingPhoto: Bool
     let catalog: RegionCatalog?
+    /// The features card's pages.
+    @State private var path = NavigationPath()
 
     func body(content: Content) -> some View {
         content
@@ -399,9 +415,10 @@ private struct IdentifyToolSheets: ViewModifier {
                 switch tool {
                 case .photo(let photo):
                     PhotoIdentifyView(photo: photo)
+                        .presentationSizing(.page)
                 case .features:
                     if let catalog {
-                        NavigationStack {
+                        NavigationStack(path: $path) {
                             finder
                                 .toolbar {
                                     ToolbarItem(placement: .cancellationAction) {
@@ -409,7 +426,10 @@ private struct IdentifyToolSheets: ViewModifier {
                                     }
                                 }
                         }
+                        .providesCardGrid(path: $path)
                         .environment(catalog)
+                        .presentationSizing(.page)
+                        .onDisappear { path = NavigationPath() }
                     }
                 }
             }

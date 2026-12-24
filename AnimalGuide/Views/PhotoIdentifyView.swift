@@ -39,6 +39,7 @@ struct PhotoIdentifyView: View {
     /// The suggestion whose species page is open, as a card of its own.
     @State private var openedResult: PhotoIdentification.Result?
     @State private var comparedAnimal: Animal?
+    @State private var isWide = false
     /// The species of the photo's country, kept while suggestions are opened and closed.
     @State private var catalogs = PhotoIDCatalogs()
     /// The animal of a sighting just added, shown in the life list once the editor closes.
@@ -69,6 +70,11 @@ struct PhotoIdentifyView: View {
         shownResults.compactMap { animals[$0.taxonID] }
     }
 
+    /// The photo above its suggestions, or beside them in a wide window.
+    private var layout: AnyLayout {
+        isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 0)) : AnyLayout(VStackLayout(spacing: 8))
+    }
+
     private struct Request: Equatable {
         let photo: Data?
         let context: PhotoIdentification.Context
@@ -76,22 +82,28 @@ struct PhotoIdentifyView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 8) {
+            ZStack {
                 if let image {
                     // Stays in view for reference; only the suggestions scroll.
-                    photoHeader(image)
-                    if photo != nil {
-                        contextBar
-                        List { resultsSection }
-                            .listStyle(.insetGrouped)
-                            .contentMargins(.top, 0, for: .scrollContent)
-                    } else {
-                        Spacer()
+                    layout {
+                        VStack(spacing: 8) {
+                            photoHeader(image)
+                            if photo != nil { contextBar }
+                            if isWide { Spacer(minLength: 0) }
+                        }
+                        if photo != nil {
+                            List { resultsSection }
+                                .listStyle(.insetGrouped)
+                                .contentMargins(.top, 0, for: .scrollContent)
+                        } else {
+                            Spacer(minLength: 0)
+                        }
                     }
                 } else {
                     Form { choosePhotoSection }
                 }
             }
+            .onGeometryChange(for: Bool.self) { $0.size.width >= 680 } action: { isWide = $0 }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Identify Photo")
             .navigationBarTitleDisplayMode(.inline)
@@ -157,7 +169,7 @@ struct PhotoIdentifyView: View {
             .resizable()
             .scaledToFit()
             .clipShape(.rect(cornerRadius: 12))
-            .frame(maxWidth: .infinity, maxHeight: 220)
+            .frame(maxWidth: .infinity, maxHeight: isWide ? .infinity : 220)
             .overlay {
                 if isLoadingPhoto { ProgressView() }
             }

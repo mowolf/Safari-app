@@ -71,6 +71,7 @@ private struct RegionExploreView: View {
                 .regionDestinations()
                 .scrollsToTopOnReselect(path: $path)
         }
+        .providesCardGrid(path: $path)
     }
 }
 

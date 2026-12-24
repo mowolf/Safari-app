@@ -291,7 +291,7 @@ struct AnimalFinderResultsView: View {
     @Environment(SeenStore.self) private var seenStore
     @Query private var tags: [AnimalTag]
     @State private var pendingUnmark: Animal?
-    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
+    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.standard
     // Shared with the species lists.
     @AppStorage("hideSeen") private var hideSeen = false
     @AppStorage("onlyNamed") private var onlyNamed = false
@@ -492,23 +492,36 @@ struct AnimalFinderResultsView: View {
             : String(localized: "\(confirmed.count) best matches")
     }
 
+    private func card(_ animal: Animal, isSeen: Bool, tags: [AnimalTag]) -> some View {
+        AnimalCard(taxonID: animal.id, group: animal.group, title: animal.displayName,
+                   subtitle: animal.hasCommonName ? animal.scientificName : nil,
+                   isSeen: isSeen, animal: animal) {
+            AnimalCardDetails(animal: animal, showsGroup: criteria.group == nil,
+                              isEndemic: catalog.isEndemic(animal), tags: tags)
+            if let traits = catalog.traits[animal.id] {
+                TraitSummaryLine(animal: animal, traits: traits)
+            }
+        }
+    }
+
     private func rows(_ results: ArraySlice<AnimalFinder.Result>,
                       tagsByTaxon: [Int: [AnimalTag]], sequence: AnimalSequence) -> some View {
-        ForEach(results) { result in
+        AdaptiveRows(items: Array(results), usesGrid: layout == .cards) { result in
+            let animal = result.animal
+            SeenReader(taxonID: animal.id) { isSeen in
+                card(animal, isSeen: isSeen, tags: tagsByTaxon[animal.id] ?? [])
+                    .opensInStack(AnimalPage(sequence: sequence, taxonID: animal.id))
+                    .seenMenu(for: animal, isSeen: isSeen) {
+                        modelContext.toggleSeen(animal) { pendingUnmark = $0 }
+                    }
+            }
+        } row: { result in
             let animal = result.animal
             let toggle = { modelContext.toggleSeen(animal) { pendingUnmark = $0 } }
             let page = AnimalPage(sequence: sequence, taxonID: animal.id)
             SeenReader(taxonID: animal.id) { isSeen in
                 if layout == .cards {
-                    AnimalCard(taxonID: animal.id, group: animal.group, title: animal.displayName,
-                               subtitle: animal.hasCommonName ? animal.scientificName : nil,
-                               isSeen: isSeen, animal: animal) {
-                        AnimalCardDetails(animal: animal, showsGroup: criteria.group == nil,
-                                          isEndemic: catalog.isEndemic(animal), tags: tagsByTaxon[animal.id] ?? [])
-                        if let traits = catalog.traits[animal.id] {
-                            TraitSummaryLine(animal: animal, traits: traits)
-                        }
-                    }
+                    card(animal, isSeen: isSeen, tags: tagsByTaxon[animal.id] ?? [])
                     .animalCardRow(value: page)
                     .seenActions(for: animal, isSeen: isSeen, toggle: toggle)
                 } else {

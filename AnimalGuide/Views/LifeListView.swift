@@ -31,7 +31,7 @@ struct LifeListView: View {
     @State private var path = NavigationPath()
     @State private var filters = LifeListFilters()
     @AppStorage("lifeListSort") private var sortOrder = SortOrder.recent
-    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
+    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.standard
     @State private var pendingDeletion: [SeenAnimal] = []
     private enum Sheet: String, Identifiable {
         case filters, sighting
@@ -309,6 +309,7 @@ struct LifeListView: View {
                 }
             }
         }
+        .providesCardGrid(path: $path)
     }
 }
 
@@ -408,30 +409,43 @@ private extension LifeListView {
 
     func recordRows(_ records: [SeenAnimal], tagsByTaxon: [Int: [AnimalTag]],
                     sequence: AnimalSequence) -> some View {
-        ForEach(records) { record in
+        AdaptiveRows(items: records, usesGrid: layout == .cards, onDelete: { offsets in
+            remove(offsets.map { records[$0] })
+        }) { record in
+            card(record, tags: tagsByTaxon[record.taxonID] ?? [])
+                .opensInStack(AnimalPage(sequence: sequence, taxonID: record.taxonID))
+                .contextMenu {
+                    StopSoundMenuButton(taxonID: record.taxonID)
+                    Button("Remove", systemImage: "trash", role: .destructive) { remove([record]) }
+                }
+        } row: { record in
             let page = AnimalPage(sequence: sequence, taxonID: record.taxonID)
             let recordTags = tagsByTaxon[record.taxonID] ?? []
             if layout == .cards {
-                AnimalCard(taxonID: record.taxonID, group: record.group, title: record.displayName,
-                           subtitle: record.commonName != nil ? record.scientificName : nil,
-                           isSeen: true, ownPhoto: record.firstPhoto, stopsSoundOnLongPress: true) {
-                    LifeListRowDetails(record: record, tags: recordTags)
-                }
-                .animalCardRow(value: page)
+                card(record, tags: recordTags)
+                    .animalCardRow(value: page)
             } else {
                 NavigationLink(value: page) {
                     LifeListRow(record: record, tags: recordTags)
                 }
             }
         }
-        .onDelete { offsets in
-            let selected = offsets.map { records[$0] }
-            // Ask first when recorded sightings would be deleted too.
-            if selected.contains(where: { !$0.allSightings.isEmpty }) {
-                pendingDeletion = selected
-            } else {
-                delete(selected)
-            }
+    }
+
+    func card(_ record: SeenAnimal, tags: [AnimalTag]) -> some View {
+        AnimalCard(taxonID: record.taxonID, group: record.group, title: record.displayName,
+                   subtitle: record.commonName != nil ? record.scientificName : nil,
+                   isSeen: true, ownPhoto: record.firstPhoto, stopsSoundOnLongPress: true) {
+            LifeListRowDetails(record: record, tags: tags)
+        }
+    }
+
+    /// Asks first when recorded sightings would be deleted too.
+    func remove(_ records: [SeenAnimal]) {
+        if records.contains(where: { !$0.allSightings.isEmpty }) {
+            pendingDeletion = records
+        } else {
+            delete(records)
         }
     }
 

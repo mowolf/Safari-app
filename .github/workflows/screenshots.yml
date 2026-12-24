@@ -1,0 +1,44 @@
+# Takes the screenshots of appstore/screenshots/take.sh and keeps them as an artifact, to look at
+# layouts without a Mac. Started by hand.
+name: Screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      devices:
+        description: iphone, ipad and/or ipad11
+        default: ipad ipad11
+      langs:
+        description: en and/or de
+        default: de
+
+env:
+  XCODE_VERSION: "27"
+
+jobs:
+  screenshots:
+    name: Take screenshots
+    runs-on: xcode-27  # GitHub image with Xcode 27 on macOS 27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+
+      - name: Take screenshots
+        env:
+          DEVICES: ${{ inputs.devices }}
+          LANGS: ${{ inputs.langs }}
+          DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        run: |
+          xcrun simctl list devices available | grep iPad
+          appstore/screenshots/take.sh $DEVICES
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: appstore/screenshots/*/*/*.png

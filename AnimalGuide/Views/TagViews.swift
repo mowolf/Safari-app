@@ -404,7 +404,7 @@ struct TagDetailView: View {
     @AppStorage("tagSortOrder") private var sortOrder = SortOrder.recent
     @State private var groupFilter: AnimalGroup?
     @State private var isShowingFilters = false
-    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.list
+    @AppStorage(ListLayout.storageKey) private var layout = ListLayout.standard
     /// Animals seen when the list appeared (see `AnimalListView`).
     @State private var hiddenSeen: Set<Int>?
     @State private var taxonomyByID: [Int: AnimalTaxonomy] = [:]
@@ -545,7 +545,22 @@ struct TagDetailView: View {
     }
 
     private func memberRows(_ members: [TagMembership], seen: Set<Int>, sequence: AnimalSequence) -> some View {
-        ForEach(members) { membership in
+        AdaptiveRows(items: members, usesGrid: layout == .cards, onDelete: { offsets in
+            remove(offsets.map { members[$0] })
+        }) { membership in
+            Group {
+                if let animal = animalsByID[membership.taxonID] {
+                    SeenReader(taxonID: animal.id) { isSeen in AnimalCard(animal: animal, isSeen: isSeen) }
+                } else {
+                    storedCard(membership, seen: seen)
+                }
+            }
+            .opensInStack(AnimalPage(sequence: sequence, taxonID: membership.taxonID))
+            .contextMenu {
+                StopSoundMenuButton(taxonID: membership.taxonID)
+                Button("Remove", systemImage: "trash", role: .destructive) { remove([membership]) }
+            }
+        } row: { membership in
             let page = AnimalPage(sequence: sequence, taxonID: membership.taxonID)
             if let animal = animalsByID[membership.taxonID] {
                 // Like the other animal lists: seen button, swipe and context menu actions.
@@ -563,24 +578,30 @@ struct TagDetailView: View {
                     }
                 }
             } else if layout == .cards {
-                AnimalCard(taxonID: membership.taxonID, group: membership.group,
-                           title: membership.displayName,
-                           subtitle: membership.commonName != nil ? membership.scientificName : nil,
-                           isSeen: seen.contains(membership.taxonID), stopsSoundOnLongPress: true) {
-                    EmptyView()
-                }
-                .animalCardRow(value: page)
+                storedCard(membership, seen: seen)
+                    .animalCardRow(value: page)
             } else {
                 NavigationLink(value: page) {
                     TagMemberRow(membership: membership, isSeen: seen.contains(membership.taxonID))
                 }
             }
         }
-        .onDelete { offsets in
-            withAnimation {
-                for index in offsets { modelContext.delete(members[index]) }
-                try? modelContext.save()
-            }
+    }
+
+    /// A card from what the tag stores, until the catalog animal is loaded.
+    private func storedCard(_ membership: TagMembership, seen: Set<Int>) -> some View {
+        AnimalCard(taxonID: membership.taxonID, group: membership.group,
+                   title: membership.displayName,
+                   subtitle: membership.commonName != nil ? membership.scientificName : nil,
+                   isSeen: seen.contains(membership.taxonID), stopsSoundOnLongPress: true) {
+            EmptyView()
+        }
+    }
+
+    private func remove(_ members: [TagMembership]) {
+        withAnimation {
+            for membership in members { modelContext.delete(membership) }
+            try? modelContext.save()
         }
     }
 

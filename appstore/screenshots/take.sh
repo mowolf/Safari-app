@@ -3,7 +3,8 @@
 # The app is built with the SCREENSHOTS condition (AnimalGuide/Data/ScreenshotMode.swift): a sample
 # Kenya life list in memory, and the start screen chosen by launch arguments.
 #
-# appstore/screenshots/take.sh [iphone|ipad]…   (default: both)
+# appstore/screenshots/take.sh [iphone|ipad|ipad11]…   (default: iphone ipad)
+# LANGS="de" takes only German ones. ipad11 is for checking layouts, not for the App Store.
 set -euo pipefail
 cd "$(dirname "$0")"
 REPO=$(cd ../.. && pwd)
@@ -28,6 +29,7 @@ for device in "$@"; do
     case $device in
         iphone) udid=$(udid "iPhone 18 Pro Max");;
         ipad) udid=$(udid "iPad Pro 13-inch (M5)");;
+        ipad11) udid=$(udid "iPad Pro 11-inch (M5)");;
         *) echo "unknown device: $device" >&2; exit 1;;
     esac
     xcodebuild build -project "$REPO/AnimalGuide.xcodeproj" -scheme AnimalGuide -configuration Debug \
@@ -38,7 +40,7 @@ for device in "$@"; do
     xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
         --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
     xcrun simctl install "$udid" "$DD/Build/Products/Debug-iphonesimulator/AnimalGuide.app"
-    for lang in en de; do
+    for lang in ${LANGS:-en de}; do
         out=$lang/$device; mkdir -p "$out"
         rm -f "$out"/*.png
         shot "$udid" $lang "$out/1-explore.png" 20 -screenshotTab explore

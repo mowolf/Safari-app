@@ -107,8 +107,12 @@ name on purpose: changing them would cut existing installs off from their data a
 - **iCloud sync.** The life list and sightings sync between devices through CloudKit (SwiftData).
   Records, wishlists and tag entries that two devices both added are merged into one.
   *Settings → Life List → iCloud Sync* shows whether sync is on, when it last synced, or its error.
-- **iPhone, iPad and Mac.** On iPad (and on Mac) the tabs become a sidebar. The Mac runs the iPad
-  app ("Designed for iPad", Apple silicon); alternate app icons are not available there.
+- **iPhone, iPad and Mac.** On iPad (and on Mac) the tabs become a sidebar. Wide windows show
+  groups and photo cards in a grid, animal pages in two columns, and photo identification with the photo
+  beside its suggestions (`WideLayout.swift`). Drag a photo onto the app to identify it. Shortcuts: ⌘1 Explore,
+  ⌘2 Life List, ⌘I Identify Photo, ⇧⌘N Add Sighting, ⌥⌘F Filter by Features, ← and → for the previous and
+  next animal of a list. The Mac runs the iPad app ("Designed for iPad", Apple silicon); alternate app
+  icons are not available there.
 - **Animal sounds.** Species with Creative Commons recordings on iNaturalist get an Animal
   Sounds section: two recordings right away, the rest after "Show More Sounds", each with
   its recorder's credit. The list of recordings (up to 20 per species) is bundled with the

@@ -42,7 +42,9 @@ struct UserProfileView: View {
                         taxonomy(profile)
                     }
                     .padding(.horizontal)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // A readable width in the middle of a wide window.
+                    .frame(maxWidth: 820, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                 }
             }
             .padding(.bottom, 32)
@@ -173,6 +175,7 @@ private struct ProfileHero: View {
     let color: Color
     @State private var selection = 0
     @State private var isShowingPhoto = false
+    @State private var width: CGFloat = 0
 
     var body: some View {
         Group {
@@ -199,7 +202,8 @@ private struct ProfileHero: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 300)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .frame(height: WideLayout.heroHeight(width: width))
         .clipped()
         .padding(.top, max(0, AnimalDetailView.statusBarInset - 10))
         .fullScreenCover(isPresented: $isShowingPhoto) {

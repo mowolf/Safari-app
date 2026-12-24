@@ -17,6 +17,7 @@ struct AnimalGuideApp: App {
                 .environment(syncMonitor)
         }
         .modelContainer(container)
+        .commands { AppCommands() }
     }
 
     /// The life list, synced through the iCloud container in the entitlements.
