@@ -133,13 +133,21 @@ private struct OpensInStack<Value: Hashable>: ViewModifier {
 // MARK: - Menu commands
 
 /// What the menu bar and keyboard shortcuts can do in the front window.
-struct AppActions {
+///
+/// Equal unless the menus change: the root view makes new closures on every update, and each value
+/// that differs would update the menus again. The closures only use the view's state storage, so
+/// older ones do the same.
+struct AppActions: Equatable {
     let explore: @MainActor () -> Void
     let lifeList: @MainActor () -> Void
     let addSighting: @MainActor () -> Void
     let identifyPhoto: @MainActor () -> Void
     /// Nil for plants.
     let filterByFeatures: (@MainActor () -> Void)?
+
+    static func == (a: AppActions, b: AppActions) -> Bool {
+        (a.filterByFeatures == nil) == (b.filterByFeatures == nil)
+    }
 }
 
 extension FocusedValues {

@@ -4,6 +4,7 @@
 # Kenya life list in memory, and the start screen chosen by launch arguments.
 #
 # appstore/screenshots/take.sh [iphone|ipad|ipad11]…   (default: iphone ipad)
+# STEPS="build boot shots" are the parts to run, for a workflow that wants to see each.
 # LANGS="de" takes only German ones. ipad11 is for checking layouts, not for the App Store.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -29,6 +30,9 @@ shot() { # shot <udid> <lang> <file> <wait> [launch arguments]
     echo "$(date +%T) $file"
 }
 
+STEPS=${STEPS:-build boot shots}
+does() { [[ " $STEPS " == *" $1 "* ]]; }
+
 failed=0
 [ $# -gt 0 ] || set -- iphone ipad
 for device in "$@"; do
@@ -38,10 +42,13 @@ for device in "$@"; do
         ipad11) udid=$(udid "iPad Pro 11-inch (M5)");;
         *) echo "unknown device: $device" >&2; exit 1;;
     esac
+    if does build; then
     echo "$(date +%T) $device: build"
     xcodebuild build -project "$REPO/AnimalGuide.xcodeproj" -scheme AnimalGuide -configuration Debug \
         -destination "id=$udid" -derivedDataPath "$DD" -quiet \
         SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) DEBUG SCREENSHOTS' CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+    fi
+    if does boot; then
     echo "$(date +%T) $device: start the simulator"
     limit 120 xcrun simctl boot "$udid" 2>/dev/null || true
     limit 600 xcrun simctl bootstatus "$udid"
@@ -49,6 +56,8 @@ for device in "$@"; do
         --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
     echo "$(date +%T) $device: install"
     limit 600 xcrun simctl install "$udid" "$DD/Build/Products/Debug-iphonesimulator/AnimalGuide.app"
+    fi
+    does shots || continue
     for lang in ${LANGS:-en de}; do
         out=$lang/$device; mkdir -p "$out"
         rm -f "$out"/*.png

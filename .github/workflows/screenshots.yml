@@ -20,6 +20,9 @@ jobs:
     name: Take screenshots
     runs-on: xcode-27  # GitHub image with Xcode 27 on macOS 27
     timeout-minutes: 60
+    env:
+      DEVICES: ${{ inputs.devices }}
+      LANGS: ${{ inputs.langs }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,18 +31,25 @@ jobs:
         with:
           xcode-version: ${{ env.XCODE_VERSION }}
 
+      # Separate steps: the log of a frozen machine is lost, but not which step it was in.
+      - name: Build
+        timeout-minutes: 15
+        run: STEPS=build appstore/screenshots/take.sh $DEVICES
+
+      - name: Start the simulators
+        timeout-minutes: 15
+        run: STEPS=boot appstore/screenshots/take.sh $DEVICES
+
       - name: Take screenshots
-        timeout-minutes: 45  # less than the job, so that the upload still runs
-        env:
-          DEVICES: ${{ inputs.devices }}
-          LANGS: ${{ inputs.langs }}
-          DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        timeout-minutes: 25
         run: |
-          xcrun simctl list devices available | grep iPad
-          appstore/screenshots/take.sh $DEVICES
+          appstore/screenshots/watch.sh appstore/screenshots/recordings &
+          STEPS=shots appstore/screenshots/take.sh $DEVICES
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots
-          path: appstore/screenshots/*/*/*.png
+          path: |
+            appstore/screenshots/*/*/*.png
+            appstore/screenshots/recordings
