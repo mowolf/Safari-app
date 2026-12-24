@@ -6,6 +6,7 @@
 # appstore/screenshots/take.sh [iphone|ipad|ipad11]…   (default: iphone ipad)
 # STEPS="build boot shots" are the parts to run, for a workflow that wants to see each.
 # ONLY="2-4" takes only the pictures with these numbers.
+# KEEP=folder also copies each picture there as soon as it is taken.
 # LANGS="de" takes only German ones. ipad11 is for checking layouts, not for the App Store.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -31,6 +32,7 @@ shot() { # shot <udid> <lang> <file> <wait> [launch arguments]
     limit 60 xcrun simctl io "$udid" screenshot "$file" >/dev/null 2>&1 \
         || { echo "$(date +%T) $file: no screenshot" >&2; failed=1; return 0; }
     echo "$(date +%T) $file"
+    [ -z "${KEEP:-}" ] || { mkdir -p "$KEEP/$(dirname "$file")"; cp "$file" "$KEEP/$file"; }
 }
 
 STEPS=${STEPS:-build boot shots}

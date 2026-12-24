@@ -6,9 +6,11 @@ mkdir -p "$1"
 while sleep 10; do
     echo "$(date +%T) load $(sysctl -n vm.loadavg), swap $(sysctl -n vm.swapusage)"
     # The three largest processes.
-    ps -axmo rss=,%cpu=,comm= | head -3 | awk '{ printf "    %d MB, %s %%, %s\n", $1 / 1024, $2, $NF }'
+    ps -axmo rss=,%cpu=,comm= 2>/dev/null | head -3 | awk '{ printf "    %d MB, %s %%, %s\n", $1 / 1024, $2, $NF }'
     ps -axo pid=,rss=,%cpu=,command= | grep "AnimalGuide.app/AnimalGuide" | grep -v grep | while read -r pid rss cpu _; do
         echo "$(date +%T) app $pid: $((rss / 1024)) MB, $cpu % CPU"
+        # What a busy app is doing.
+        [ "${cpu%%.*}" -lt 90 ] || sample "$pid" 1 -file "$1/busy-$(date +%H%M%S).txt" >/dev/null 2>&1
         if [ "$rss" -gt 3145728 ]; then
             sample "$pid" 2 -file "$1/runaway-$pid.txt" >/dev/null 2>&1
             kill -9 "$pid"
