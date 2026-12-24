@@ -19,7 +19,7 @@ jobs:
   screenshots:
     name: Take screenshots
     runs-on: xcode-27  # GitHub image with Xcode 27 on macOS 27
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -29,6 +29,7 @@ jobs:
           xcode-version: ${{ env.XCODE_VERSION }}
 
       - name: Take screenshots
+        timeout-minutes: 45  # less than the job, so that the upload still runs
         env:
           DEVICES: ${{ inputs.devices }}
           LANGS: ${{ inputs.langs }}

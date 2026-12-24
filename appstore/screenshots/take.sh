@@ -14,16 +14,22 @@ udid() { xcrun simctl list devices available -j | python3 -c "import json, sys
 name = sys.argv[1]
 print(next(d['udid'] for ds in json.load(sys.stdin)['devices'].values() for d in ds if d['name'] == name))" "$1"; }
 
+# Runs a command for at most so many seconds (macOS has no timeout): simctl sometimes hangs.
+limit() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }
+
 shot() { # shot <udid> <lang> <file> <wait> [launch arguments]
     local udid=$1 lang=$2 file=$3 wait=$4; shift 4
     local locale=en_US; [ "$lang" = de ] && locale=de_DE
-    xcrun simctl launch --terminate-running-process "$udid" com.mowolf.AnimalGuide \
-        -AppleLanguages "($lang)" -AppleLocale $locale -didShowOnboarding YES -selectedRegionIDs country:KE "$@" >/dev/null
+    limit 120 xcrun simctl launch --terminate-running-process "$udid" com.mowolf.AnimalGuide \
+        -AppleLanguages "($lang)" -AppleLocale $locale -didShowOnboarding YES -selectedRegionIDs country:KE "$@" >/dev/null \
+        || { echo "$(date +%T) $file: the app did not start" >&2; failed=1; return 0; }
     sleep "$wait"
-    xcrun simctl io "$udid" screenshot "$file" >/dev/null 2>&1
-    echo "$file"
+    limit 60 xcrun simctl io "$udid" screenshot "$file" >/dev/null 2>&1 \
+        || { echo "$(date +%T) $file: no screenshot" >&2; failed=1; return 0; }
+    echo "$(date +%T) $file"
 }
 
+failed=0
 [ $# -gt 0 ] || set -- iphone ipad
 for device in "$@"; do
     case $device in
@@ -32,14 +38,17 @@ for device in "$@"; do
         ipad11) udid=$(udid "iPad Pro 11-inch (M5)");;
         *) echo "unknown device: $device" >&2; exit 1;;
     esac
+    echo "$(date +%T) $device: build"
     xcodebuild build -project "$REPO/AnimalGuide.xcodeproj" -scheme AnimalGuide -configuration Debug \
         -destination "id=$udid" -derivedDataPath "$DD" -quiet \
         SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) DEBUG SCREENSHOTS' CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
-    xcrun simctl boot "$udid" 2>/dev/null || true
-    xcrun simctl bootstatus "$udid" >/dev/null
-    xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+    echo "$(date +%T) $device: start the simulator"
+    limit 120 xcrun simctl boot "$udid" 2>/dev/null || true
+    limit 600 xcrun simctl bootstatus "$udid"
+    limit 60 xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
         --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
-    xcrun simctl install "$udid" "$DD/Build/Products/Debug-iphonesimulator/AnimalGuide.app"
+    echo "$(date +%T) $device: install"
+    limit 600 xcrun simctl install "$udid" "$DD/Build/Products/Debug-iphonesimulator/AnimalGuide.app"
     for lang in ${LANGS:-en de}; do
         out=$lang/$device; mkdir -p "$out"
         rm -f "$out"/*.png
@@ -54,3 +63,4 @@ for device in "$@"; do
         shot "$udid" $lang "$out/9-life-list-filters.png" 15 -screenshotTab lifeList -screenshotFilters YES
     done
 done
+exit $failed
