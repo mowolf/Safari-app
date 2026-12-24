@@ -5,6 +5,7 @@
 #
 # appstore/screenshots/take.sh [iphone|ipad|ipad11]…   (default: iphone ipad)
 # STEPS="build boot shots" are the parts to run, for a workflow that wants to see each.
+# ONLY="2-4" takes only the pictures with these numbers.
 # LANGS="de" takes only German ones. ipad11 is for checking layouts, not for the App Store.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -20,6 +21,8 @@ limit() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }
 
 shot() { # shot <udid> <lang> <file> <wait> [launch arguments]
     local udid=$1 lang=$2 file=$3 wait=$4; shift 4
+    [[ $(basename "$file") =~ ^[${ONLY:-1-9}]- ]] || return 0
+    rm -f "$file"
     local locale=en_US; [ "$lang" = de ] && locale=de_DE
     limit 120 xcrun simctl launch --terminate-running-process "$udid" com.mowolf.AnimalGuide \
         -AppleLanguages "($lang)" -AppleLocale $locale -didShowOnboarding YES -selectedRegionIDs country:KE "$@" >/dev/null \
@@ -60,7 +63,6 @@ for device in "$@"; do
     does shots || continue
     for lang in ${LANGS:-en de}; do
         out=$lang/$device; mkdir -p "$out"
-        rm -f "$out"/*.png
         shot "$udid" $lang "$out/1-explore.png" 20 -screenshotTab explore
         shot "$udid" $lang "$out/2-animal.png" 20 -screenshotTab explore -screenshotAnimal 43694
         shot "$udid" $lang "$out/3-animal-facts.png" 20 -screenshotTab explore -screenshotAnimal 43694 -screenshotScroll facts
@@ -72,4 +74,5 @@ for device in "$@"; do
         shot "$udid" $lang "$out/9-life-list-filters.png" 15 -screenshotTab lifeList -screenshotFilters YES
     done
 done
+does shots && xcrun simctl terminate "$udid" com.mowolf.AnimalGuide 2>/dev/null
 exit $failed

@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       devices:
-        description: iphone, ipad and/or ipad11
-        default: ipad ipad11
+        description: iphone, ipad and/or ipad11 (a second simulator sometimes hangs)
+        default: ipad
       langs:
         description: en and/or de
         default: de
@@ -40,19 +40,84 @@ jobs:
         timeout-minutes: 15
         run: STEPS=boot appstore/screenshots/take.sh $DEVICES
 
-      - name: Take screenshots
-        timeout-minutes: 25
+      # A few screens at a time, each group saved at once: a frozen machine saves nothing more.
+      # The memory log goes to a file: a background process holding the step's log keeps it open.
+      - name: "Screenshots: Explore"
+        timeout-minutes: 5
+        env:
+          ONLY: "1"
+          STEPS: shots
         run: |
-          # Its output goes to a file: a background process holding the log would keep the step open.
-          mkdir -p appstore/screenshots/recordings
-          appstore/screenshots/watch.sh appstore/screenshots/recordings > appstore/screenshots/recordings/memory.log 2>&1 &
+          mkdir -p "$RUNNER_TEMP/shots"
+          appstore/screenshots/watch.sh "$RUNNER_TEMP/shots" > "$RUNNER_TEMP/shots/memory-1.log" 2>&1 &
           trap "kill $!" EXIT
-          STEPS=shots appstore/screenshots/take.sh $DEVICES
+          touch "$RUNNER_TEMP/start"
+          appstore/screenshots/take.sh $DEVICES || true
+          cd appstore/screenshots && find . -name '*.png' -newer "$RUNNER_TEMP/start" | cpio -pdm "$RUNNER_TEMP/shots"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
-          path: |
-            appstore/screenshots/*/*/*.png
-            appstore/screenshots/recordings
+          name: screenshots-1
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+      - name: "Screenshots: Animal page"
+        timeout-minutes: 8
+        env:
+          ONLY: "2-4"
+          STEPS: shots
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          appstore/screenshots/watch.sh "$RUNNER_TEMP/shots" > "$RUNNER_TEMP/shots/memory-2.log" 2>&1 &
+          trap "kill $!" EXIT
+          touch "$RUNNER_TEMP/start"
+          appstore/screenshots/take.sh $DEVICES || true
+          cd appstore/screenshots && find . -name '*.png' -newer "$RUNNER_TEMP/start" | cpio -pdm "$RUNNER_TEMP/shots"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-2
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+      - name: "Screenshots: Filters and identification"
+        timeout-minutes: 8
+        env:
+          ONLY: "5-7"
+          STEPS: shots
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          appstore/screenshots/watch.sh "$RUNNER_TEMP/shots" > "$RUNNER_TEMP/shots/memory-3.log" 2>&1 &
+          trap "kill $!" EXIT
+          touch "$RUNNER_TEMP/start"
+          appstore/screenshots/take.sh $DEVICES || true
+          cd appstore/screenshots && find . -name '*.png' -newer "$RUNNER_TEMP/start" | cpio -pdm "$RUNNER_TEMP/shots"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-3
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+      - name: "Screenshots: Life list"
+        timeout-minutes: 8
+        env:
+          ONLY: "89"
+          STEPS: shots
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          appstore/screenshots/watch.sh "$RUNNER_TEMP/shots" > "$RUNNER_TEMP/shots/memory-4.log" 2>&1 &
+          trap "kill $!" EXIT
+          touch "$RUNNER_TEMP/start"
+          appstore/screenshots/take.sh $DEVICES || true
+          cd appstore/screenshots && find . -name '*.png' -newer "$RUNNER_TEMP/start" | cpio -pdm "$RUNNER_TEMP/shots"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-4
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore

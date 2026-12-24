@@ -4,6 +4,9 @@
 # appstore/screenshots/watch.sh <folder for the recordings>
 mkdir -p "$1"
 while sleep 10; do
+    echo "$(date +%T) load $(sysctl -n vm.loadavg), swap $(sysctl -n vm.swapusage)"
+    # The three largest processes.
+    ps -axmo rss=,%cpu=,comm= | head -3 | awk '{ printf "    %d MB, %s %%, %s\n", $1 / 1024, $2, $NF }'
     ps -axo pid=,rss=,%cpu=,command= | grep "AnimalGuide.app/AnimalGuide" | grep -v grep | while read -r pid rss cpu _; do
         echo "$(date +%T) app $pid: $((rss / 1024)) MB, $cpu % CPU"
         if [ "$rss" -gt 3145728 ]; then
