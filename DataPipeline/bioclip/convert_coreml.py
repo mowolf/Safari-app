@@ -85,7 +85,7 @@ def main() -> None:
         mlmodel = ct.optimize.coreml.palettize_weights(mlmodel, config)
         print(f"palettized to {args.bits} bits in {time.time() - t:.0f}s")
     mlmodel.short_description = "BioCLIP 2 image encoder: 224x224 RGB image -> L2-normalized 768-dim embedding"
-    mlmodel.author = "Imageomics (BioCLIP 2, MIT License); converted for Animal Guide"
+    mlmodel.author = "Imageomics (BioCLIP 2, MIT License); converted for Wildtome"
     mlmodel.license = "MIT"
     mlmodel.version = "bioclip-2"
     mlmodel.save(str(args.out))

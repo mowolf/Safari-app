@@ -3,17 +3,18 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 python3 - <<'PY'
-import glob, os, re, subprocess, sys
-limits = {"name": 30, "subtitle": 30, "promotional_text": 170, "description": 4000, "keywords": 100}
+import glob, re, shutil, subprocess, sys
+import listing
 sizes = {("1320", "2868"), ("2868", "1320"), ("2064", "2752"), ("2752", "2064")}
 ok = True
-for path in sorted(glob.glob("metadata/*/*.txt")):
-    field = os.path.splitext(os.path.basename(path))[0]
-    n = len(open(path, encoding="utf-8").read().strip())
-    good = n <= limits.get(field, 10**6) and n > 0
-    ok &= good
-    print(f"{'OK' if good else 'BAD':4} {path:36} {n:5} / {limits.get(field, '-')}")
-for png in sorted(glob.glob("screenshots/*/*/*.png")):
+for locale in listing.locales():
+    for field, text in listing.texts(locale).items():
+        good = len(text) <= listing.LIMITS[field]
+        ok &= good
+        print(f"{'OK' if good else 'BAD':4} {locale} {field:18} {len(text):5} / {listing.LIMITS[field]}")
+if not shutil.which("sips"):
+    print("Screenshot sizes not checked (needs macOS)")
+for png in sorted(glob.glob("screenshots/*/*/*.png")) if shutil.which("sips") else []:
     out = subprocess.run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", png], capture_output=True, text=True).stdout
     size = tuple(re.findall(r"pixel\w+: (\d+)", out))
     good = size in sizes

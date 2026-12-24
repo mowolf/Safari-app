@@ -309,7 +309,7 @@ struct OfflinePackForm: View {
             OfflineDownloadProgress()
             Button("Stop Download", role: .destructive) { downloader.cancel() }
         } footer: {
-            Text("You can close this screen; the download continues while Animal Guide is open.")
+            Text("You can close this screen; the download continues while Wildtome is open.")
         }
     }
 }

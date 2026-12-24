@@ -1,7 +1,7 @@
 import UIKit
 import UniformTypeIdentifiers
 
-/// "Animal Guide" in the share sheet: saves the shared photo for the app and opens it there in
+/// "Wildtome" in the share sheet: saves the shared photo for the app and opens it there in
 /// Identify Photo.
 final class ShareViewController: UIViewController {
     private var hasStarted = false
@@ -29,7 +29,7 @@ final class ShareViewController: UIViewController {
         } else {
             // The app picks the photo up the next time it is opened.
             show(title: String(localized: "Photo Ready"),
-                 message: String(localized: "Open Animal Guide to identify it."))
+                 message: String(localized: "Open Wildtome to identify it."))
         }
     }
 

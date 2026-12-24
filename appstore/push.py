@@ -1,7 +1,7 @@
 """Uploads the App Store listing in this folder to App Store Connect (safe to run again).
 
 Sets app information (categories, content rights, age rating), name/subtitle/privacy URL and
-version texts for every metadata/<locale>, copyright, App Review details, free price and
+version texts for every metadata/<locale>.md, copyright, App Review details, free price and
 availability in all territories. App Privacy, screenshots and the build are separate (see README).
 
 python3 push.py [--build <number>]
@@ -10,6 +10,7 @@ import json
 import pathlib
 import sys
 
+import listing
 from asc import call
 
 APP = "6840270057"
@@ -23,6 +24,7 @@ CONTACT = {"contactFirstName": "Moritz", "contactLastName": "Wolf", "contactEmai
 # The phone number is kept out of this public repository: it is taken from App Store Connect if
 # already set, else from the REVIEW_PHONE environment variable.
 HERE = pathlib.Path(__file__).parent
+LISTING = {locale: listing.texts(locale) for locale in listing.locales()}
 
 
 def ok(status, res, what):
@@ -37,8 +39,7 @@ def get(path):
 
 
 def text(locale, name):
-    path = HERE / "metadata" / locale / f"{name}.txt"
-    return path.read_text(encoding="utf-8").strip() if path.exists() else None
+    return LISTING[locale][name]
 
 
 def upsert_localization(kind, parent_rel, parent_id, existing, locale, attributes):
@@ -53,7 +54,7 @@ def upsert_localization(kind, parent_rel, parent_id, existing, locale, attribute
         ok(*call("POST", f"/v1/{kind}", body), f"{kind} {locale} (new)")
 
 
-locales = sorted(p.name for p in (HERE / "metadata").iterdir() if p.is_dir())
+locales = list(LISTING)
 
 # App: content rights (photos, sounds and texts from iNaturalist and Wikipedia under CC licences)
 ok(*call("PATCH", f"/v1/apps/{APP}", {"data": {"type": "apps", "id": APP, "attributes": {

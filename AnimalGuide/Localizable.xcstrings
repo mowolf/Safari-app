@@ -1332,22 +1332,22 @@
         }
       }
     },
-    "Allow Animal Guide to read your photos in Settings to find your photos of animals and plants, or pick from all photos.": {
+    "Allow Wildtome to read your photos in Settings to find your photos of animals and plants, or pick from all photos.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erlaube Animal Guide in den Einstellungen, deine Fotos zu lesen, um deine Fotos von Tieren und Pflanzen zu finden, oder wähle aus allen Fotos."
+            "value": "Erlaube Wildtome in den Einstellungen, deine Fotos zu lesen, um deine Fotos von Tieren und Pflanzen zu finden, oder wähle aus allen Fotos."
           }
         }
       }
     },
-    "Allow Animal Guide to read your photos in Settings to see the photos of this day, or pick from all photos.": {
+    "Allow Wildtome to read your photos in Settings to see the photos of this day, or pick from all photos.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erlaube Animal Guide in den Einstellungen, deine Fotos zu lesen, um die Fotos dieses Tages zu sehen, oder wähle aus allen Fotos."
+            "value": "Erlaube Wildtome in den Einstellungen, deine Fotos zu lesen, um die Fotos dieses Tages zu sehen, oder wähle aus allen Fotos."
           }
         }
       }
@@ -1458,16 +1458,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiergruppen"
-          }
-        }
-      }
-    },
-    "Animal Guide": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Animal Guide"
           }
         }
       }
@@ -5112,12 +5102,12 @@
         }
       }
     },
-    "Location access is turned off. Allow it for Animal Guide in Settings.": {
+    "Location access is turned off. Allow it for Wildtome in Settings.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Standortzugriff ist ausgeschaltet. Erlaube ihn für Animal Guide in den Einstellungen."
+            "value": "Der Standortzugriff ist ausgeschaltet. Erlaube ihn für Wildtome in den Einstellungen."
           }
         }
       }
@@ -6520,22 +6510,22 @@
         }
       }
     },
-    "Only the photos you shared with Animal Guide are shown.": {
+    "Only the photos you shared with Wildtome are shown.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es werden nur die Fotos angezeigt, die du für Animal Guide freigegeben hast."
+            "value": "Es werden nur die Fotos angezeigt, die du für Wildtome freigegeben hast."
           }
         }
       }
     },
-    "Open Animal Guide to identify it.": {
+    "Open Wildtome to identify it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne Animal Guide, um es zu bestimmen."
+            "value": "Öffne Wildtome, um es zu bestimmen."
           }
         }
       }
@@ -9457,22 +9447,22 @@
         }
       }
     },
-    "This file is not an Animal Guide life list.": {
+    "This file is not a Wildtome life list.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Datei ist keine Liste aus Animal Guide."
+            "value": "Diese Datei ist keine Liste aus Wildtome."
           }
         }
       }
     },
-    "This life list was exported by a newer version of Animal Guide.": {
+    "This life list was exported by a newer version of Wildtome.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Liste wurde mit einer neueren Version von Animal Guide exportiert."
+            "value": "Diese Liste wurde mit einer neueren Version von Wildtome exportiert."
           }
         }
       }
@@ -9947,12 +9937,12 @@
         }
       }
     },
-    "Welcome to Animal Guide": {
+    "Welcome to Wildtome": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Willkommen bei Animal Guide"
+            "value": "Willkommen bei Wildtome"
           }
         }
       }
@@ -10130,6 +10120,16 @@
         }
       }
     },
+    "Wildtome": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wildtome"
+          }
+        }
+      }
+    },
     "Wingspan %@": {
       "localizations": {
         "de": {
@@ -10290,12 +10290,12 @@
         }
       }
     },
-    "You can close this screen; the download continues while Animal Guide is open.": {
+    "You can close this screen; the download continues while Wildtome is open.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst diese Ansicht schließen; der Download läuft weiter, solange Animal Guide geöffnet ist."
+            "value": "Du kannst diese Ansicht schließen; der Download läuft weiter, solange Wildtome geöffnet ist."
           }
         }
       }

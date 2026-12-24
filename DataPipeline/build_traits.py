@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Add animal traits (size, sex differences, colours, habitat, biome, activity, diet …)
-to the Animal Guide database built by build_database.py.
+to the Wildtome database built by build_database.py.
 
 Run it after build_database.py; it reads AnimalGuide.sqlite and AnimalRanges.sqlite and
 (re)writes the `taxon_trait` table of AnimalGuide.sqlite. Sources are downloaded into

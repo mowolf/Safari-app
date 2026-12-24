@@ -11,7 +11,7 @@ if (openAnimal && /^[1-9][0-9]{0,9}$/.test(taxonID)) {
   const name = params.get("name")?.trim().slice(0, 160);
   if (name && title) {
     title.textContent = name;
-    document.title = `${name} · Animal Guide`;
+    document.title = `${name} · Wildtome`;
   }
   openAnimal.href = `animalguide://animal/${taxonID}`;
   openAnimal.hidden = false;

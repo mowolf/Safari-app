@@ -1,4 +1,4 @@
-name: Deploy Animal Guide website
+name: Deploy Wildtome website
 on:
   push:
     branches: [main]

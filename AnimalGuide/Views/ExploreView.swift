@@ -35,7 +35,7 @@ struct ExploreView: View {
                         Button("Choose Region") { isPickingRegion = true }
                             .buttonStyle(.glassProminent)
                     }
-                    .navigationTitle("Animal Guide")
+                    .navigationTitle("Wildtome")
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
                             SettingsButton()

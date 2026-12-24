@@ -192,7 +192,7 @@ struct SettingsView: View {
     // MARK: Export / import
 
     private var exportFilename: String {
-        "Animal Guide Life List \(Date.now.formatted(.iso8601.year().month().day()))"
+        "Wildtome Life List \(Date.now.formatted(.iso8601.year().month().day()))"
     }
 
     private func export() {

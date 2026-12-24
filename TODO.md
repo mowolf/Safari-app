@@ -20,7 +20,7 @@ sighting notes and photos, photo identification, domestic animals.
 - **Optional iNaturalist verification.** Let people link a sighting to an existing
   iNaturalist observation first. Later offer account connection and opt-in submission
   with a photo and location review. Show iNaturalist's identification and Research
-  Grade separately from the name saved in Animal Guide.
+  Grade separately from the name saved in Wildtome.
 - **Camera and photo export.** Take a photo from the sighting editor and offer to save
   a copy to Photos.
 - **Share card.** Render an animal (photo, name, date and place seen) or the life list total

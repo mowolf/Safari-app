@@ -16,7 +16,7 @@ struct OnboardingView: View {
 
     private let pages: [Page] = [
         Page(id: 0, image: "Onboarding-Lion",
-             title: "Welcome to Animal Guide",
+             title: "Welcome to Wildtome",
              text: "Your companion on safari and wherever you look for wildlife: which animals live where, which ones you have seen, and what you just saw.",
              points: []),
         Page(id: 1, image: "Onboarding-Elephant",

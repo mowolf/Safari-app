@@ -21,12 +21,12 @@
         }
       }
     },
-    "Open Animal Guide to identify it.": {
+    "Open Wildtome to identify it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne Animal Guide, um es zu bestimmen."
+            "value": "Öffne Wildtome, um es zu bestimmen."
           }
         }
       }

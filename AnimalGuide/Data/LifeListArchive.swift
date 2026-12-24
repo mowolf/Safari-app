@@ -148,8 +148,8 @@ struct LifeListArchive: Codable, Sendable {
 
         var errorDescription: String? {
             switch self {
-            case .notALifeList: String(localized: "This file is not an Animal Guide life list.")
-            case .newerVersion: String(localized: "This life list was exported by a newer version of Animal Guide.")
+            case .notALifeList: String(localized: "This file is not a Wildtome life list.")
+            case .newerVersion: String(localized: "This life list was exported by a newer version of Wildtome.")
             }
         }
     }

@@ -508,7 +508,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AnimalGuide/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Animal Guide";
+				INFOPLIST_KEY_CFBundleDisplayName = "Wildtome";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.reference";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used to record where you saw an animal.";
@@ -551,7 +551,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AnimalGuide/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Animal Guide";
+				INFOPLIST_KEY_CFBundleDisplayName = "Wildtome";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.reference";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used to record where you saw an animal.";
@@ -589,7 +589,7 @@
 				DEVELOPMENT_TEAM = A6XJ4R7PFK;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AnimalGuideWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Animal Guide";
+				INFOPLIST_KEY_CFBundleDisplayName = "Wildtome";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -620,7 +620,7 @@
 				DEVELOPMENT_TEAM = A6XJ4R7PFK;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AnimalGuideShare/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Animal Guide";
+				INFOPLIST_KEY_CFBundleDisplayName = "Wildtome";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -651,7 +651,7 @@
 				DEVELOPMENT_TEAM = A6XJ4R7PFK;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AnimalGuideWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Animal Guide";
+				INFOPLIST_KEY_CFBundleDisplayName = "Wildtome";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -682,7 +682,7 @@
 				DEVELOPMENT_TEAM = A6XJ4R7PFK;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AnimalGuideShare/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Animal Guide";
+				INFOPLIST_KEY_CFBundleDisplayName = "Wildtome";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

@@ -1,9 +1,12 @@
-# Animal Guide
+# Wildtome
 
 A native iPhone and iPad app (iOS/iPadOS 27+, SwiftUI + SwiftData; on Apple silicon Macs it runs as
-the iPad app) for looking up which animals live in a
-country or region and keeping a single lifetime list of the animals you've seen. It is the
-base for a safari and wildlife app.
+the iPad app) for looking up which animals, plants and
+fungi live in a country or region and keeping a single lifetime list of the ones you've seen.
+
+The app was called *Animal Guide* until December 2026. The project, targets, bundle IDs
+(`com.mowolf.AnimalGuide`), iCloud container, app group and `animalguide://` links keep the old
+name on purpose: changing them would cut existing installs off from their data and shared links.
 
 ## Features
 
@@ -38,7 +41,7 @@ base for a safari and wildlife app.
   *Similar – This Is My Animal – Compare with Photo* (`PhotoIDFlow`). Similar species come from
   the photo's country, whatever the app has selected; for plants they are the closest relatives. The photo picker shows photos of animals first, with tabs
   for plants and for all photos. A photo can also be opened from another app's share sheet
-  (*Open in Animal Guide*).
+  (*Open in Wildtome*).
 - **Animal details.** Each animal page has its range map drawn on Apple Maps (stored in the
   app, so it works offline; tap it to open a full-screen map), the countries in its range,
   a photo and Wikipedia summary loaded from the iNaturalist API, its taxonomy, and a link to
@@ -172,7 +175,7 @@ AnimalGuide/
   Resources/AnimalNames.sqlite  Animal names in other languages (attached to the catalog)
   Resources/AnimalSounds.sqlite Lists of iNaturalist recordings (attached to the catalog)
 AnimalGuideWidget/            Home screen and lock screen widget (WidgetKit extension)
-AnimalGuideShare/             "Animal Guide" in the share sheet: opens a photo in Identify Photo
+AnimalGuideShare/             "Wildtome" in the share sheet: opens a photo in Identify Photo
 Shared/                       Code used by the app and its extensions (widget snapshot, shared photo)
 DataPipeline/                 Python script that builds both SQLite files from iNaturalist data
 ```
@@ -255,8 +258,8 @@ exporting; otherwise the export would drop the entitlements.
 
 ### Share extension (one-time setup)
 
-The share extension puts Animal Guide in the share sheet's row of apps. TestFlight builds leave it
-out until its App ID exists (the app then only offers "Open in Animal Guide" further down the sheet):
+The share extension puts Wildtome in the share sheet's row of apps. TestFlight builds leave it
+out until its App ID exists (the app then only offers "Open in Wildtome" further down the sheet):
 
 1. In the [developer portal](https://developer.apple.com/account/resources/identifiers/list),
    **App IDs → +**: `com.mowolf.AnimalGuide.Share` with *App Groups*. Then open the new ID and
@@ -291,11 +294,11 @@ signed build and tap a shared link from Messages or Notes. This flag is independ
 
 ## To do
 
-- [ ] **Put Animal Guide in the share sheet's row of apps** (see [Share extension](#share-extension-one-time-setup)):
+- [ ] **Put Wildtome in the share sheet's row of apps** (see [Share extension](#share-extension-one-time-setup)):
   - [ ] Register the App ID `com.mowolf.AnimalGuide.Share` with **App Groups** in the Apple Developer portal.
   - [ ] Open the new ID, **App Groups → Configure**, and assign `group.com.mowolf.AnimalGuide`.
   - [ ] Last, set the Actions variable `APP_SHARE_EXTENSION=enabled` and run the TestFlight workflow. Then share
-        a photo from Photos to Animal Guide and check that it opens in Identify Photo.
+        a photo from Photos to Wildtome and check that it opens in Identify Photo.
 - [ ] **Turn on sighting times** (see [Sighting times](#sighting-times)): deploy the iCloud schema, then set the
       Actions variable `SIGHTING_TIME=enabled` and run the TestFlight workflow. Times aren't recorded until then.
 - [ ] **Review the profile page on the phone:**
@@ -310,7 +313,7 @@ signed build and tap a shared link from Messages or Notes. This flag is independ
   - [ ] Set the Actions variable `APP_LINKS=enabled`, run the TestFlight workflow, and tap a shared
         link in Messages or Notes to check it.
 - [ ] **Show an install button on shared link pages:** set the Actions variable `INSTALL_URL` to the
-      App Store or public TestFlight link, then run **Deploy Animal Guide website**.
+      App Store or public TestFlight link, then run **Deploy Wildtome website**.
 
 ## Future ideas
 

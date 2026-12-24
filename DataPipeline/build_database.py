@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build the Animal Guide database from iNaturalist open data.
+Build the Wildtome database from iNaturalist open data.
 
 Inputs (downloaded automatically into --cache-dir unless already present):
   * iNaturalist taxonomy Darwin Core Archive

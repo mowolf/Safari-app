@@ -6,7 +6,7 @@ de = {
  "Selected": "Ausgewählt", "Choose Regions": "Regionen wählen", "Remove %@": "%@ entfernen",
  "About": "Info", "All": "Alle", "All Animals": "Alle Tiere",
  "All %lld species": "Alle %lld Arten", "All of %@": "Ganz %@", "All seen": "Alle gesehen",
- "Amphibians": "Amphibien", "Animal Groups": "Tiergruppen", "Animal Guide": "Animal Guide",
+ "Amphibians": "Amphibien", "Animal Groups": "Tiergruppen", "Wildtome": "Wildtome",
  "Animal Not Found": "Tier nicht gefunden",
  "Animal": "Tier", "Unidentified": "Unbestimmt",
  "Seen on": "Gesehen am", "Discard this sighting?": "Sichtung verwerfen?",
@@ -96,9 +96,9 @@ de = {
    "Tiere ohne eindeutige Zuordnung findest du unter „Unbestimmte Sichtungen“.",
  "Life List Imported": "Liste importiert",
  "New animals: %lld\nNew sightings: %lld\nNew tagged animals: %lld": "Neue Tiere: %1$lld\nNeue Sichtungen: %2$lld\nNeu getaggte Tiere: %3$lld",
- "This file is not an Animal Guide life list.": "Diese Datei ist keine Liste aus Animal Guide.",
- "This life list was exported by a newer version of Animal Guide.": "Diese Liste wurde mit einer neueren Version von Animal Guide exportiert.",
- "Location access is turned off. Allow it for Animal Guide in Settings.": "Der Standortzugriff ist ausgeschaltet. Erlaube ihn für Animal Guide in den Einstellungen.",
+ "This file is not a Wildtome life list.": "Diese Datei ist keine Liste aus Wildtome.",
+ "This life list was exported by a newer version of Wildtome.": "Diese Liste wurde mit einer neueren Version von Wildtome exportiert.",
+ "Location access is turned off. Allow it for Wildtome in Settings.": "Der Standortzugriff ist ausgeschaltet. Erlaube ihn für Wildtome in den Einstellungen.",
  "Could not determine your location.": "Dein Standort konnte nicht ermittelt werden.",
  "Use Current Location": "Aktuellen Standort verwenden", "Locating…": "Standort wird ermittelt …",
  "Select Place": "Ort auswählen", "Change Place": "Ort ändern", "No places found.": "Keine Orte gefunden.",
@@ -305,8 +305,8 @@ de = {
  "Download stopped. Animals saved so far stay on the device.": "Download gestoppt. Bereits gespeicherte Tiere bleiben auf dem Gerät.",
  "Downloading %@…": "%@ wird geladen …", "%lld of %lld animals": "%1$lld von %2$lld Tieren",
  "Stop Download": "Download stoppen",
- "You can close this screen; the download continues while Animal Guide is open.":
-   "Du kannst diese Ansicht schließen; der Download läuft weiter, solange Animal Guide geöffnet ist.",
+ "You can close this screen; the download continues while Wildtome is open.":
+   "Du kannst diese Ansicht schließen; der Download läuft weiter, solange Wildtome geöffnet ist.",
  "Download a Region": "Region laden",
  "%@ is downloading. Wait until it is done or stop it there.": "%@ wird gerade geladen. Warte, bis es fertig ist, oder stoppe den Download dort.",
  "All %lld matching animals": "Alle %lld passenden Tiere",
@@ -363,7 +363,7 @@ de = {
  "Where you recorded sightings with a location.": "Wo du Sichtungen mit Ort erfasst hast.",
  # Share extension
  "Could Not Open Photo": "Foto konnte nicht geöffnet werden", "Photo Ready": "Foto bereit",
- "Open Animal Guide to identify it.": "Öffne Animal Guide, um es zu bestimmen.",
+ "Open Wildtome to identify it.": "Öffne Wildtome, um es zu bestimmen.",
  # Widget
  "Life List Progress": "Fortschritt deiner Liste",
  "How many animals of your region you have seen, and the latest ones.": "Wie viele Tiere deiner Region du gesehen hast, und die neuesten.",
@@ -394,20 +394,20 @@ de = {
  "Photos are stored with your life list and sync through iCloud. A photo's position becomes the sighting's location, and its date fills in an unchanged date.":
    "Fotos werden mit deiner Liste gespeichert und über iCloud abgeglichen. Die Position eines Fotos wird zum Ort der Sichtung, sein Datum ersetzt ein unverändertes Datum.",
  "Add": "Hinzufügen", "Show All Photos": "Alle Fotos anzeigen", "No Access to Photos": "Kein Zugriff auf Fotos",
- "Allow Animal Guide to read your photos in Settings to see the photos of this day, or pick from all photos.":
-   "Erlaube Animal Guide in den Einstellungen, deine Fotos zu lesen, um die Fotos dieses Tages zu sehen, oder wähle aus allen Fotos.",
+ "Allow Wildtome to read your photos in Settings to see the photos of this day, or pick from all photos.":
+   "Erlaube Wildtome in den Einstellungen, deine Fotos zu lesen, um die Fotos dieses Tages zu sehen, oder wähle aus allen Fotos.",
  "No Photos on This Day": "Keine Fotos an diesem Tag",
- "Only the photos you shared with Animal Guide are shown.": "Es werden nur die Fotos angezeigt, die du für Animal Guide freigegeben hast.",
+ "Only the photos you shared with Wildtome are shown.": "Es werden nur die Fotos angezeigt, die du für Wildtome freigegeben hast.",
  "No Photos": "Keine Fotos",
  "Looking for animals and plants… %lld of %lld": "Suche nach Tieren und Pflanzen … %lld von %lld",
  "No Photos of Animals": "Keine Fotos von Tieren", "No Photos of Plants": "Keine Fotos von Pflanzen",
  "Animals and plants are recognized on your device. Photos where they are small or hard to make out are only shown under All.":
    "Tiere und Pflanzen werden auf deinem Gerät erkannt. Fotos, auf denen sie klein oder schwer zu erkennen sind, erscheinen nur unter „Alle“.",
- "Allow Animal Guide to read your photos in Settings to find your photos of animals and plants, or pick from all photos.":
-   "Erlaube Animal Guide in den Einstellungen, deine Fotos zu lesen, um deine Fotos von Tieren und Pflanzen zu finden, oder wähle aus allen Fotos.",
+ "Allow Wildtome to read your photos in Settings to find your photos of animals and plants, or pick from all photos.":
+   "Erlaube Wildtome in den Einstellungen, deine Fotos zu lesen, um deine Fotos von Tieren und Pflanzen zu finden, oder wähle aus allen Fotos.",
  # Introduction
  "Show Introduction": "Einführung zeigen", "Continue": "Weiter", "Get Started": "Los geht’s", "Skip": "Überspringen",
- "Welcome to Animal Guide": "Willkommen bei Animal Guide",
+ "Welcome to Wildtome": "Willkommen bei Wildtome",
  "Your companion on safari and wherever you look for wildlife: which animals live where, which ones you have seen, and what you just saw.":
    "Dein Begleiter auf Safari und überall, wo du Tiere suchst: welche Tiere wo leben, welche du schon gesehen hast und was du gerade gesehen hast.",
  "Explore Any Region": "Entdecke jede Region",
@@ -648,7 +648,7 @@ print(len(strings), "strings")
 widget_keys = ["Life List Progress", "How many animals of your region you have seen, and the latest ones.",
                "of %lld seen", "%lld of %lld seen", "animal seen", "animals seen", "%lld animal seen",
                "%lld animals seen", "Animals you mark as seen appear here.", "Life List"]
-share_keys = ["Could Not Open Photo", "Photo Ready", "Open Animal Guide to identify it.", "Done"]
+share_keys = ["Could Not Open Photo", "Photo Ready", "Open Wildtome to identify it.", "Done"]
 for path, keys, name in zip(sys.argv[2:], (widget_keys, share_keys), ("widget", "share extension")):
     json.dump({"sourceLanguage": "en", "strings": {k: strings[k] for k in sorted(keys)}, "version": "1.0"},
               open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)

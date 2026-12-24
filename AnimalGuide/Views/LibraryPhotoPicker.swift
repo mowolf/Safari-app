@@ -182,7 +182,7 @@ struct LibraryPhotoPicker: View {
                 }
             }
             if status == .limited {
-                Text("Only the photos you shared with Animal Guide are shown.")
+                Text("Only the photos you shared with Wildtome are shown.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -200,8 +200,8 @@ struct LibraryPhotoPicker: View {
                 Label("No Access to Photos", systemImage: "photo.badge.exclamationmark")
             } description: {
                 Text(day == nil
-                     ? LocalizedStringKey("Allow Animal Guide to read your photos in Settings to find your photos of animals and plants, or pick from all photos.")
-                     : "Allow Animal Guide to read your photos in Settings to see the photos of this day, or pick from all photos.")
+                     ? LocalizedStringKey("Allow Wildtome to read your photos in Settings to find your photos of animals and plants, or pick from all photos.")
+                     : "Allow Wildtome to read your photos in Settings to see the photos of this day, or pick from all photos.")
             } actions: {
                 Button("Show All Photos", action: showAll)
                     .buttonStyle(.glassProminent)
@@ -218,7 +218,7 @@ struct LibraryPhotoPicker: View {
                       systemImage: "photo.on.rectangle.angled")
             } description: {
                 if status == .limited {
-                    Text("Only the photos you shared with Animal Guide are shown.")
+                    Text("Only the photos you shared with Wildtome are shown.")
                 }
             } actions: {
                 Button("Show All Photos", action: showAll)

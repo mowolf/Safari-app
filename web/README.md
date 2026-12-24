@@ -1,6 +1,6 @@
-# Animal Guide link pages
+# Wildtome link pages
 
-The public fallback for Animal Guide’s animal URLs. Example:
+The public fallback for Wildtome’s animal URLs. Example:
 [Gray Heron](https://mowolf.github.io/Safari-app/animal/?id=4954&name=Grey%20Heron).
 The species name is a display hint. The taxon ID determines which animal the app opens.
 
@@ -9,7 +9,7 @@ The workflow publishes only `web/site`, at `https://mowolf.github.io/Safari-app/
 
 The workflow reuses the existing `APPLE_TEAM_ID` secret, or a repository Actions
 variable of the same name if set. Set `INSTALL_URL` to the App Store product URL or
-public TestFlight invitation, then run **Deploy Animal Guide website**.
+public TestFlight invitation, then run **Deploy Wildtome website**.
 
 The workflow generates `/.well-known/apple-app-site-association` and installation
 information at deploy time. Apple only reads the association from the domain root, so for

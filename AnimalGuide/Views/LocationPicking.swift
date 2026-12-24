@@ -64,7 +64,7 @@ enum LocationLookup {
 
         var errorDescription: String? {
             switch self {
-            case .denied: String(localized: "Location access is turned off. Allow it for Animal Guide in Settings.")
+            case .denied: String(localized: "Location access is turned off. Allow it for Wildtome in Settings.")
             case .unavailable: String(localized: "Could not determine your location.")
             }
         }

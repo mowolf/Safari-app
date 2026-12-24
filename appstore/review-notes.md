@@ -1,7 +1,8 @@
 # Notes for App Review
 
-Animal Guide is a wildlife field guide: it shows which wild animals live in a country or region and
-keeps a life list of the animals the user has seen. No login or account is needed.
+Wildtome is a field guide to animals, plants and fungi: it shows which species live in a country or
+region and keeps a life list of the ones the user has seen. (The app was called Animal Guide in earlier
+TestFlight builds.) No login or account is needed.
 
 How to test (about 2 minutes):
 
@@ -14,10 +15,13 @@ How to test (about 2 minutes):
 4. Tap the circle on the right of any animal row to mark it as seen. It appears in the **Life List**
    tab. **Add Sighting** there records a date, place, notes and photos.
 5. **Identify an Animal** on the Explore screen narrows animals down by place, size, colours and more.
+6. **Identify Photo** suggests the species in a photo of an animal, plant or mushroom. Recognition runs
+   on the device. If the photo has a place, its coordinates are sent to iNaturalist to count nearby
+   observations; the photo is not uploaded.
 
-Permissions are optional: location (to record where an animal was seen) and photos (to add photos
-to a sighting). The life list syncs through the user's own iCloud if it is turned on.
+Permissions are optional: location (to record where a species was seen) and photos (to identify them
+or add them to a sighting). The life list syncs through the user's own iCloud if it is turned on.
 
-Animal photos and sounds are shown with their photographers' Creative Commons licences and credits
-from iNaturalist; descriptions come from Wikipedia (CC BY-SA). The app is free and has no in-app
+Photos and sounds are shown with their photographers' Creative Commons licences and credits
+from iNaturalist, Xeno-canto and the Animal Sound Archive; descriptions come from Wikipedia (CC BY-SA). The app is free and has no in-app
 purchases.
