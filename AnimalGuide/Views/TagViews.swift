@@ -548,17 +548,22 @@ struct TagDetailView: View {
         AdaptiveRows(items: members, usesGrid: layout == .cards, onDelete: { offsets in
             remove(offsets.map { members[$0] })
         }) { membership in
-            Group {
-                if let animal = animalsByID[membership.taxonID] {
-                    SeenReader(taxonID: animal.id) { isSeen in AnimalCard(animal: animal, isSeen: isSeen) }
-                } else {
-                    storedCard(membership, seen: seen)
+            let page = AnimalPage(sequence: sequence, taxonID: membership.taxonID)
+            if let animal = animalsByID[membership.taxonID] {
+                SeenReader(taxonID: animal.id) { isSeen in
+                    AnimalCard(animal: animal, isSeen: isSeen)
+                        .opensInStack(page)
+                        .seenMenu(for: animal, isSeen: isSeen,
+                                  toggle: { modelContext.toggleSeen(animal) { pendingUnmark = $0 } },
+                                  remove: { remove([membership]) })
                 }
-            }
-            .opensInStack(AnimalPage(sequence: sequence, taxonID: membership.taxonID))
-            .contextMenu {
-                StopSoundMenuButton(taxonID: membership.taxonID)
-                Button("Remove", systemImage: "trash", role: .destructive) { remove([membership]) }
+            } else {
+                storedCard(membership, seen: seen)
+                    .opensInStack(page)
+                    .contextMenu {
+                        StopSoundMenuButton(taxonID: membership.taxonID)
+                        Button("Remove", systemImage: "trash", role: .destructive) { remove([membership]) }
+                    }
             }
         } row: { membership in
             let page = AnimalPage(sequence: sequence, taxonID: membership.taxonID)

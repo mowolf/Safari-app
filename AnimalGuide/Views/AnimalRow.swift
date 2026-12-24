@@ -112,14 +112,19 @@ extension View {
         .seenMenu(for: animal, isSeen: isSeen, toggle: toggle)
     }
 
-    /// The context menu of `seenActions` alone, for cards in a grid (which have no swipe actions).
-    func seenMenu(for animal: Animal, isSeen: Bool, toggle: @escaping () -> Void) -> some View {
+    /// The context menu of `seenActions` alone, for cards in a grid. Those have no swipe actions,
+    /// so `remove` takes the card off its list from here.
+    func seenMenu(for animal: Animal, isSeen: Bool, toggle: @escaping () -> Void,
+                  remove: (() -> Void)? = nil) -> some View {
         contextMenu {
             StopSoundMenuButton(taxonID: animal.id)
             SeenToggleButton(isSeen: isSeen, action: toggle)
             WishlistToggleButton(animal: animal)
             Link(destination: animal.iNaturalistURL) {
                 Label("Open in iNaturalist", systemImage: "safari")
+            }
+            if let remove {
+                Button("Remove", systemImage: "trash", role: .destructive, action: remove)
             }
         }
     }

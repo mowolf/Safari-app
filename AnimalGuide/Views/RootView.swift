@@ -441,8 +441,9 @@ private struct IdentifyToolSheets: ViewModifier {
         #if SCREENSHOTS
         AnimalFinderView(initialCriteria: ScreenshotMode.finderCriteria, isTab: true)
             .regionDestinations()
-            .navigationDestination(isPresented: .constant(ScreenshotMode.finder == "results")) {
-                AnimalFinderResultsView(criteria: ScreenshotMode.finderCriteria)
+            .onAppear {
+                guard ScreenshotMode.finder == "results", path.isEmpty else { return }
+                path.append(FinderResultsDestination(criteria: ScreenshotMode.finderCriteria))
             }
         #else
         AnimalFinderView(isTab: true)

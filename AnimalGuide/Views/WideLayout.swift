@@ -158,23 +158,37 @@ extension FocusedValues {
 struct AppCommands: Commands {
     @FocusedValue(\.appActions) private var actions
 
+    /// Runs a command, unless a card is open in the front window: a second one can't open over it,
+    /// and what the command changes would be hidden behind it.
+    private func run(_ command: (@MainActor () -> Void)?) {
+        guard let command, !Self.isShowingCard else { return }
+        command()
+    }
+
+    private static var isShowingCard: Bool {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.compactMap(\.keyWindow).first { $0.isKeyWindow }
+        guard let card = window?.rootViewController?.presentedViewController else { return false }
+        return !(card is UISearchController)
+    }
+
     var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button("Add Sighting") { actions?.addSighting() }
+            Button("Add Sighting") { run(actions?.addSighting) }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(actions == nil)
-            Button("Identify Photo") { actions?.identifyPhoto() }
+            Button("Identify Photo") { run(actions?.identifyPhoto) }
                 .keyboardShortcut("i")
                 .disabled(actions == nil)
         }
         CommandGroup(before: .sidebar) {
-            Button("Explore") { actions?.explore() }
+            Button("Explore") { run(actions?.explore) }
                 .keyboardShortcut("1")
                 .disabled(actions == nil)
-            Button("Life List") { actions?.lifeList() }
+            Button("Life List") { run(actions?.lifeList) }
                 .keyboardShortcut("2")
                 .disabled(actions == nil)
-            Button("Filter by Features") { actions?.filterByFeatures?() }
+            Button("Filter by Features") { run(actions?.filterByFeatures) }
                 .keyboardShortcut("f", modifiers: [.command, .option])
                 .disabled(actions?.filterByFeatures == nil)
             Divider()
