@@ -44,7 +44,8 @@ struct RootView: View {
 
     /// Plants have no features to filter by yet.
     private var featureFilter: (@MainActor () -> Void)? {
-        kingdom == .animals ? { chooseIdentifyFeatures() } : nil
+        guard kingdom == .animals else { return nil }
+        return { chooseIdentifyFeatures() }
     }
 
     private func chooseIdentifyFeatures() {
