@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		04A5821E2A6FC905C8D4144D /* Browse.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD99B56C7617B32DC506C120 /* Browse.swift */; };
+		06EF004D836DC2B90BF922EE /* TaxonMediaService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03E9BF572B09A4CCC85C1BAF /* TaxonMediaService.swift */; };
 		0A0D172E1D26780E97B0BE1A /* SpeciesClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A96487F3B2CAA8AF86F1562 /* SpeciesClassifier.swift */; };
 		197CE24DFE5CF11FA4635011 /* AnimalDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAD552DD93E11092833A7B8A /* AnimalDatabase.swift */; };
 		1A19D21263F3C495ABC76FDF /* Region.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA671C072131CDE567E70F28 /* Region.swift */; };
@@ -23,6 +24,7 @@
 		560B1DCAD7855E3E1C658B24 /* TaxonSounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = A530FDD1D59E791E29B3DE7D /* TaxonSounds.swift */; };
 		6454C3712DCF80DCCD418CD4 /* AnimalEmbeddings.bin in Resources */ = {isa = PBXBuildFile; fileRef = 4D17892B9EACA8F76BDD7FF3 /* AnimalEmbeddings.bin */; };
 		6A57F85997776FE22AE06ECF /* CountryShapes.json in Resources */ = {isa = PBXBuildFile; fileRef = C8A15D3AB802476EC387EEDE /* CountryShapes.json */; };
+		6E9095ED9D70B50D1ADFF307 /* ComparePhotos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EB6611B715E9D70AD3F3079 /* ComparePhotos.swift */; };
 		79A578E6E45A9BFAEA2731B1 /* LocalCounts.bin in Resources */ = {isa = PBXBuildFile; fileRef = 74384E5D1F6AB9F43061100E /* LocalCounts.bin */; };
 		7D6C15B90A29217111EE0D79 /* PhotoIdentification.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD332BECEA5C257A412A5955 /* PhotoIdentification.swift */; };
 		8827A72A06933F9BE82C4320 /* PlantRanges.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = 1878AD6C4C0ED0E32D9748AC /* PlantRanges.sqlite */; };
@@ -42,6 +44,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		03E9BF572B09A4CCC85C1BAF /* TaxonMediaService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TaxonMediaService.swift; path = ../AnimalGuide/Data/TaxonMediaService.swift; sourceTree = "<group>"; };
 		0C88E397A41E62A6AB1486D5 /* PlantTraits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlantTraits.swift; path = ../AnimalGuide/Models/PlantTraits.swift; sourceTree = "<group>"; };
 		0F37DDA082BD802E943B20FE /* BatchClassify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BatchClassify.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1878AD6C4C0ED0E32D9748AC /* PlantRanges.sqlite */ = {isa = PBXFileReference; lastKnownFileType = file; name = PlantRanges.sqlite; path = ../AnimalGuide/Resources/PlantRanges.sqlite; sourceTree = "<group>"; };
@@ -58,6 +61,7 @@
 		7339FB6926F71568B84DF0E0 /* AnimalTraits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AnimalTraits.swift; path = ../AnimalGuide/Models/AnimalTraits.swift; sourceTree = "<group>"; };
 		74384E5D1F6AB9F43061100E /* LocalCounts.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = LocalCounts.bin; path = ../AnimalGuide/Resources/LocalCounts.bin; sourceTree = "<group>"; };
 		7A96487F3B2CAA8AF86F1562 /* SpeciesClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpeciesClassifier.swift; path = ../AnimalGuide/Data/SpeciesClassifier.swift; sourceTree = "<group>"; };
+		7EB6611B715E9D70AD3F3079 /* ComparePhotos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComparePhotos.swift; sourceTree = "<group>"; };
 		80F867EDD3249A7446D35222 /* PlantEmbeddings.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = PlantEmbeddings.bin; path = ../AnimalGuide/Resources/PlantEmbeddings.bin; sourceTree = "<group>"; };
 		9FFB9495E3CB051D855144B4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A530FDD1D59E791E29B3DE7D /* TaxonSounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TaxonSounds.swift; path = ../AnimalGuide/Data/TaxonSounds.swift; sourceTree = "<group>"; };
@@ -114,6 +118,7 @@
 				EA671C072131CDE567E70F28 /* Region.swift */,
 				7A96487F3B2CAA8AF86F1562 /* SpeciesClassifier.swift */,
 				C7F36F0355B9E239A6455F64 /* TaxonInteraction.swift */,
+				03E9BF572B09A4CCC85C1BAF /* TaxonMediaService.swift */,
 				A530FDD1D59E791E29B3DE7D /* TaxonSounds.swift */,
 			);
 			name = Shared;
@@ -126,6 +131,7 @@
 				D6ECC666765072E50B7C486A /* BatchClassifyApp.swift */,
 				23F150B0DD9A0E2B7C344249 /* BatchModel.swift */,
 				E79F5D5E7C4C4FDA0DCB331E /* Catalog.swift */,
+				7EB6611B715E9D70AD3F3079 /* ComparePhotos.swift */,
 				37DC99EDA8BC4A9FFBCF5BF5 /* PhotoMetadata.swift */,
 				48A527CF16423AEBD7F27833 /* ReviewView.swift */,
 			);
@@ -268,6 +274,7 @@
 				2B28C67B7E92B6B07371DCAA /* BatchModel.swift in Sources */,
 				04A5821E2A6FC905C8D4144D /* Browse.swift in Sources */,
 				B2328D31EBA47CBCDD4F9E76 /* Catalog.swift in Sources */,
+				6E9095ED9D70B50D1ADFF307 /* ComparePhotos.swift in Sources */,
 				B6657C182E7DACA3C573346B /* ContentLanguage.swift in Sources */,
 				1C0F8E2894CFD8BC3ECEDB1C /* CountryShapes.swift in Sources */,
 				D9C93D76935A2EC3C4FC4159 /* LocalCounts.swift in Sources */,
@@ -280,6 +287,7 @@
 				FBEC1C0D4CF326FFB182C3D4 /* ReviewView.swift in Sources */,
 				0A0D172E1D26780E97B0BE1A /* SpeciesClassifier.swift in Sources */,
 				A75CE52D346345B33C6BB154 /* TaxonInteraction.swift in Sources */,
+				06EF004D836DC2B90BF922EE /* TaxonMediaService.swift in Sources */,
 				560B1DCAD7855E3E1C658B24 /* TaxonSounds.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

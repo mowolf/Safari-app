@@ -39,6 +39,9 @@ enum PhotoMetadata {
         var writeTitle = true
         var writeDescription = true
         var existing: ExistingText = .append
+        /// What this tool wrote before (a corrected species): its text and keywords are
+        /// swapped for the new ones, whatever `existing` says.
+        var replacing: Candidate? = nil
     }
 
     enum Failure: LocalizedError {
@@ -240,6 +243,9 @@ enum PhotoMetadata {
     /// The text for a field that may already have some.
     static func combined(_ old: String?, _ fields: Fields, separator: String) -> String? {
         guard let old, !old.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return fields.text }
+        if let previous = fields.replacing, old.contains(previous.text) {
+            return old.replacingOccurrences(of: previous.text, with: fields.text)
+        }
         if old.localizedCaseInsensitiveContains(fields.scientificName) && fields.existing != .replace { return nil }
         switch fields.existing {
         case .keep: return nil
@@ -259,6 +265,11 @@ enum PhotoMetadata {
         }
         if let keywords = fields.keywords {
             var all = old.keywords
+            if let previous = fields.replacing {
+                let stale = [previous.commonName, previous.scientificName].compactMap { $0 }
+                    .filter { name in !keywords.contains { $0.caseInsensitiveCompare(name) == .orderedSame } }
+                all.removeAll { keyword in stale.contains { $0.caseInsensitiveCompare(keyword) == .orderedSame } }
+            }
             for keyword in keywords where !all.contains(where: { $0.caseInsensitiveCompare(keyword) == .orderedSame }) {
                 all.append(keyword)
             }

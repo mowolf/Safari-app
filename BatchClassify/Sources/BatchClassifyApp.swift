@@ -99,7 +99,7 @@ struct ContentView: View {
                 Button("Add Photos…") { isImporting = true }
             }
         } else {
-            PhotoTable(model: model, selection: $selection)
+            PhotoTable(model: model, selection: $selection) { page = .review }
         }
     }
 
@@ -184,6 +184,8 @@ struct SettingsSidebar: View {
 struct PhotoTable: View {
     let model: BatchModel
     @Binding var selection: Set<BatchItem.ID>
+    /// Shows the Review page.
+    var onReview: () -> Void = {}
 
     var body: some View {
         Table(model.items, selection: $selection) {
@@ -248,6 +250,8 @@ struct PhotoTable: View {
             Button("Accept Suggestion") { chosen.filter(\.status.isReviewable).forEach(model.accept) }
                 .disabled(!chosen.contains { $0.status.isReviewable })
             Button("Skip") { chosen.forEach(model.skip) }
+            Button("Review and Compare") { model.review(ids); onReview() }
+                .disabled(!chosen.contains { !$0.candidates.isEmpty })
             Button("Identify Again") { model.retry(ids) }
             Divider()
             Button("Show in Finder") {

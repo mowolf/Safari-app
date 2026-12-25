@@ -98,6 +98,10 @@ final class BatchItem: Identifiable {
     var isClearMatch = false
     /// The file the names were written to (the photo or its sidecar).
     var writtenTo: URL?
+    /// The species written into the file, to swap it if it is corrected in Review.
+    var written: Candidate?
+    /// Sent to Review from the list: shown before the others (the latest first).
+    var reviewPriority = 0
 
     init(url: URL) {
         self.url = url
@@ -150,7 +154,15 @@ final class BatchModel {
 
     // MARK: Items
 
-    var reviewQueue: [BatchItem] { items.filter { $0.status.isReviewable } }
+    var reviewQueue: [BatchItem] {
+        let queue = items.filter { $0.status.isReviewable }
+        guard queue.contains(where: { $0.reviewPriority > 0 }) else { return queue }
+        // Stable: otherwise in list order.
+        return queue.enumerated().sorted {
+            ($0.element.reviewPriority, -$0.offset) > ($1.element.reviewPriority, -$1.offset)
+        }.map(\.element)
+    }
+    private var reviewRequests = 0
     var doneCount: Int { items.filter { $0.status != .waiting && $0.status != .working }.count }
     var writtenCount: Int { items.filter { $0.status == .written }.count }
     var waitingCount: Int { items.filter { $0.status == .waiting }.count }
@@ -282,6 +294,29 @@ final class BatchModel {
         } else {
             item.status = .uncertain
         }
+        if item.status.isReviewable { prefetchPhotos(of: item) }
+    }
+
+    /// Loads the suggestions' iNaturalist photo lists ahead of the review (the service asks
+    /// for several species in one request and keeps to iNaturalist's rate limit).
+    private func prefetchPhotos(of item: BatchItem) {
+        for candidate in item.candidates {
+            Task { _ = await TaxonMediaService.shared.media(for: candidate.taxonID) }
+        }
+    }
+
+    /// Puts photos back into Review, e.g. to compare a written or skipped one again.
+    func review(_ ids: Set<BatchItem.ID>) {
+        for item in items where ids.contains(item.id) && !item.candidates.isEmpty {
+            switch item.status {
+            case .written, .skipped, .uncertain, .needsReview:
+                item.status = .needsReview
+                reviewRequests += 1
+                item.reviewPriority = reviewRequests
+                prefetchPhotos(of: item)
+            default: break
+            }
+        }
     }
 
     private func candidates(for results: [PhotoIdentification.Result]) async -> [Candidate] {
@@ -328,12 +363,14 @@ final class BatchModel {
         let fields = PhotoMetadata.Fields(
             text: candidate.text, scientificName: candidate.scientificName,
             keywords: writeKeywords ? [candidate.commonName, candidate.scientificName].compactMap { $0 } : nil,
-            writeTitle: writeTitle, writeDescription: writeDescription, existing: existingText)
+            writeTitle: writeTitle, writeDescription: writeDescription, existing: existingText,
+            replacing: item.written.flatMap { $0 == candidate ? nil : $0 })
         item.status = .writing
         let url = item.url
         do {
             item.writtenTo = try await Task.detached { try PhotoMetadata.write(fields, to: url) }.value
             item.status = .written
+            item.written = candidate
             // What the file says now, for the list.
             item.info = await Task.detached { PhotoMetadata.read(url) }.value
         } catch {

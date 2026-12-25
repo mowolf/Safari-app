@@ -22,8 +22,13 @@ command line: `open -a "Batch Classify" --args --add ~/Pictures/Safari`.
   written by Lightroom or a geotagger). Photos without them are identified from the picture alone.
 - **Write sure matches:** a name is written when the best suggestion reaches the probability
   (80 % by default) and BioCLIP calls it a clear match. The other photos wait under *Review*.
-- **Review every photo:** nothing is written until you look. Review shows one photo at a time
-  with its five best suggestions: → or Return accepts, ← skips, 1–5 picks another suggestion.
+- **Review every photo:** nothing is written until you look.
+- **Review and compare:** one photo at a time next to the iNaturalist photos of the chosen
+  suggestion, like the app's *Compare with Photo* (shared `TaxonMediaService`). Each of the five
+  suggestions shows a thumbnail. ↑ ↓ or 1–5 choose a suggestion, [ ] page through its photos,
+  and a pinch or double-click zooms. → or Return accepts, ← skips. *Review and Compare* in the
+  list's context menu brings back any identified photo, including written ones. Accepting another
+  species there swaps the name written before instead of adding a second one.
 - **Metadata:** title, description and (optionally) keywords, with names in any language
   the catalog has. Text a photo already has is added to, replaced or kept. A name that is
   already there isn't added again.
@@ -45,6 +50,7 @@ command line: `open -a "Batch Classify" --args --add ~/Pictures/Safari`.
   `project.yml`. After changing it, run `cd BatchClassify && xcodegen`. CI compiles the
   tool on every push (`.github/workflows/build.yml`).
 - Shared files that need iOS-only parts of the app get small stand-ins in `Sources/Catalog.swift`
-  (`AnimalLibrary`, `GeoPoint`, `LocationLookup` and a few names).
+  (`AnimalLibrary`, `GeoPoint`, `LocationLookup`, and an `OfflineCache` that keeps the species'
+  photo lists in `~/Library/Caches/BatchClassify`).
 - English only for now. The app's German strings come from `Tools/make_xcstrings.py`; the tool
   doesn't use them yet.

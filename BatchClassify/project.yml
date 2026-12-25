@@ -41,6 +41,8 @@ targets:
         group: Shared
       - path: ../AnimalGuide/Data/TaxonSounds.swift
         group: Shared
+      - path: ../AnimalGuide/Data/TaxonMediaService.swift
+        group: Shared
       - path: ../AnimalGuide/Models/Animal.swift
         group: Shared
       - path: ../AnimalGuide/Models/AnimalGroup.swift

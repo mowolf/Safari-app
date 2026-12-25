@@ -82,16 +82,35 @@ final class AnimalLibrary {
 }
 
 // Names the shared model files refer to for app features this tool doesn't have
-// (scrolling to the top of a tab, playing and caching recordings).
+// (scrolling to the top of a tab, saving downloads for offline use).
 enum ScrollTop {
     static let id = "scrollTop"
 }
 
-enum MediaLicensePolicy {
-    static let creativeCommonsLicenses: [String] = []
-}
-
+/// The app's offline store, reduced to what `TaxonMediaService` and `TaxonSounds` use: the
+/// species' photo lists are kept in the Caches folder, so a species is looked up only once.
 enum OfflineCache {
+    private static let directory: URL = {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let url = caches.appending(path: "BatchClassify/Media", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }()
+
+    private static func mediaFile(taxonID: Int, language: String) -> URL {
+        directory.appending(path: "\(taxonID)-\(language).json")
+    }
+
+    static func media(taxonID: Int, language: String) -> TaxonMedia? {
+        guard let data = try? Data(contentsOf: mediaFile(taxonID: taxonID, language: language)) else { return nil }
+        return try? JSONDecoder().decode(TaxonMedia.self, from: data)
+    }
+
+    static func storeMedia(_ media: TaxonMedia, taxonID: Int, language: String) {
+        guard let data = try? JSONEncoder().encode(media) else { return }
+        try? data.write(to: mediaFile(taxonID: taxonID, language: language), options: .atomic)
+    }
+
     static func soundFile(for sound: TaxonSound) -> URL {
         FileManager.default.temporaryDirectory.appending(path: "sound-\(sound.id)")
     }
