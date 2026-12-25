@@ -72,11 +72,12 @@ for device in "$@"; do
         --disabledJob=com.apple.photoanalysisd --disabledJob=com.apple.mediaanalysisd \
         --disabledJob=com.apple.assistantd || limit 120 xcrun simctl boot "$udid" 2>/dev/null || true
     limit 600 xcrun simctl bootstatus "$udid"
-    limit 60 xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
-        --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+    settle
+    limit 180 xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+        --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 \
+        || echo "$(date +%T) $device: the status bar stays as it is" >&2
     echo "$(date +%T) $device: install"
     limit 600 xcrun simctl install "$udid" "$DD/Build/Products/Debug-iphonesimulator/AnimalGuide.app"
-    settle
     fi
     does shots || continue
     for lang in ${LANGS:-en de}; do
