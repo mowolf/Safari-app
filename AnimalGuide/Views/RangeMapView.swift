@@ -51,17 +51,26 @@ struct RangeMapView: UIViewRepresentable {
 
         // Fitted once the view has its size: a rect set on a zero-sized map is
         // ignored, which left every map showing the default region over Africa.
-        mapView.fit(Self.visibleRect(for: range))
+        mapView.fit(Self.visibleRect(for: range.polygons))
     }
 
-    /// Bounding rect of the range. A range crossing the 180° meridian (eastern Russia,
+    /// The part of the map to show for a range: all of it, or its main part when tiny far-away
+    /// pieces (often from zoo animals: a speck in California for the African elephant) would at
+    /// least double the area shown.
+    static func visibleRect(for polygons: [RangeMap.Polygon]) -> MKMapRect {
+        let full = boundingRect(of: polygons)
+        let main = boundingRect(of: polygons.mainPart)
+        return main.width * main.height < full.width * full.height / 2 ? main : full
+    }
+
+    /// Bounding rect of polygons. A range crossing the 180° meridian (eastern Russia,
     /// Pacific islands) gets a rect that continues past it instead of spanning the globe.
-    static func visibleRect(for range: RangeMap) -> MKMapRect {
+    private static func boundingRect(of polygons: [RangeMap.Polygon]) -> MKMapRect {
         let world = MKMapSize.world.width
         var minX = Double.infinity, maxX = -Double.infinity
         var minShifted = Double.infinity, maxShifted = -Double.infinity
         var minY = Double.infinity, maxY = -Double.infinity
-        for polygon in range.polygons {
+        for polygon in polygons {
             for point in polygon.rings.first ?? [] {
                 let mapPoint = MKMapPoint(CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude))
                 let shifted = mapPoint.x < world / 2 ? mapPoint.x + world : mapPoint.x

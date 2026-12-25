@@ -10,6 +10,20 @@ struct RangeMap: Sendable, Hashable {
     /// A polygon: the first ring is the outer boundary, any further rings are holes.
     struct Polygon: Sendable, Hashable {
         let rings: [[Coordinate]]
+
+        /// Relative size on the globe (holes not subtracted).
+        var area: Double {
+            guard let ring = rings.first, let last = ring.last else { return 0 }
+            var sum = 0.0
+            var previous = last
+            for point in ring {
+                // Longitude and the sine of latitude: an equal-area projection.
+                sum += previous.longitude * sin(point.latitude * .pi / 180)
+                    - point.longitude * sin(previous.latitude * .pi / 180)
+                previous = point
+            }
+            return abs(sum) / 2
+        }
     }
 
     let taxonID: Int
@@ -71,6 +85,22 @@ struct RangeMap: Sendable, Hashable {
             throw DecodingError.decompressionFailed
         }
         try self.init(taxonID: taxonID, encoded: [UInt8](inflated), quantum: quantum, bounds: bounds)
+    }
+}
+
+extension [RangeMap.Polygon] {
+    /// The largest polygons that together make up 99 % of the area.
+    var mainPart: [RangeMap.Polygon] {
+        let sized = map { (polygon: $0, area: $0.area) }.sorted { $0.area > $1.area }
+        let target = sized.reduce(0) { $0 + $1.area } * 0.99
+        var covered = 0.0
+        var main: [RangeMap.Polygon] = []
+        for (polygon, area) in sized {
+            if covered >= target && !main.isEmpty { break }
+            main.append(polygon)
+            covered += area
+        }
+        return main
     }
 }
 
