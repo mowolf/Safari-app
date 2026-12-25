@@ -1,7 +1,6 @@
 import Accelerate
 import CoreML
 import Foundation
-import UIKit
 import Vision
 
 /// Identifies the species in a photo on the device with BioCLIP 2 (Imageomics, MIT License).

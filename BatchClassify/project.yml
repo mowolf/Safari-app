@@ -1,0 +1,118 @@
+# Batch Classify: a Mac-only tool that identifies the animals or plants in many photos at once
+# and writes the names into the photos' metadata. It shares the identification code and data
+# with the app (AnimalGuide/), but is its own project so the app's project stays iOS-only.
+#
+# Regenerate the project after changing this file:  cd BatchClassify && xcodegen
+name: BatchClassify
+options:
+  bundleIdPrefix: com.mowolf
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: A6XJ4R7PFK
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  BatchClassify:
+    type: application
+    platform: macOS
+    scheme: {}
+    sources:
+      - path: Sources
+      # Shared with the app: catalog access and photo identification.
+      - path: ../AnimalGuide/Data/AnimalDatabase.swift
+        group: Shared
+      - path: ../AnimalGuide/Data/PhotoIdentification.swift
+        group: Shared
+      - path: ../AnimalGuide/Data/SpeciesClassifier.swift
+        group: Shared
+      - path: ../AnimalGuide/Data/CountryShapes.swift
+        group: Shared
+      - path: ../AnimalGuide/Data/LocalCounts.swift
+        group: Shared
+      - path: ../AnimalGuide/Data/ContentLanguage.swift
+        group: Shared
+      - path: ../AnimalGuide/Data/NaturePhotoContents.swift
+        group: Shared
+      - path: ../AnimalGuide/Data/TaxonSounds.swift
+        group: Shared
+      - path: ../AnimalGuide/Models/Animal.swift
+        group: Shared
+      - path: ../AnimalGuide/Models/AnimalGroup.swift
+        group: Shared
+      - path: ../AnimalGuide/Models/AnimalTraits.swift
+        group: Shared
+      - path: ../AnimalGuide/Models/PlantTraits.swift
+        group: Shared
+      - path: ../AnimalGuide/Models/Browse.swift
+        group: Shared
+      - path: ../AnimalGuide/Models/Region.swift
+        group: Shared
+      - path: ../AnimalGuide/Models/RangeMap.swift
+        group: Shared
+      - path: ../AnimalGuide/Models/TaxonInteraction.swift
+        group: Shared
+      # The app's bundled catalogs (only the files identification needs).
+      - path: ../AnimalGuide/Resources/AnimalGuide.sqlite
+        group: Resources
+        buildPhase: resources
+      - path: ../AnimalGuide/Resources/AnimalNames.sqlite
+        group: Resources
+        buildPhase: resources
+      - path: ../AnimalGuide/Resources/AnimalRanges.sqlite
+        group: Resources
+        buildPhase: resources
+      - path: ../AnimalGuide/Resources/AnimalEmbeddings.bin
+        group: Resources
+        buildPhase: resources
+      - path: ../AnimalGuide/Resources/PlantGuide.sqlite
+        group: Resources
+        buildPhase: resources
+      - path: ../AnimalGuide/Resources/PlantNames.sqlite
+        group: Resources
+        buildPhase: resources
+      - path: ../AnimalGuide/Resources/PlantRanges.sqlite
+        group: Resources
+        buildPhase: resources
+      - path: ../AnimalGuide/Resources/PlantEmbeddings.bin
+        group: Resources
+        buildPhase: resources
+      - path: ../AnimalGuide/Resources/LocalCounts.bin
+        group: Resources
+        buildPhase: resources
+      - path: ../AnimalGuide/Resources/CountryShapes.json
+        group: Resources
+        buildPhase: resources
+    postCompileScripts:
+      - name: Compile BioCLIP 2 Model
+        script: MODELS_DIR="$SRCROOT/../MLModels" "$SRCROOT/../Tools/compile_bioclip_model.sh"
+        basedOnDependencyAnalysis: true
+        inputFiles:
+          - $(SRCROOT)/../Tools/compile_bioclip_model.sh
+          - $(SRCROOT)/../MLModels/BioCLIP2Image/BioCLIP2Image-Manifest.json
+          - $(SRCROOT)/../MLModels/BioCLIP2Image/BioCLIP2Image-model.mlspec
+          - $(SRCROOT)/../MLModels/BioCLIP2Image/BioCLIP2Image-weight.bin000
+          - $(SRCROOT)/../MLModels/BioCLIP2Image/BioCLIP2Image-weight.bin001
+          - $(SRCROOT)/../MLModels/BioCLIP2Image/BioCLIP2Image-weight.bin002
+          - $(SRCROOT)/../MLModels/BioCLIP2Image/BioCLIP2Image-weight.bin003
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/BioCLIP2Image.mlmodelc
+    settings:
+      base:
+        PRODUCT_NAME: Batch Classify
+        PRODUCT_BUNDLE_IDENTIFIER: com.mowolf.AnimalGuide.BatchClassify
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Batch Classify
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.photography
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        # Writes XMP sidecars next to the photos, which the sandbox would not allow.
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        COMBINE_HIDPI_IMAGES: YES

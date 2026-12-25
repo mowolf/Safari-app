@@ -1,6 +1,7 @@
 import Photos
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// A photo picked from the library, through PhotoKit (the app's own picker) or, after
 /// "Show All Photos", the system picker; or one opened in the app from another app's share sheet.
@@ -41,12 +42,17 @@ struct SharedPhoto: Equatable, Sendable, Identifiable {
 
     /// Reads the file and deletes the copy made for the app in an Inbox folder. Nil if it can't be read.
     init?(url: URL) {
+        self.init(url: url, removingInboxCopy: true)
+    }
+
+    /// `removingInboxCopy` false: a file the user picked themselves, which stays where it is.
+    init?(url: URL, removingInboxCopy: Bool) {
         guard url.isFileURL else { return nil }
         let isScoped = url.startAccessingSecurityScopedResource()
         defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url) else { return nil }
         self.data = data
-        if url.deletingLastPathComponent().lastPathComponent == "Inbox" {
+        if removingInboxCopy, url.deletingLastPathComponent().lastPathComponent == "Inbox" {
             try? FileManager.default.removeItem(at: url)
         }
     }
@@ -76,6 +82,9 @@ private struct LibraryPhotoPickerModifier: ViewModifier {
     @State private var showsSystemPickerNext = false
     @State private var isShowingSystemPicker = false
     @State private var systemItems: [PhotosPickerItem] = []
+    /// On a Mac: "Open File…" opens the file picker once the library picker has closed.
+    @State private var opensFilesNext = false
+    @State private var isImportingFiles = false
 
     func body(content: Content) -> some View {
         content
@@ -87,11 +96,26 @@ private struct LibraryPhotoPickerModifier: ViewModifier {
                 } else if showsSystemPickerNext {
                     showsSystemPickerNext = false
                     isShowingSystemPicker = true
+                } else if opensFilesNext {
+                    opensFilesNext = false
+                    isImportingFiles = true
                 }
             }) {
                 LibraryPhotoPicker(day: day, maxSelection: maxSelection,
                                    onPick: { picked = $0 },
-                                   onShowAll: { showsSystemPickerNext = true })
+                                   onShowAll: { showsSystemPickerNext = true },
+                                   onOpenFiles: { opensFilesNext = true })
+            }
+            // Photos from anywhere on the Mac (raw files too), with their date and position.
+            .fileImporter(isPresented: $isImportingFiles, allowedContentTypes: [.image, .rawImage],
+                          allowsMultipleSelection: maxSelection > 1) { result in
+                guard case .success(let urls) = result, !urls.isEmpty else { return }
+                Task {
+                    let photos = await Task.detached {
+                        urls.prefix(maxSelection).compactMap { SharedPhoto(url: $0, removingInboxCopy: false) }
+                    }.value
+                    if !photos.isEmpty { onPick(photos.map(PickedPhoto.shared)) }
+                }
             }
             .photosPicker(isPresented: $isShowingSystemPicker, selection: $systemItems,
                           maxSelectionCount: maxSelection, matching: .images,
@@ -113,6 +137,8 @@ struct LibraryPhotoPicker: View {
     let maxSelection: Int
     var onPick: ([PHAsset]) -> Void
     var onShowAll: () -> Void
+    /// "Open File…", offered only when the app runs on a Mac.
+    var onOpenFiles: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
     @State private var status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
@@ -159,6 +185,14 @@ struct LibraryPhotoPicker: View {
                     }
                     ToolbarItem(placement: .bottomBar) {
                         Button("Show All Photos", systemImage: "photo.on.rectangle", action: showAll)
+                    }
+                    if ProcessInfo.processInfo.isiOSAppOnMac {
+                        ToolbarItem(placement: .bottomBar) {
+                            Button("Open File…", systemImage: "folder") {
+                                onOpenFiles()
+                                dismiss()
+                            }
+                        }
                     }
                 }
         }

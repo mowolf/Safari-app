@@ -6520,6 +6520,16 @@
         }
       }
     },
+    "Open File…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei öffnen …"
+          }
+        }
+      }
+    },
     "Open Wildtome to identify it.": {
       "localizations": {
         "de": {

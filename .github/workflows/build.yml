@@ -1,7 +1,7 @@
 name: Build
 
 # Compiles the app and its unit tests for the iOS Simulator (no signing, no secrets) and runs the
-# tests (AnimalGuideTests) on pushes to main and PRs.
+# tests (AnimalGuideTests) on pushes to main and PRs; also compiles the Mac tool Batch Classify.
 on:
   push:
     branches: [main]
@@ -61,3 +61,27 @@ jobs:
             -destination "id=$UDID" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO
+
+  batch-classify:
+    name: Build Batch Classify (Mac tool)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+
+      # Shares the identification code with the app, so app changes can break it.
+      - name: Build
+        run: |
+          xcodebuild build \
+            -project BatchClassify/BatchClassify.xcodeproj \
+            -scheme BatchClassify \
+            -configuration Debug \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet

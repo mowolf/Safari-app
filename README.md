@@ -112,7 +112,13 @@ name on purpose: changing them would cut existing installs off from their data a
   beside its suggestions (`WideLayout.swift`). Drag a photo onto the app to identify it. Shortcuts: ⌘1 Explore,
   ⌘2 Life List, ⌘I Identify Photo, ⇧⌘N Add Sighting, ⌥⌘F Filter by Features, ← and → for the previous and
   next animal of a list. The Mac runs the iPad app ("Designed for iPad", Apple silicon); alternate app
-  icons are not available there.
+  icons are not available there. On a Mac the photo picker (Identify Photo, sighting photos) also
+  has *Open File…*: any image or raw file from the Finder, with its date and position.
+- **Batch Classify (Mac tool).** A separate Mac app in `BatchClassify/`: drop many photos (JPEG,
+  NEF and other raw files, folders) and it identifies them with the same model and location/date
+  weighting, then writes *Common name (Latin name)* into the XMP/IPTC title and description
+  (raw files: an XMP sidecar). Names are written automatically above a probability threshold, or
+  after a one-photo-at-a-time review. See [`BatchClassify/README.md`](BatchClassify/README.md).
 - **Animal sounds.** Species with Creative Commons recordings on iNaturalist get an Animal
   Sounds section: two recordings right away, the rest after "Show More Sounds", each with
   its recorder's credit. The list of recordings (up to 20 per species) is bundled with the
@@ -181,6 +187,7 @@ AnimalGuide/
 AnimalGuideWidget/            Home screen and lock screen widget (WidgetKit extension)
 AnimalGuideShare/             "Wildtome" in the share sheet: opens a photo in Identify Photo
 Shared/                       Code used by the app and its extensions (widget snapshot, shared photo)
+BatchClassify/                Mac tool: identifies many photos and writes the names into their metadata
 DataPipeline/                 Python script that builds both SQLite files from iNaturalist data
 ```
 
