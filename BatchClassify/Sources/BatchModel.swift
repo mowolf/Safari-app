@@ -128,6 +128,8 @@ final class BatchModel {
     var writeDescription = true { didSet { save(writeDescription, "writeDescription") } }
     var writeKeywords = false { didSet { save(writeKeywords, "writeKeywords") } }
     var existingText: PhotoMetadata.ExistingText = .append { didSet { save(existingText.rawValue, "existingText") } }
+    /// Raw files get an XMP sidecar instead of the names inside them.
+    var rawSidecars = false { didSet { save(rawSidecars, "rawSidecars") } }
     /// Skip photos where the Vision framework sees no animal (or plant).
     var requireSubject = true { didSet { save(requireSubject, "requireSubject") } }
 
@@ -145,6 +147,7 @@ final class BatchModel {
         writeKeywords = defaults.object(forKey: "writeKeywords") as? Bool ?? false
         existingText = defaults.string(forKey: "existingText").flatMap(PhotoMetadata.ExistingText.init(rawValue:)) ?? .append
         requireSubject = defaults.object(forKey: "requireSubject") as? Bool ?? true
+        rawSidecars = defaults.object(forKey: "rawSidecars") as? Bool ?? false
         Task { await SpeciesClassifier.shared.prepare() }
     }
 
@@ -367,8 +370,11 @@ final class BatchModel {
             replacing: item.written.flatMap { $0 == candidate ? nil : $0 })
         item.status = .writing
         let url = item.url
+        let rawSidecars = rawSidecars
         do {
-            item.writtenTo = try await Task.detached { try PhotoMetadata.write(fields, to: url) }.value
+            item.writtenTo = try await Task.detached {
+                try PhotoMetadata.write(fields, to: url, rawSidecars: rawSidecars)
+            }.value
             item.status = .written
             item.written = candidate
             // What the file says now, for the list.

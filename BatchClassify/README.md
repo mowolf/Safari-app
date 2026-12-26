@@ -38,14 +38,21 @@ command line: `open -a "Batch Classify" --args --add ~/Pictures/Safari`.
 - **JPEG, TIFF, PNG:** embedded XMP (`dc:title`, `dc:description`, `dc:subject`). ImageIO
   copies the image data unchanged, and also updates the IPTC title and caption when the file
   already has an IPTC block.
-- **Raw files (NEF, CR3, ARW, DNG …), HEIC and others:** an XMP sidecar named like the photo
-  (`DSC_0001.NEF` → `DSC_0001.xmp`), as Lightroom, Capture One and Photo Mechanic read it.
-  An existing sidecar is updated, and everything else in it (develop settings, ratings,
-  GPS) stays.
+- **TIFF-based raw files (NEF, NRW, CR2, ARW, DNG, PEF, SRW …):** the raw file's own XMP
+  packet. ImageIO can't write raw files, so `RawXMP.swift` does it without rewriting the file:
+  the new packet is appended and IFD0's XMP entry points at it; nothing else in the file moves.
+  The result is checked to still read as the same image before it replaces the original. If
+  the photo has a sidecar already, that one is updated too, since Lightroom reads the sidecar
+  rather than the raw file.
+- **With “XMP sidecars for raw files” on, and for other formats (CR3, RAF, ORF, RW2, HEIC …):**
+  an XMP sidecar named like the photo (`DSC_0001.NEF` → `DSC_0001.xmp`), as Lightroom,
+  Capture One and Photo Mechanic read it. An existing sidecar is updated, and everything else
+  in it (develop settings, ratings, GPS) stays.
 
 ## Notes
 
-- The app sandbox is off: sidecars next to the photos couldn't be written otherwise.
+- The app sandbox is off: sidecars and the temporary copies next to the photos couldn't be
+  written otherwise.
 - The project is generated with [XcodeGen](https://github.com/yonaskolb/XcodeGen) from
   `project.yml`. After changing it, run `cd BatchClassify && xcodegen`. CI compiles the
   tool on every push (`.github/workflows/build.yml`).

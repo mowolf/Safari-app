@@ -5,8 +5,9 @@ import UniformTypeIdentifiers
 
 /// Reads the capture date, position and existing title/description of photo files, and writes
 /// the identified species into them: embedded XMP and IPTC for JPEG, TIFF and PNG (the image
-/// data is copied unchanged), an XMP sidecar (`name.xmp`, as Lightroom and Capture One use)
-/// for raw files such as NEF and for anything ImageIO can't rewrite.
+/// data is copied unchanged), embedded XMP for TIFF-based raw files such as NEF (see `RawXMP`),
+/// and an XMP sidecar (`name.xmp`, as Lightroom and Capture One use) for anything else, or for
+/// raw files when sidecars are chosen.
 enum PhotoMetadata {
     struct Info: Sendable {
         var date: Date?
@@ -69,6 +70,10 @@ enum PhotoMetadata {
         if rawExtensions.contains(ext) || embeddableExtensions.contains(ext) { return true }
         guard ext != "xmp", let type = UTType(filenameExtension: ext) else { return false }
         return type.conforms(to: .image)
+    }
+
+    static func isRaw(_ url: URL) -> Bool {
+        rawExtensions.contains(url.pathExtension.lowercased())
     }
 
     static func usesSidecar(_ url: URL) -> Bool {
@@ -234,9 +239,18 @@ enum PhotoMetadata {
     // MARK: Writing
 
     /// Writes the species into the photo (or its sidecar); returns the file written.
+    /// `rawSidecars`: raw files get a sidecar instead of having the XMP inside them changed.
     @discardableResult
-    static func write(_ fields: Fields, to url: URL) throws -> URL {
+    static func write(_ fields: Fields, to url: URL, rawSidecars: Bool = false) throws -> URL {
         if !usesSidecar(url), (try? embed(fields, in: url)) != nil { return url }
+        if isRaw(url), !rawSidecars, (try? embedInRaw(fields, in: url)) != nil {
+            // Lightroom and Capture One read a raw file's sidecar rather than its own XMP:
+            // one that's there already gets the names too, so the two don't disagree.
+            if FileManager.default.fileExists(atPath: sidecarURL(for: url).path(percentEncoded: false)) {
+                try writeSidecar(fields, for: url)
+            }
+            return url
+        }
         return try writeSidecar(fields, for: url)
     }
 
@@ -310,18 +324,9 @@ enum PhotoMetadata {
         var old = Info()
         let metadata: CGMutableImageMetadata
         if let data = try? Data(contentsOf: sidecar) {
-            guard let existing = CGImageMetadataCreateFromXMPData(data as CFData),
-                  let copy = CGImageMetadataCreateMutableCopy(existing) else { throw Failure.notWritten }
-            metadata = copy
+            guard let existing = CGImageMetadataCreateFromXMPData(data as CFData) else { throw Failure.notWritten }
+            metadata = try editableCopy(of: existing, packet: data)
             apply(existing, to: &old)
-            // ImageIO reads exif:DateTimeOriginal as photoshop:DateCreated and would drop it.
-            if String(decoding: data, as: UTF8.self).contains("exif:DateTimeOriginal"),
-               CGImageMetadataCopyStringValueWithPath(existing, nil, "exif:DateTimeOriginal" as CFString) == nil,
-               let date = CGImageMetadataCopyStringValueWithPath(existing, nil, "photoshop:DateCreated" as CFString),
-               let tag = CGImageMetadataTagCreate(kCGImageMetadataNamespaceExif, kCGImageMetadataPrefixExif,
-                                                  "DateTimeOriginal" as CFString, .string, date) {
-                CGImageMetadataSetTagWithPath(metadata, nil, "exif:DateTimeOriginal" as CFString, tag)
-            }
         } else {
             metadata = CGImageMetadataCreateMutable()
             // A new sidecar starts from what the raw file has, so an append doesn't drop it.
@@ -334,5 +339,39 @@ enum PhotoMetadata {
         guard let xmp = CGImageMetadataCreateXMPData(metadata, nil) else { throw Failure.notWritten }
         try (xmp as Data).write(to: sidecar, options: .atomic)
         return sidecar
+    }
+
+    /// Puts the fields into the XMP packet inside a TIFF-based raw file; everything else in
+    /// the packet (rating, creator tool, …) stays.
+    private static func embedInRaw(_ fields: Fields, in url: URL) throws {
+        var old = Info()
+        if let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+           let embedded = CGImageSourceCopyMetadataAtIndex(source, 0, nil) {
+            apply(embedded, to: &old)
+        }
+        let metadata: CGMutableImageMetadata
+        if let packet = try RawXMP.packet(in: url) {
+            guard let existing = CGImageMetadataCreateFromXMPData(packet as CFData) else { throw Failure.notWritten }
+            metadata = try editableCopy(of: existing, packet: packet)
+        } else {
+            metadata = CGImageMetadataCreateMutable()
+        }
+        set(fields, on: metadata, old: old)
+        guard let xmp = CGImageMetadataCreateXMPData(metadata, nil) else { throw Failure.notWritten }
+        try RawXMP.write(xmp as Data, into: url)
+    }
+
+    /// A copy of parsed XMP to change and write back.
+    private static func editableCopy(of existing: CGImageMetadata, packet: Data) throws -> CGMutableImageMetadata {
+        guard let metadata = CGImageMetadataCreateMutableCopy(existing) else { throw Failure.notWritten }
+        // ImageIO reads exif:DateTimeOriginal as photoshop:DateCreated and would drop it.
+        if String(decoding: packet, as: UTF8.self).contains("exif:DateTimeOriginal"),
+           CGImageMetadataCopyStringValueWithPath(existing, nil, "exif:DateTimeOriginal" as CFString) == nil,
+           let date = CGImageMetadataCopyStringValueWithPath(existing, nil, "photoshop:DateCreated" as CFString),
+           let tag = CGImageMetadataTagCreate(kCGImageMetadataNamespaceExif, kCGImageMetadataPrefixExif,
+                                              "DateTimeOriginal" as CFString, .string, date) {
+            CGImageMetadataSetTagWithPath(metadata, nil, "exif:DateTimeOriginal" as CFString, tag)
+        }
+        return metadata
     }
 }

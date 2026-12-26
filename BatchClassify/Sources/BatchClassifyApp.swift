@@ -167,10 +167,13 @@ struct SettingsSidebar: View {
                 Picker("If there's text already", selection: $model.existingText) {
                     ForEach(PhotoMetadata.ExistingText.allCases) { Text($0.title).tag($0) }
                 }
+                Toggle("XMP sidecars for raw files", isOn: $model.rawSidecars)
             } header: {
                 Text("Metadata")
             } footer: {
-                Text("Written as “Common name (Latin name)” into XMP and IPTC. JPEG, TIFF and PNG files get it embedded (the image itself is not changed); raw files such as NEF get an XMP sidecar next to them, as Lightroom reads it.")
+                Text(model.rawSidecars
+                     ? "Written as “Common name (Latin name)” into the photo’s XMP and IPTC; the image itself is not changed. Raw files such as NEF stay as they are and get an XMP sidecar next to them (name.xmp)."
+                     : "Written as “Common name (Latin name)” into the photo’s XMP and IPTC; the image itself is not changed. Raw files such as NEF get it in their own XMP; an XMP sidecar that’s there already is updated too, as Lightroom reads that one.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
